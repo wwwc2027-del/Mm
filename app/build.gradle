@@ -1,0 +1,28 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.ofuq.erp'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.ofuq.erp'
+        minSdk 23
+        targetSdk 28
+        versionCode 3
+        versionName '2.1'
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+tasks.register('syncWebApp', Copy) {
+    from(rootProject.file('index.html'))
+    into(layout.projectDirectory.dir('src/main/assets'))
+    rename { 'index.html' }
+}
+tasks.named('preBuild').configure { dependsOn('syncWebApp') }
