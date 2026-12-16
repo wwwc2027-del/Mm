@@ -264,6 +264,13 @@ function openOperationalRecord(page,key,id=''){
   if(key==='projects'&&old&&old.code!==row.code&&(db.projectCostCenters.some(x=>x.projectCode===old.code)||db.projectCosts.some(x=>x.projectCode===old.code))){alert('لا يمكن تغيير رقم مشروع مرتبط بمراكز تكلفة أو مصروفات.');return}
   if(key==='projectCostCenters'&&old&&old.code!==row.code&&db.projectCosts.some(x=>x.centerCode===old.code)){alert('لا يمكن تغيير رمز مركز تكلفة مرتبط بمصروفات.');return}
   if(key==='projectCosts'){const p=db.projects.find(x=>x.code===row.projectCode);const center=db.projectCostCenters.find(x=>x.code===row.centerCode);if(!p){alert('رقم المشروع غير موجود في سجل المشاريع.');return}if(!center||center.projectCode!==p.code){alert('مركز التكلفة غير موجود أو لا يتبع المشروع المحدد.');return}if(!row.date||!row.amount||row.amount<=0){alert('أدخل تاريخ المصروف ومبلغاً أكبر من صفر.');return}if(!row.category){alert('حدد بند التكلفة.');return}}
+  const supplierKeys=['purchaseOrders','purchaseInvoices','purchaseReturns'];if(supplierKeys.includes(key)&&row.supplier&&!db.suppliers.some(x=>x.code===row.supplier)){alert('رمز المورد غير موجود في دليل الموردين.');return}
+  const customerKeys=['salesOrders','salesInvoices','salesReturns'];if(customerKeys.includes(key)&&row.customer&&!db.customers.some(x=>x.code===row.customer)){alert('رمز العميل غير موجود في دليل العملاء.');return}
+  if(['attendance','payroll'].includes(key)&&row.employee&&!db.employees.some(x=>x.code===row.employee)){alert('الرقم الوظيفي غير موجود في سجل الموظفين.');return}
+  if(key==='assetDepreciations'&&row.assetCode&&!db.fixedAssets.some(x=>x.code===row.assetCode)){alert('رمز الأصل غير موجود في سجل الأصول.');return}
+  if(key==='workshopJobs'&&row.workOrder&&!db.workOrders.some(x=>x.code===row.workOrder)){alert('رقم أمر العمل غير موجود.');return}
+  if(['purchaseInvoices','purchaseReturns','salesOrders','salesInvoices','salesReturns','attendance','payroll','assetDepreciations','workshopJobs'].includes(key)&&!row.date){alert('أدخل تاريخ الحركة.');return}
+  if(key==='payroll'&&Math.abs(row.net-(row.basic+row.allowances-row.deductions))>0.01){alert('صافي المستحق يجب أن يساوي الأساسي + البدلات - الاستقطاعات.');return}
   if(row.code&&db[key].some(x=>x.code===row.code&&x.id!==id)){alert('الرمز أو الرقم مستخدم مسبقًا.');return}
   if(old)Object.assign(old,row);else db[key].push(row);
   save();closeModal();operationalModulePage(page);
