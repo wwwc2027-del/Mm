@@ -154,6 +154,8 @@ async function syncCloudData(){
   },{onConflict:'workspace_id,module_key'});
   if(error)throw error;
  }
+ const status=document.getElementById('status');
+ if(status)status.textContent='تمت مزامنة بيانات المؤسسة بنجاح — '+new Date().toLocaleTimeString('ar');
 }
 function scheduleCloudSync(){
  if(!cloudReady)return;
@@ -170,17 +172,19 @@ async function loadCloudData(){
  const found=new Set();
  (data||[]).forEach(row=>{found.add(row.module_key);Object.assign(db,row.payload||{})});
  if(isAdmin()){
-  for(const key of ['accounting','stores']){
+  for(const key of Object.keys(CLOUD_MODULES)){
    if(!found.has(key)){
     const {error:writeError}=await sb.from('erp_module_data').upsert({
      workspace_id:currentAccess.workspace_id,module_key:key,payload:modulePayload(key),
      updated_by:currentUser.id
     },{onConflict:'workspace_id,module_key'});
-    if(writeError)throw new Error('تعذر ترحيل بيانات هذا الجهاز إلى الخادم: '+writeError.message);
+    if(writeError)throw new Error('تعذر تهيئة وحدة '+key+' على الخادم: '+writeError.message);
    }
   }
  }
  cloudReady=true;
+ const status=document.getElementById('status');
+ if(status)status.textContent='تم تحميل بيانات المؤسسة ومزامنتها — '+new Date().toLocaleTimeString('ar');
 }
 function save(){
  localStorage.setItem(KEY,JSON.stringify(db));
