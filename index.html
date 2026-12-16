@@ -583,8 +583,8 @@ async function ensureOfficialChart(){
 function accountLevel(a){return Number(a.level)||(()=>{let level=1,p=a.parent,guard=0;while(p&&guard++<12){level++;p=account(p)?.parent}return level})()}
 function accountMetaStore(){db.accountMetadata=db.accountMetadata||{};return db.accountMetadata}
 function accountMeta(a){return accountMetaStore()[a.code]||{}}
-function accountClass(a){const m=accountMeta(a);return m.groupCode||a.group||'—'}
-function accountReportType(a){const m=accountMeta(a);return m.reportCode||a.report||a.reportCode||'—'}
+function accountClass(a){const m=accountMeta(a),v=m.groupCode??a.group;return glSetupData().accountGroups.find(x=>String(x.code)===String(v))?.name||v||'—'}
+function accountReportType(a){const m=accountMeta(a),v=m.reportCode??a.reportCode??a.report;return glSetupData().reportTypes.find(x=>String(x.code)===String(v))?.name||v||'—'}
 function accountTypeLabel(a){const m=accountMeta(a),d=glSetupData(),v=m.typeCode??a.typeCode;return d.accountTypes.find(x=>String(x.code)===String(v))?.name||a.type||'—'}
 function accountClassificationModal(code){
  const a=account(code);if(!a)return;const d=glSetupData(),m={...accountMeta(a)};
