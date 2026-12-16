@@ -6,6 +6,7 @@ on:
     branches: [ main ]
     paths:
       - 'index.html'
+      - 'chart-data.js'
       - 'app/**'
       - 'build.gradle'
       - 'settings.gradle'
