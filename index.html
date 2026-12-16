@@ -136,6 +136,7 @@ const seedAccounts=[
 ['4','الإيرادات','دائن','رئيسي',''],['41','إيرادات النشاط','دائن','رئيسي','4'],['411','إيرادات المبيعات','دائن','رئيسي','41'],['412','إيرادات الخدمات','دائن','رئيسي','41'],['42','إيرادات أخرى','دائن','رئيسي','4']];
 function fresh(){return {accounts:seedAccounts.map(a=>({code:a[0],name:a[1],nature:a[2],type:a[3],parent:a[4]})),journals:[],cash:[],opening:[],company:'مؤسستك / شركتك'}}
 let db;try{db=JSON.parse(localStorage.getItem(KEY))||fresh()}catch(e){db=fresh()}db.inventoryItems=db.inventoryItems||[];db.stockMoves=db.stockMoves||[];
+db.accounts=db.accounts||[];[{code:'12301',name:'مخزون البضائع',nature:'مدين',type:'فرعي',parent:'123'},{code:'22101',name:'الموردون المحليون',nature:'دائن',type:'فرعي',parent:'221'}].forEach(a=>{if(!db.accounts.some(x=>x.code===a.code))db.accounts.push(a)});
 let cloudReady=false,cloudSyncTimer=null,cloudSyncChain=Promise.resolve();
 const CLOUD_MODULES={
  accounting:['accounts','journals','cash','opening','company'],
@@ -255,8 +256,68 @@ function operationalModulePage(page){
   return '<div class="panel"><div class="panel-title">'+esc(list.title)+' — '+rows.length+'</div><div class="panel-body"><div class="actions no-print"><button class="primary" onclick="openOperationalRecord(\''+page+'\',\''+list.key+'\')">＋ إضافة سجل</button><button onclick="exportOperationalRecords(\''+list.key+'\')">تصدير CSV</button></div><div class="tablewrap"><table><thead><tr>'+list.fields.map(f=>'<th>'+esc(f[1])+'</th>').join('')+'<th>إجراءات</th></tr></thead><tbody>'+rows.map(row=>'<tr>'+list.fields.map(f=>'<td>'+esc(row[f[0]]??'')+'</td>').join('')+'<td><button onclick="openOperationalRecord(\''+page+'\',\''+list.key+'\',\''+esc(row.id)+'\')">تعديل</button> <button class="danger" onclick="deleteOperationalRecord(\''+list.key+'\',\''+esc(row.id)+'\',\''+page+'\')">حذف</button></td></tr>').join('')||'<tr><td colspan="'+(list.fields.length+1)+'" class="empty">لا توجد سجلات بعد</td></tr>'+'</tbody></table></div></div></div>';
  }).join('');
  let costSummary='';if(page==='projects'){const centers=db.projectCostCenters||[],costs=db.projectCosts||[];costSummary='<div class="panel"><div class="panel-title">ملخص تكلفة مراكز المشاريع</div><div class="panel-body"><div class="tablewrap"><table><thead><tr><th>المشروع</th><th>مركز التكلفة</th><th>الموازنة</th><th>إجمالي المصروف</th><th>المتبقي</th></tr></thead><tbody>'+centers.map(c=>{const p=db.projects.find(x=>x.code===c.projectCode);const spent=costs.filter(x=>x.centerCode===c.code).reduce((n,x)=>n+Number(x.amount||0),0);return '<tr><td>'+esc((p?.code||'')+' — '+(p?.name||'مشروع غير معروف'))+'</td><td>'+esc(c.code+' — '+c.name)+'</td><td class="num">'+money(c.budget)+'</td><td class="num">'+money(spent)+'</td><td class="num">'+money(Number(c.budget||0)-spent)+'</td></tr>'}).join('')||'<tr><td colspan="5" class="empty">أضف مشروعاً ثم مركز تكلفة لعرض الملخص.</td></tr>'+'</tbody></table></div></div></div>';}document.getElementById('view').innerHTML=costSummary+panels+'<div class="notice">سجلات المشاريع ومراكز التكلفة تحفظ ضمن وحدة المشاريع وتتم مزامنتها مع المؤسسة. المصروفات ومجاميعها لا تُنشئ قيوداً محاسبية تلقائية بعد.</div>';
+ if(page==='purchases'){document.getElementById('view').innerHTML+='<div class="panel"><div class="panel-title">اعتماد وترحيل فواتير المشتريات</div><div class="tablewrap"><table><thead><tr><th>رقم الفاتورة</th><th>المورد</th><th>التاريخ</th><th>الإجمالي</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody>'+(db.purchaseInvoices||[]).map(x=>'<tr><td>'+esc(x.code)+'</td><td>'+esc(x.supplier)+'</td><td>'+esc(x.date)+'</td><td>'+money(x.amount)+'</td><td>'+(x.posted?'مرحّل':'مسودة')+'</td><td>'+(x.posted?'—':'<button class="success" onclick="postPurchaseInvoice(\''+esc(x.id)+'\')">اعتماد وترحيل</button>')+'</td></tr>').join('')+'</tbody></table></div></div>';}
 }
+
+function purchaseInvoiceModal(id=''){
+ inventoryInit();
+ if(!db.suppliers?.length){alert('أضف المورد أولاً في دليل الموردين.');return}
+ if(!db.inventoryItems.length){alert('أضف الأصناف أولاً في المخازن.');return}
+ const old=id?(db.purchaseInvoices||[]).find(x=>x.id===id):null;
+ if(old?.posted){alert('الفاتورة مرحلة ولا يمكن تعديلها.');return}
+ const supplierOptions=db.suppliers.map(x=>'<option value="'+esc(x.code)+'" '+(old?.supplier===x.code?'selected':'')+'>'+esc(x.code+' — '+x.name)+'</option>').join('');
+ const body='<div class="gridform"><div class="field"><label>رقم فاتورة النظام</label><input id="piCode" value="'+esc(old?.code||'PI-'+String((db.purchaseInvoices||[]).length+1).padStart(5,'0'))+'"></div><div class="field"><label>التاريخ</label><input id="piDate" type="date" value="'+esc(old?.date||new Date().toISOString().slice(0,10))+'"></div><div class="field"><label>المورد</label><select id="piSupplier">'+supplierOptions+'</select></div><div class="field"><label>رقم فاتورة المورد</label><input id="piInvoiceNo" value="'+esc(old?.invoiceNo||'')+'"></div><div class="field wide"><label>البيان</label><input id="piNotes" value="'+esc(old?.notes||'')+'"></div></div><div class="panel"><div class="panel-title">أصناف الفاتورة</div><div class="panel-body"><div class="tablewrap"><table><thead><tr><th>الصنف</th><th>الكمية</th><th>تكلفة الوحدة</th><th>الإجمالي</th><th></th></tr></thead><tbody id="piLines"></tbody></table></div><button type="button" onclick="addPurchaseInvoiceLine()">＋ إضافة صنف</button><p>إجمالي الفاتورة: <b id="piTotal">0.00</b></p></div></div><div class="gridform"><div class="field"><label>المدفوع عند الفاتورة</label><input id="piPaid" type="number" min="0" step="0.01" value="'+esc(old?.paid??0)+'"></div><div class="field"><label>الحالة</label><input value="مسودة — لا تؤثر على المخزون أو الحسابات قبل الترحيل" disabled></div></div>';
+ openModal(old?'تعديل فاتورة مشتريات':'فاتورة مشتريات جديدة',body,()=>savePurchaseInvoice(id));
+ if(old?.items?.length)old.items.forEach(x=>addPurchaseInvoiceLine(x.itemId,x.qty,x.unitCost));else addPurchaseInvoiceLine();
+}
+function addPurchaseInvoiceLine(itemId='',qty=1,unitCost=''){
+ const body=document.getElementById('piLines');if(!body)return;
+ const options=db.inventoryItems.map(x=>'<option value="'+esc(x.id)+'" '+(x.id===itemId?'selected':'')+'>'+esc(x.code+' — '+x.name)+'</option>').join('');
+ const tr=document.createElement('tr');
+ tr.innerHTML='<td><select class="piItem">'+options+'</select></td><td><input class="piQty" type="number" min="0.001" step="0.001" value="'+esc(qty)+'"></td><td><input class="piCost" type="number" min="0" step="0.01" value="'+esc(unitCost===''?(db.inventoryItems.find(x=>x.id===itemId)?.cost||0):unitCost)+'"></td><td class="piLineTotal">0.00</td><td><button type="button" onclick="this.closest(\\'tr\\').remove();purchaseInvoiceTotals()">حذف</button></td>';
+ body.appendChild(tr);tr.querySelectorAll('input,select').forEach(x=>x.addEventListener('input',purchaseInvoiceTotals));purchaseInvoiceTotals();
+}
+function purchaseInvoiceTotals(){
+ let total=0;[...document.querySelectorAll('#piLines tr')].forEach(r=>{const n=Number(r.querySelector('.piQty').value),c=Number(r.querySelector('.piCost').value),v=Number.isFinite(n)&&Number.isFinite(c)?n*c:0;total+=v;r.querySelector('.piLineTotal').textContent=money(v)});
+ const t=document.getElementById('piTotal');if(t)t.textContent=money(total);return total;
+}
+function savePurchaseInvoice(id=''){
+ const code=val('piCode').trim(),date=val('piDate'),supplier=val('piSupplier'),invoiceNo=val('piInvoiceNo').trim(),notes=val('piNotes').trim(),paid=Number(val('piPaid'));
+ const items=[...document.querySelectorAll('#piLines tr')].map(r=>({itemId:r.querySelector('.piItem').value,qty:Number(r.querySelector('.piQty').value),unitCost:Number(r.querySelector('.piCost').value)}));
+ if(!code||!date||!supplier)return alert('أدخل رقم الفاتورة والتاريخ والمورد.');
+ if((db.purchaseInvoices||[]).some(x=>x.code===code&&x.id!==id))return alert('رقم فاتورة النظام مستخدم مسبقاً.');
+ if(!db.suppliers.some(x=>x.code===supplier))return alert('المورد المحدد غير موجود.');
+ if(!items.length||items.some(x=>!db.inventoryItems.some(i=>i.id===x.itemId)||!Number.isFinite(x.qty)||x.qty<=0||!Number.isFinite(x.unitCost)||x.unitCost<0))return alert('أدخل صنفاً واحداً على الأقل وكميات وتكاليف صحيحة.');
+ const amount=items.reduce((n,x)=>n+x.qty*x.unitCost,0);
+ if(!Number.isFinite(paid)||paid<0||paid>amount)return alert('المبلغ المدفوع يجب أن يكون بين صفر وإجمالي الفاتورة.');
+ const row={id:id||'pi_'+Date.now()+'_'+Math.random().toString(36).slice(2,8),code,date,supplier,invoiceNo,amount,paid,notes,items,status:'مسودة',posted:false};
+ if(id){const i=db.purchaseInvoices.findIndex(x=>x.id===id);if(i<0)return alert('الفاتورة غير موجودة.');db.purchaseInvoices[i]=row}else{db.purchaseInvoices=db.purchaseInvoices||[];db.purchaseInvoices.push(row)}
+ save();closeModal();operationalModulePage('purchases');
+}
+function postPurchaseInvoice(id){
+ const row=(db.purchaseInvoices||[]).find(x=>x.id===id);if(!row)return;
+ if(row.posted)return alert('هذه الفاتورة مرحّلة مسبقاً.');
+ if(!isAdmin()&&(!canSyncModule('purchases')||!canSyncModule('stores')||!canSyncModule('accounting')))return alert('يلزم منح المستخدم صلاحيات المشتريات والمخازن والمحاسبة معاً لاعتماد الفاتورة.');
+ if(!Array.isArray(row.items)||!row.items.length)return alert('هذه فاتورة قديمة بلا تفاصيل أصناف؛ افتحها وأضف الأصناف أولاً.');
+ const supplier=db.suppliers.find(x=>x.code===row.supplier);if(!supplier)return alert('المورد المرتبط بالفاتورة غير موجود.');
+ const amount=Number(row.amount),paid=Number(row.paid||0);if(!Number.isFinite(amount)||amount<=0||paid<0||paid>amount)return alert('قيمة الفاتورة أو المدفوع غير صالح.');
+ if(!db.accounts.some(x=>x.code==='12301'&&!db.accounts.some(y=>y.parent==='12301'))||!db.accounts.some(x=>x.code==='22101'&&!db.accounts.some(y=>y.parent==='22101')))return alert('حساب المخزون أو الموردين التحليلي غير متوفر.');
+ const journalNo='PI-'+row.code;if(db.journals.some(x=>x.no===journalNo))return alert('يوجد قيد مرتبط بهذا الرقم مسبقاً؛ أوقف الترحيل وراجع سجل التدقيق.');
+ const lines=[{code:'12301',memo:'إثبات مخزون فاتورة '+row.code,dr:amount,cr:0}];
+ if(amount-paid>0)lines.push({code:'22101',memo:'استحقاق المورد '+supplier.name,dr:0,cr:amount-paid});
+ if(paid>0)lines.push({code:'121101',memo:'المسدد للمورد '+supplier.name,dr:0,cr:paid});
+ const journal={id:'jpi_'+row.id,no:journalNo,date:row.date,memo:'ترحيل فاتورة مشتريات '+row.code+' — '+supplier.name,lines,total:amount,posted:true,sourceType:'purchaseInvoice',sourceId:row.id};
+ const error=validateJournalData(journal);if(error)return alert('تعذر إنشاء القيد: '+error);
+ for(const line of row.items){const item=db.inventoryItems.find(x=>x.id===line.itemId);if(!item||!Number.isFinite(Number(line.qty))||Number(line.qty)<=0||!Number.isFinite(Number(line.unitCost))||Number(line.unitCost)<0)return alert('يوجد صنف أو كمية غير صحيحة في تفاصيل الفاتورة.')}
+ row.items.forEach(line=>{const item=db.inventoryItems.find(x=>x.id===line.itemId),oldQty=Math.max(0,stockQty(item)),newQty=oldQty+Number(line.qty);item.cost=newQty>0?((oldQty*Number(item.cost||0))+(Number(line.qty)*Number(line.unitCost)))/newQty:Number(line.unitCost);db.stockMoves.push({id:'mov_pi_'+row.id+'_'+line.itemId+'_'+db.stockMoves.length,itemId:line.itemId,kind:'in',qty:Number(line.qty),date:row.date,memo:'استلام فاتورة مشتريات '+row.code,sourceType:'purchaseInvoice',sourceId:row.id})});
+ db.journals.push(journal);
+ if(paid>0)db.cash.push({type:'payment',no:'PI-PAY-'+row.code,date:row.date,party:supplier.name,cashCode:'121101',amount:paid,memo:'دفعة فاتورة مشتريات '+row.code,journalId:journal.id,sourceType:'purchaseInvoice',sourceId:row.id});
+ row.posted=true;row.status='مرحّل';row.journalId=journal.id;row.postedAt=new Date().toISOString();
+ save();operationalModulePage('purchases');alert('تم ترحيل الفاتورة: أضيفت الكميات للمخزون وأُنشئ قيد اليومية المرتبط بها.');
+}
+
 function openOperationalRecord(page,key,id=''){
+ if(key==='purchaseInvoices'){purchaseInvoiceModal(id);return;}
  const list=OP_MODULES[page]?.lists.find(x=>x.key===key);if(!list)return;
  const old=id?db[key].find(x=>x.id===id):null;
  const fields=list.fields.map(f=>'<div class="field"><label>'+esc(f[1])+'</label><input id="op_'+f[0]+'" type="'+(f[2]||'text')+'" value="'+esc(old?.[f[0]]??'')+'" '+(f[2]==='number'?'step="0.01"':'')+'></div>').join('');
@@ -284,6 +345,7 @@ function openOperationalRecord(page,key,id=''){
 }
 function deleteOperationalRecord(key,id,page){
  const row=(db[key]||[]).find(x=>x.id===id);if(!row)return;
+ if(key==='purchaseInvoices'&&row.posted){alert('لا يمكن حذف فاتورة مرحلة؛ يلزم إجراء عكس محاسبي ومخزني معتمد.');return;}
  if(key==='projects'&&((db.projectCostCenters||[]).some(x=>x.projectCode===row.code)||(db.projectCosts||[]).some(x=>x.projectCode===row.code))){alert('لا يمكن حذف مشروع له مراكز تكلفة أو مصروفات. عالج السجلات المرتبطة أولاً.');return}
  if(key==='projectCostCenters'&&(db.projectCosts||[]).some(x=>x.centerCode===row.code)){alert('لا يمكن حذف مركز تكلفة مرتبط بمصروفات.');return}
  if(!confirm('هل تريد حذف هذا السجل؟'))return;
