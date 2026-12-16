@@ -441,13 +441,14 @@ async function postSalesInvoice(id){
  const amount=Number(row.amount),paid=Number(row.paid||0);
  if(!Number.isFinite(amount)||amount<=0||!Number.isFinite(paid)||paid<0||paid>amount)return alert('إجمالي الفاتورة أو المقبوض غير صالح.');
  if(!Array.isArray(row.items)||!row.items.length)return alert('الفاتورة لا تحتوي تفاصيل أصناف.');
- const costs=[];let recomputed=0,costTotal=0;
+ const costs=[];let recomputed=0,costTotal=0;const requestedByItem=new Map();
  for(const line of row.items){
   const item=db.inventoryItems.find(x=>x.id===line.itemId),qty=Number(line.qty),price=Number(line.unitPrice);
   if(!item||!Number.isFinite(qty)||qty<=0||!Number.isFinite(price)||price<0)return alert('تفاصيل صنف غير صالحة.');
   const available=stockQty(item);if(qty>available)return alert('المخزون غير كافٍ للصنف '+item.name+'؛ المتاح '+money(available));
-  recomputed+=qty*price;const cost=qty*Number(item.cost||0);costTotal+=cost;costs.push({item,line,cost});
+  requestedByItem.set(item.id,(requestedByItem.get(item.id)||0)+qty);recomputed+=qty*price;const cost=qty*Number(item.cost||0);costTotal+=cost;costs.push({item,line,cost});
  }
+ for(const [itemId,requested] of requestedByItem){const item=db.inventoryItems.find(x=>x.id===itemId);if(requested>stockQty(item))return alert('إجمالي الكمية المطلوبة للصنف '+item.name+' أكبر من الرصيد المتاح.');}
  if(Math.abs(recomputed-amount)>.01)return alert('إجمالي تفاصيل الفاتورة لا يطابق قيمتها.');
  if((db.journals||[]).some(j=>j.no==='SI-'+row.code))return alert('يوجد قيد سابق بنفس رقم الفاتورة؛ راجع سجل التدقيق.');
  const accountCodes=required.map(k=>cfg[k]);
