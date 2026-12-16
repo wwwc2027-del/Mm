@@ -453,6 +453,8 @@ async function postSalesInvoice(id){
  if((db.journals||[]).some(j=>j.no==='SI-'+row.code))return alert('يوجد قيد سابق بنفس رقم الفاتورة؛ راجع سجل التدقيق.');
  const accountCodes=required.map(k=>cfg[k]);
  if(accountCodes.some(code=>!leafAccounts().some(a=>a.code===code)))return alert('أحد حسابات الترحيل لم يعد حساباً تحليلياً صالحاً.');
+ const debitCodes=[cfg.customerCode,cfg.cashCode,cfg.cogsCode],creditCodes=[cfg.revenueCode,cfg.inventoryCode];
+ if(debitCodes.some(code=>{const a=account(code);return !a||!(Number(a.natureCode)===1||a.nature==='مدين')})||creditCodes.some(code=>{const a=account(code);return !a||!(Number(a.natureCode)===2||a.nature==='دائن')}))return alert('راجع طبيعة حسابات الترحيل: الذمم والصندوق والتكلفة مدينة، والإيراد والمخزون دائن.');
  const lines=[];
  if(amount-paid>0)lines.push({code:cfg.customerCode,memo:'ذمم العميل '+customer.name+' — '+row.code,dr:amount-paid,cr:0});
  if(paid>0)lines.push({code:cfg.cashCode,memo:'تحصيل فاتورة '+row.code,dr:paid,cr:0});
