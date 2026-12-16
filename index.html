@@ -617,8 +617,9 @@ function journalLineCurrencyChanged(row,resetAccount=false){
  const a=account(row.querySelector('.lcode').value),d=glSetupData(),sel=row.querySelector('.lcurrency'),requested=sel.value,previous=row.dataset.lastCurrencyCode||'';
  const available=(d.currencies||[]).filter(c=>c.isLocal||d.ledger.useForeignCurrencies!==false);
  sel.innerHTML=available.map(c=>'<option value="'+esc(c.code)+'">'+esc(c.symbol+' — '+c.name)+'</option>').join('');
- const preferred=resetAccount?(accountCurrency(a)?.code||available.find(c=>c.isLocal)?.code):requested;
- const chosen=available.some(c=>c.code===preferred)?preferred:(available.find(c=>c.isLocal)?.code||available[0]?.code||'');
+ const rawCurrency=String(a?.currencyRaw??a?.currency??'').trim();
+ const preferred=resetAccount?(accountCurrency(a)?.code||(!rawCurrency?available.find(c=>c.isLocal)?.code:'')):requested;
+ const chosen=available.some(c=>c.code===preferred)?preferred:(resetAccount&&rawCurrency?'':(available.find(c=>c.isLocal)?.code||available[0]?.code||''));
  sel.value=chosen;row.dataset.lastCurrencyCode=chosen;
  const changed=resetAccount||!!previous&&previous!==chosen;
  if(changed){row.querySelector('.lforeign').value='0';row.querySelector('.ldr').value='0';row.querySelector('.lcr').value='0';delete row.dataset.localOverride;delete row.dataset.rateOverride;row.querySelector('.lside').value='dr'}
