@@ -41,10 +41,47 @@ nav details button{padding:7px 9px 7px 4px;font-size:12px;border-right:2px solid
 nav details button:before{content:'◆';font-size:8px;color:#8be2ed;margin-left:8px}
 header .headinfo button{margin-right:8px}
 @media(max-width:650px){.login-content{grid-template-columns:1fr;padding:14px}.login-brand{min-height:90px;border-left:0;border-bottom:1px solid #dce4eb;padding-bottom:10px}.login-brand strong{font-size:27px}.login-fields .field{grid-template-columns:105px 1fr}.login-top h2{font-size:20px}}
+
+/* واجهة سطح المكتب وفق مرجع ONYX المرسل */
+:root{--navy:#202632;--navy2:#303b4a;--cyan:#13b5d1;--line:#a6a6a6;--bg:#fff;--ink:#222}
+body{background:#fff;font-family:Tahoma,Arial,sans-serif;font-size:13px}
+header{background:#202632;border-bottom:5px solid #16b6d0;min-height:76px;padding:8px 18px}
+.brand .logo{border-radius:0;border:0;background:#fff;color:#168ba2;width:48px;height:48px}
+.brand h1{font-size:18px}
+.shell{grid-template-columns:minmax(0,1fr) 205px;min-height:calc(100vh - 110px)}
+aside{grid-column:2;grid-row:1;background:#fff;color:#222;border:1px solid #aaa;border-right:4px solid #1ba8be;padding:8px 7px}
+main{grid-column:1;grid-row:1;background:#fff;padding:12px;min-height:calc(100vh - 160px)}
+aside .org{background:#f7f7f7;border:1px solid #ddd;color:#222}
+aside .org b{color:#146b86}
+aside .org small{color:#58636d}
+nav details{border:0;border-bottom:1px solid #e1e1e1;padding:0;margin:0}
+nav summary{color:#202632;padding:8px 5px;font-size:12px}
+nav summary:before{color:#148ca5}
+nav details button{color:#333;border-right:2px solid #b8cbd0;padding:6px 8px;font-size:12px}
+nav details button:hover,nav details button.active{background:#dceef4;color:#075d75}
+nav details button:before{color:#168ba2}
+.toolbar{border-bottom:1px solid #bbb;padding:5px 4px 10px}
+.crumb{font-size:16px}
+.panel{border-radius:0;box-shadow:none;border-color:#b5b5b5}
+.panel-title{background:linear-gradient(#e8f1f8,#d1e2ee);border-bottom-color:#aebdca}
+.metric{border-radius:0;box-shadow:none}
+.statusbar{background:#222d3a}
+.login-screen{background:#fff;z-index:50;padding:14px}
+.login-card{width:min(900px,100%);border:3px solid #1763bb;border-radius:7px;box-shadow:0 3px 12px #0002}
+.login-top{background:#202632;border-bottom:5px solid #16b6d0;padding:12px}
+.login-top h2{font-size:22px}
+.login-content{grid-template-columns:38% 62%;padding:22px 26px;gap:12px}
+.login-brand{min-height:350px;background:linear-gradient(115deg,#fff 70%,#d7f2ec);border-left:1px solid #ddd}
+.login-brand strong{font-size:42px;color:#27343f;letter-spacing:0}
+.login-brand span{font-size:22px;color:#555}
+.login-fields .field{grid-template-columns:120px 1fr}
+.login-fields input,.login-fields select{height:35px;border-radius:0;border:1px solid #999}
+.login-actions button{min-width:115px;border-radius:2px}
+@media(max-width:760px){.shell{grid-template-columns:1fr}aside{grid-column:1;grid-row:2;border-right:0;border-top:3px solid #16b6d0}main{grid-column:1;grid-row:1}.login-content{grid-template-columns:1fr}.login-brand{min-height:100px;border:0}.login-fields .field{grid-template-columns:100px 1fr}}
 </style></head>
-<body>\n<section class="login-screen" id="loginScreen"><div class="login-card"><div class="login-top"><h2>مركز أفق — نظام أونكس برو ERP</h2><small>نظام الإدارة المالية والإدارية المتكامل</small></div><div class="login-content"><div class="login-brand"><div><strong>ONYX Pro</strong><br><span>ERP Solutions</span><p>حلول إدارة وتنظيم الموارد</p></div></div><div><div class="login-fields"><div class="field"><label for="loginYear">السنة</label><select id="loginYear"></select></div><div class="field"><label for="loginLang">اللغة</label><select id="loginLang"><option value="ar">1 — عربي</option><option value="en">2 — English</option></select></div><div class="field"><label for="loginCompany">الوحدة المحاسبية</label><input id="loginCompany" value="1 — مركز أفق"></div><div class="field"><label for="loginUser">المستخدم</label><input id="loginUser" value="1" autocomplete="username"></div><div class="field"><label for="loginBranch">رقم الفرع</label><select id="loginBranch"><option value="1">1 — الفرع الرئيسي</option></select></div><div class="field"><label for="loginPassword">كلمة المرور</label><input id="loginPassword" type="password" placeholder="أدخل كلمة المرور" autocomplete="current-password"></div></div><div class="login-error" id="loginError"></div><div class="login-actions"><button class="primary" onclick="login()">موافق</button><button onclick="document.getElementById('loginPassword').value='';document.getElementById('loginUser').value='1'">مسح</button></div><p class="muted" style="text-align:center">الدخول التجريبي الأول: المستخدم 1 — كلمة المرور 1234</p></div></div></div></section>
-<header><div class="brand"><div class="logo">أفـق</div><div><h1>نظام أفق لإدارة الموارد ERP</h1><small>الحسابات العامة • الخزينة والبنوك • المشتريات والمبيعات • المخزون</small></div></div><div class="headinfo">الإصدار 2.0 — واجهة تشغيل محلية<br><span id="today"></span><button onclick="logout()">خروج</button></div></header>
-<div class="shell"><aside><div class="org"><b>مؤسستك / شركتك</b><small>النظام المالي والإداري المتكامل</small></div><nav id="nav">
+<body>\n<section class="login-screen" id="loginScreen"><div class="login-card"><div class="login-top"><h2>مركز أفق — نظام أونكس برو ERP</h2><small>نظام الإدارة المالية والإدارية المتكامل</small></div><div class="login-content"><div class="login-brand"><div><strong>ONYX Pro</strong><br><span>ERP Solutions</span><p>حلول إدارة وتنظيم الموارد</p></div></div><div><div class="login-fields"><div class="field"><label for="loginYear">السنة</label><select id="loginYear"></select></div><div class="field"><label for="loginLang">اللغة</label><select id="loginLang"><option value="ar">1 — عربي</option><option value="en">2 — English</option></select></div><div class="field"><label for="loginCompany">الوحدة المحاسبية</label><select id="loginCompany"><option value="1">1 — مركز أفق</option></select></div><div class="field"><label for="loginUser">المستخدم</label><input id="loginUser" value="1" autocomplete="username"></div><div class="field"><label for="loginBranch">رقم الفرع</label><select id="loginBranch"><option value="1">1 — الفرع الرئيسي</option></select></div><div class="field"><label for="loginCompanyName">الشركة</label><select id="loginCompanyName"><option value="1">1 — مركز أفق للاستشارات والإدارة</option></select></div><div class="field"><label for="loginPassword">كلمة المرور</label><input id="loginPassword" type="password" placeholder="أدخل كلمة المرور" autocomplete="current-password"></div></div><div class="login-error" id="loginError"></div><div class="login-actions"><button class="primary" onclick="login()">موافق</button><button onclick="document.getElementById('loginPassword').value='';document.getElementById('loginUser').value='1'">مسح</button></div><p class="muted" style="text-align:center">الدخول التجريبي الأول: المستخدم 1 — كلمة المرور 1234</p></div></div></div></section>
+<header><div class="brand"><div class="logo">أفـق</div><div><h1>نظام أفق لإدارة الموارد ERP</h1><small>نظام الإدارة المالية والإدارية المتكامل</small></div></div><div class="headinfo">الإصدار 2.0 — واجهة تشغيل محلية<br><span id="today"></span><button onclick="logout()">خروج</button></div></header>
+<div class="shell"><aside><div class="org"><b>أفق ERP</b><small>حلول الإدارة وتنظيم الموارد</small></div><nav id="nav">
 <details open><summary>النظام المالي</summary>
 <button class="active" data-page="home">لوحة التحكم الرئيسية</button>
 <button data-page="accounts">الدليل المحاسبي وشجرة الحسابات</button>
@@ -122,6 +159,6 @@ function closeModal(){document.getElementById('modal').classList.remove('show')}
 document.getElementById('today').textContent=new Date().toLocaleDateString('ar-YE',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
 function login(){const y=val('loginYear'),u=val('loginUser').trim(),p=val('loginPassword');if(!u||!p){document.getElementById('loginError').textContent='أدخل المستخدم وكلمة المرور';return}if(u!=='1'||p!=='1234'){document.getElementById('loginError').textContent='بيانات الدخول غير صحيحة';return}sessionStorage.setItem('ofuq_session',JSON.stringify({user:u,year:y,company:val('loginCompany'),branch:val('loginBranch')}));document.getElementById('loginScreen').style.display='none';document.getElementById('status').textContent='المستخدم '+u+' — السنة '+y;showPage('home')}
 function logout(){sessionStorage.removeItem('ofuq_session');document.getElementById('loginPassword').value='';document.getElementById('loginScreen').style.display='grid'}
-(function initLogin(){const sel=document.getElementById('loginYear'),yr=new Date().getFullYear();for(let y=2020;y<=2035;y++){let o=document.createElement('option');o.value=y;o.textContent=y;if(y===yr)o.selected=true;sel.appendChild(o)}document.getElementById('loginPassword').addEventListener('keydown',e=>{if(e.key==='Enter')login()});if(sessionStorage.getItem('ofuq_session'))document.getElementById('loginScreen').style.display='none'})();
+(function initLogin(){const sel=document.getElementById('loginYear'),yr=new Date().getFullYear();for(let y=2020;y<=2035;y++){let o=document.createElement('option');o.value=y;o.textContent=y;if(y===2020)o.selected=true;sel.appendChild(o)}document.getElementById('loginPassword').addEventListener('keydown',e=>{if(e.key==='Enter')login()});if(sessionStorage.getItem('ofuq_session'))document.getElementById('loginScreen').style.display='none'})();
 showPage('home');
 </script></body></html>
