@@ -1,4 +1,5 @@
 name: Build Android APK
+run-name: Build Android APK - ${{ github.event_name }}
 
 on:
   push:
