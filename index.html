@@ -698,7 +698,7 @@ function syncCashAmounts(source='foreign'){
  if(source==='foreign')delete localInput.dataset.localOverride;
  if(source==='local'&&allowLocal&&amount>0&&Number(localInput.value)>0){rateInput.value=String(Number(localInput.value)/amount);rateInput.dataset.rateOverride='1';localInput.dataset.localOverride='1';return}
  const rate=Number(rateInput.value)||0;
- if(rate>0&&(source!=='local'||!allowLocal))localInput.value=String(roundLocalAmount(amount*rate));
+ if(rate>0&&(source==='foreign'||source==='rate'||source==='currency')&&!localInput.dataset.localOverride)localInput.value=String(roundLocalAmount(amount*rate));
 }
 function syncCashCurrency(reset=true){
  const setup=selectedCashSetup(),currency=glSetupData().currencies.find(x=>x.code===setup?.currencyCode),rateInput=document.getElementById('cRate'),localInput=document.getElementById('cLocalAmount');
