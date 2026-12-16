@@ -583,10 +583,10 @@ function renderReturnLines(kind,existing){
  const sales=kind==='sales',sourceKey=sales?'salesInvoices':'purchaseInvoices',key=sales?'salesReturns':'purchaseReturns';
  const source=(db[sourceKey]||[]).find(x=>x.id===val('rtSource')),host=document.getElementById('rtLines');if(!host)return;
  if(!source){host.innerHTML='اختر الفاتورة الأصلية';return}
- const grouped={};(source.items||[]).forEach(x=>{if(!grouped[x.itemId])grouped[x.itemId]={qty:0,price:Number(sales?x.unitPrice:x.unitCost)};grouped[x.itemId].qty+=Number(x.qty)});
+ const grouped={};(source.items||[]).forEach(x=>{if(!grouped[x.itemId])grouped[x.itemId]={qty:0,value:0};grouped[x.itemId].qty+=Number(x.qty);grouped[x.itemId].value+=Number(x.qty)*Number(sales?x.unitPrice:x.unitCost)});
  host.innerHTML='<div class="tablewrap"><table><thead><tr><th>الصنف</th><th>كمية الفاتورة</th><th>المتاح</th><th>المرتجع</th><th>سعر الوحدة</th></tr></thead><tbody>'+Object.keys(grouped).map(itemId=>{
  const item=db.inventoryItems.find(x=>x.id===itemId),available=returnableQty(source,itemId,key,''),prev=(existing||[]).find(x=>x.itemId===itemId);
- return '<tr data-item="'+esc(itemId)+'" data-price="'+grouped[itemId].price+'"><td>'+esc(item?item.code+' — '+item.name:itemId)+'</td><td>'+money(grouped[itemId].qty)+'</td><td>'+money(available+(prev?prev.qty:0))+'</td><td><input class="rtQty" type="number" min="0" max="'+(available+(prev?prev.qty:0))+'" step="0.001" value="'+(prev?prev.qty:0)+'" oninput="returnTotals()"></td><td>'+money(grouped[itemId].price)+'</td></tr>';
+ return '<tr data-item="'+esc(itemId)+'" data-price="'+(grouped[itemId].value/grouped[itemId].qty)+'"><td>'+esc(item?item.code+' — '+item.name:itemId)+'</td><td>'+money(grouped[itemId].qty)+'</td><td>'+money(available+(prev?prev.qty:0))+'</td><td><input class="rtQty" type="number" min="0" max="'+(available+(prev?prev.qty:0))+'" step="0.001" value="'+(prev?prev.qty:0)+'" oninput="returnTotals()"></td><td>'+money(grouped[itemId].value/grouped[itemId].qty)+'</td></tr>';
  }).join('')+'</tbody></table></div>';returnTotals();
 }
 function returnTotals(){
@@ -605,7 +605,7 @@ function saveReturn(kind,id){
   if(!qty)continue;
   if(qty>returnableQty(source,itemId,key,id))return alert('الكمية تتجاوز الكمية المتبقية من الفاتورة للصنف '+item.name+'.');
   if(!sales&&qty>stockQty(item))return alert('رصيد المخزون لا يكفي لإرجاع '+item.name+' للمورد.');
-  const unitPrice=Number(sales?line.unitPrice:line.unitCost);items.push({itemId,qty,unitPrice});amount+=qty*unitPrice;
+  const unitPrice=Number(tr.dataset.price);items.push({itemId,qty,unitPrice});amount+=qty*unitPrice;
  }
  if(!items.length||amount<=0)return alert('أدخل كمية مرتجعة واحدة على الأقل.');
  const row={id:id||(sales?'sr_':'pr_')+Date.now(),code,date,sourceInvoiceId:source.id,invoiceNo:source.code,[sales?'customer':'supplier']:source[sales?'customer':'supplier'],reason,items,amount,status:'مسودة',posted:false};
@@ -623,7 +623,7 @@ function postReturn(kind,id){
   const item=db.inventoryItems.find(x=>x.id===r.itemId),sourceLine=(source.items||[]).find(x=>x.itemId===r.itemId),qty=Number(r.qty);
   if(!item||!sourceLine||!Number.isFinite(qty)||qty<=0||qty>returnableQty(source,r.itemId,key,row.id))return alert('كمية مرتجع غير صالحة أو تتجاوز الكمية الأصلية.');
   if(!sales&&qty>stockQty(item))return alert('رصيد المخزون لا يكفي لإرجاع '+item.name+' للمورد.');
-  const price=Number(sales?sourceLine.unitPrice:sourceLine.unitCost),cost=sales?qty*Number(item.cost||0):qty*price;
+  const price=Number(r.unitPrice),cost=sales?qty*Number(item.cost||0):qty*price;
   amount+=qty*price;costAmount+=cost;moves.push({item,qty,price});
  }
  if(Math.abs(amount-Number(row.amount))>.01)return alert('إجمالي المرتجع لا يطابق تفاصيله.');
