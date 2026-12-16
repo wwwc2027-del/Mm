@@ -698,9 +698,9 @@ function cashPage(type){
  syncCashNumber();
 }
 function saveCash(type){
- let amount=Number(val('cAmount')),selection=val('cCash'),other=val('cOther'),voucherTypeCode=val('cVoucherType'),voucher=glSetupData().voucherTypes.find(x=>x.code===voucherTypeCode);
+ const amount=Number(val('cAmount')),exchangeRate=Number(val('cRate')),localAmount=Number(val('cLocalAmount')),selection=val('cCash'),other=val('cOther'),voucherTypeCode=val('cVoucherType'),voucher=glSetupData().voucherTypes.find(x=>x.code===voucherTypeCode);
  if(!voucher)return alert('اختر نوع وثيقة معرفاً من تهيئة الأستاذ العام.');
- if(!Number.isFinite(amount)||amount<=0||!selection||!other)return alert('تحقق من المبلغ والصندوق/البنك والحساب المقابل');
+ if(!Number.isFinite(amount)||amount<=0||!Number.isFinite(localAmount)||localAmount<=0||!selection||!other)return alert('تحقق من المبلغ والعملة والمعادل المحلي والصندوق/البنك والحساب المقابل');
  if(!val('cNo').trim())return alert('رقم السند مطلوب');
  if(!leafAccounts().some(a=>a.code===other))return alert('اختر حساباً تحليلياً مقابلاً');
  if(!val('cDate'))return alert('حدد تاريخ السند');
@@ -711,18 +711,28 @@ function saveCash(type){
  const cashCode=configured.accountCode,cashAccount=leafAccounts().find(a=>a.code===cashCode);
  if(!cashAccount)return alert('الحساب التحليلي المرتبط بالصندوق/البنك غير موجود أو لم يعد تحليلياً.');
  if(cashCode===other)return alert('لا يمكن استخدام الحساب النقدي نفسه كحساب مقابل.');
- const currency=(d.currencies||[]).find(x=>x.code===configured.currencyCode);
- if(!currency||!currency.isLocal)return alert('السندات النقدية تعمل حالياً بالعملة المحلية فقط. اختر صندوقاً/بنكاً مرتبطاً بالعملة المحلية.');
+ const currency=d.currencies.find(x=>x.code===configured.currencyCode);
+ if(!currency||(!currency.isLocal&&d.ledger.useForeignCurrencies===false))return alert('العملة غير معرفة أو أن استخدام العملات الأجنبية غير مفعل.');
  if(!d.currencies.some(x=>x.isLocal))return alert('عرّف العملة المحلية في تهيئة الأستاذ العام أولاً.');
+ if(currency.isLocal&&Math.abs(exchangeRate-1)>.0000001)return alert('سعر العملة المحلية يجب أن يساوي 1.');
+ if(!currency.isLocal){
+  if(!Number.isFinite(exchangeRate)||exchangeRate<=0)return alert('سعر التحويل غير صالح.');
+  const rateOverride=!!document.getElementById('cRate').dataset.rateOverride;
+  if(rateOverride){if((Number(currency.rateMin)>0&&exchangeRate<Number(currency.rateMin))||(Number(currency.rateMax)>0&&exchangeRate>Number(currency.rateMax)))return alert('سعر التحويل خارج الحد الأدنى أو الأعلى المحدد للعملة.');}
+  else{const effective=currencyRateAt(currency.code,val('cDate'));if(effective==null)return alert('لا يوجد سعر صرف ساري بتاريخ السند لهذه العملة.');if(Math.abs(exchangeRate-effective)>.0000001)return alert('سعر التحويل لا يطابق السعر الساري بتاريخ السند.');}
+  const tolerance=Math.max(.000001,Math.pow(10,-Number(d.ledger.decimalPlaces??2))/2+.000001);
+  if(Math.abs(roundLocalAmount(amount*exchangeRate)-localAmount)>tolerance)return alert('المعادل المحلي لا يطابق المبلغ بالعملة وسعر التحويل.');
+ }
  let no=val('cNo').trim();
  if(!no||no!==voucherNumberPreview(voucher))return alert('رقم السند غير مطابق للتسلسل الحالي. أعد اختيار نوع الوثيقة.');
  if(db.cash.some(x=>x.no===no)||db.journals.some(x=>x.no===no))return alert('رقم الوثيقة مستخدم مسبقاً في السندات أو القيود.');
- const lines=type==='receipt'?[{code:cashCode,dr:amount,cr:0,memo:'استلام نقدية'},{code:other,dr:0,cr:amount,memo:'الحساب المقابل'}]:[{code:other,dr:amount,cr:0,memo:'الحساب المقابل'},{code:cashCode,dr:0,cr:amount,memo:'صرف نقدية'}];
+ const common={currencyCode:currency.code,foreignAmount:amount,exchangeRate,localAmount,localAmountOverride:!!document.getElementById('cLocalAmount').dataset.localOverride,rateOverride:!!document.getElementById('cRate').dataset.rateOverride};
+ const lines=type==='receipt'?[{code:cashCode,dr:localAmount,cr:0,memo:'استلام نقدية',...common},{code:other,dr:0,cr:localAmount,memo:'الحساب المقابل',...common}]:[{code:other,dr:localAmount,cr:0,memo:'الحساب المقابل',...common},{code:cashCode,dr:0,cr:localAmount,memo:'صرف نقدية',...common}];
  const candidate={no,date:val('cDate'),lines},validationError=validateJournalData(candidate);
  if(validationError)return alert('تعذر ترحيل السند: '+validationError);
- const j={id:crypto.randomUUID(),no,date:candidate.date,voucherTypeCode,memo:val('cMemo'),lines,total:amount,posted:true,postedAt:new Date().toISOString(),sourceType:'cash',cashSetupKind:kind,cashSetupCode:setupCode};
+ const j={id:crypto.randomUUID(),no,date:candidate.date,voucherTypeCode,memo:val('cMemo'),lines,total:localAmount,posted:true,postedAt:new Date().toISOString(),sourceType:'cash',cashSetupKind:kind,cashSetupCode:setupCode};
  db.journals.push(j);
- db.cash.push({type,no,voucherTypeCode,date:j.date,party:val('cParty'),cashCode,cashName:configured.name,cashSetupKind:kind,cashSetupCode:setupCode,currencyCode:configured.currencyCode,amount,memo:j.memo,journalId:j.id});
+ db.cash.push({type,no,voucherTypeCode,date:j.date,party:val('cParty'),cashCode,cashName:configured.name,cashSetupKind:kind,cashSetupCode:setupCode,currencyCode:currency.code,currencySymbol:currency.symbol,amount,exchangeRate,localAmount,memo:j.memo,journalId:j.id});
  if(voucher.sequenceMode==='موحد')glSetupData().voucherSequence=(Number(glSetupData().voucherSequence)||1)+1;else voucher.nextNumber=(Number(voucher.nextNumber)||1)+1;
  save();cashPage(type);alert('تم حفظ السند وترحيل قيده المحاسبي');
 }
