@@ -554,6 +554,7 @@ function openOperationalRecord(page,key,id=''){
  if(key==='purchaseInvoices'){purchaseInvoiceModal(id);return;}if(key==='salesInvoices'){salesInvoiceModal(id);return;}
  const list=OP_MODULES[page]?.lists.find(x=>x.key===key);if(!list)return;
  const old=id?db[key].find(x=>x.id===id):null;
+ if(old?.posted&&['salesInvoices','payroll','assetDepreciations'].includes(key)){alert('هذا المستند مرحّل ولا يجوز تعديله مباشرة؛ استخدم إجراء عكس أو تسوية معتمداً.');return;}
  const fields=list.fields.map(f=>operationalFieldControl(page,key,f,old?.[f[0]]??'')).join('');
  openModal((old?'تعديل ':'إضافة ')+list.title,'<div class="gridform">'+fields+'</div>',()=>{
   const row={id:old?.id||'rec_'+Date.now()+'_'+Math.random().toString(36).slice(2,8)};
@@ -594,6 +595,7 @@ function openOperationalRecord(page,key,id=''){
 function deleteOperationalRecord(key,id,page){
  const row=(db[key]||[]).find(x=>x.id===id);if(!row)return;
  if(key==='purchaseInvoices'&&row.posted){alert('لا يمكن حذف فاتورة مرحلة؛ يلزم إجراء عكس محاسبي ومخزني معتمد.');return;}
+ if(row.posted&&['salesInvoices','payroll','assetDepreciations'].includes(key)){alert('لا يمكن حذف مستند مرحّل؛ يلزم إجراء عكس أو تسوية معتمداً.');return;}
  if(key==='projects'&&((db.projectCostCenters||[]).some(x=>x.projectCode===row.code)||(db.projectCosts||[]).some(x=>x.projectCode===row.code))){alert('لا يمكن حذف مشروع له مراكز تكلفة أو مصروفات. عالج السجلات المرتبطة أولاً.');return}
  if(key==='projectCostCenters'&&(db.projectCosts||[]).some(x=>x.centerCode===row.code)){alert('لا يمكن حذف مركز تكلفة مرتبط بمصروفات.');return}
  if(key==='suppliers'&&['purchaseOrders','purchaseInvoices','purchaseReturns'].some(k=>(db[k]||[]).some(x=>x.supplier===row.code))){alert('لا يمكن حذف مورد مرتبط بمستندات مشتريات.');return}
