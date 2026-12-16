@@ -258,7 +258,7 @@ function operationalModulePage(page){
   const rows=db[list.key];
   return '<div class="panel"><div class="panel-title">'+esc(list.title)+' — '+rows.length+'</div><div class="panel-body"><div class="actions no-print"><button class="primary" onclick="openOperationalRecord(\''+page+'\',\''+list.key+'\')">＋ إضافة سجل</button><button onclick="exportOperationalRecords(\''+list.key+'\')">تصدير CSV</button></div><div class="tablewrap"><table><thead><tr>'+list.fields.map(f=>'<th>'+esc(f[1])+'</th>').join('')+'<th>إجراءات</th></tr></thead><tbody>'+rows.map(row=>'<tr>'+list.fields.map(f=>'<td>'+esc(row[f[0]]??'')+'</td>').join('')+'<td><button onclick="openOperationalRecord(\''+page+'\',\''+list.key+'\',\''+esc(row.id)+'\')">تعديل</button> <button class="danger" onclick="deleteOperationalRecord(\''+list.key+'\',\''+esc(row.id)+'\',\''+page+'\')">حذف</button></td></tr>').join('')||'<tr><td colspan="'+(list.fields.length+1)+'" class="empty">لا توجد سجلات بعد</td></tr>'+'</tbody></table></div></div></div>';
  }).join('');
- let costSummary='';if(page==='projects'){const centers=db.projectCostCenters||[],costs=db.projectCosts||[];costSummary='<div class="panel"><div class="panel-title">ملخص تكلفة مراكز المشاريع</div><div class="panel-body"><div class="tablewrap"><table><thead><tr><th>المشروع</th><th>مركز التكلفة</th><th>الموازنة</th><th>إجمالي المصروف</th><th>المتبقي</th></tr></thead><tbody>'+centers.map(c=>{const p=db.projects.find(x=>x.code===c.projectCode);const spent=costs.filter(x=>x.centerCode===c.code).reduce((n,x)=>n+Number(x.amount||0),0);return '<tr><td>'+esc((p?.code||'')+' — '+(p?.name||'مشروع غير معروف'))+'</td><td>'+esc(c.code+' — '+c.name)+'</td><td class="num">'+money(c.budget)+'</td><td class="num">'+money(spent)+'</td><td class="num">'+money(Number(c.budget||0)-spent)+'</td></tr>'}).join('')||'<tr><td colspan="5" class="empty">أضف مشروعاً ثم مركز تكلفة لعرض الملخص.</td></tr>'+'</tbody></table></div></div></div>';}document.getElementById('view').innerHTML=costSummary+panels+'<div class="notice">سجلات المشاريع ومراكز التكلفة تحفظ ضمن وحدة المشاريع وتتم مزامنتها مع المؤسسة. المصروفات ومجاميعها لا تُنشئ قيوداً محاسبية تلقائية بعد.</div>';
+ let costSummary='';if(page==='projects'){const centers=db.projectCostCenters||[],costs=db.projectCosts||[];costSummary='<div class="panel"><div class="panel-title">ملخص تكلفة مراكز المشاريع</div><div class="panel-body"><div class="tablewrap"><table><thead><tr><th>المشروع</th><th>مركز التكلفة</th><th>الموازنة</th><th>إجمالي المصروف</th><th>المتبقي</th></tr></thead><tbody>'+centers.map(c=>{const p=db.projects.find(x=>x.code===c.projectCode);const spent=costs.filter(x=>x.centerCode===c.code).reduce((n,x)=>n+Number(x.amount||0),0);return '<tr><td>'+esc((p?.code||'')+' — '+(p?.name||'مشروع غير معروف'))+'</td><td>'+esc(c.code+' — '+c.name)+'</td><td class="num">'+money(c.budget)+'</td><td class="num">'+money(spent)+'</td><td class="num">'+money(Number(c.budget||0)-spent)+'</td></tr>'}).join('')||'<tr><td colspan="5" class="empty">أضف مشروعاً ثم مركز تكلفة لعرض الملخص.</td></tr>'+'</tbody></table></div></div></div>';}document.getElementById('view').innerHTML=costSummary+panels+'<div class="notice">تنبيه تشغيلي: هذه الشاشات تحفظ السجلات التشغيلية وتتحقق من الروابط الأساسية. لا تُنشئ تلقائياً قيوداً محاسبية أو مستندات ترحيل إلا حيث توجد وظيفة ترحيل موضحة صراحةً. راجع التكاملات قبل اعتماد دورة مالية نهائية.</div>';
  if(page==='purchases'){document.getElementById('view').innerHTML+='<div class="panel"><div class="panel-title">اعتماد وترحيل فواتير المشتريات</div><div class="tablewrap"><table><thead><tr><th>رقم الفاتورة</th><th>المورد</th><th>التاريخ</th><th>الإجمالي</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody>'+(db.purchaseInvoices||[]).map(x=>'<tr><td>'+esc(x.code)+'</td><td>'+esc(x.supplier)+'</td><td>'+esc(x.date)+'</td><td>'+money(x.amount)+'</td><td>'+(x.posted?'مرحّل':'مسودة')+'</td><td>'+(x.posted?'—':'<button class="success" onclick="postPurchaseInvoice(\''+esc(x.id)+'\')">اعتماد وترحيل</button>')+'</td></tr>').join('')+'</tbody></table></div></div>';}
 }
 
@@ -382,11 +382,35 @@ function executePurchaseInvoicePosting(id){
  save();operationalModulePage('purchases');alert('تم ترحيل الفاتورة: أضيفت الكميات للمخزون وأُنشئ قيد اليومية باستخدام الحسابات المحددة من الدليل.');
 }
 
+function operationalFieldControl(page,key,f,value){
+ const k=f[0],v=String(value??''),escv=esc(v);
+ const select=(options)=>'<select id="op_'+k+'">'+options.map(x=>'<option value="'+esc(x.value)+'" '+(String(x.value)===v?'selected':'')+'>'+esc(x.label)+'</option>').join('')+'</select>';
+ const optionsFor=(rows,code,name)=>[{value:'',label:'— اختر —'},...rows.map(x=>({value:x[code],label:x[code]+' — '+x[name]}))];
+ let control='';
+ if(k==='supplier')control=select(optionsFor(db.suppliers||[],'code','name'));
+ else if(k==='customer')control=select(optionsFor(db.customers||[],'code','name'));
+ else if(k==='employee')control=select(optionsFor(db.employees||[],'code','name'));
+ else if(k==='assetCode')control=select(optionsFor(db.fixedAssets||[],'code','name'));
+ else if(k==='workOrder')control=select(optionsFor(db.workOrders||[],'code','name'));
+ else if(k==='projectCode')control=select(optionsFor(db.projects||[],'code','name'));
+ else if(k==='centerCode'){
+  const p=document.getElementById('op_projectCode')?.value||'';
+  const rows=(db.projectCostCenters||[]).filter(x=>!p||x.projectCode===p);
+  control=select(optionsFor(rows,'code','name'));
+ }else if(k==='status'){
+  const choices=key==='attendance'?['حاضر','غائب','إجازة','مهمة رسمية']:key==='payroll'?['مسودة','معتمد','مرحّل']:key==='workOrders'?['مخطط','قيد التنفيذ','مكتمل','ملغي']:key==='projects'?['مخطط','قيد التنفيذ','متوقف','مكتمل','ملغي']:['نشط','موقوف','مسودة','معتمد','مرحّل','مكتمل','ملغي'];
+  control=select([{value:'',label:'— اختر الحالة —'},...choices.map(x=>({value:x,label:x}))]);
+ }else if(f[2]==='date')control='<input id="op_'+k+'" type="date" value="'+escv+'">';
+ else if(f[2]==='number')control='<input id="op_'+k+'" type="number" min="0" step="'+(['quantity'].includes(k)?'0.001':'0.01')+'" value="'+escv+'">';
+ else if(['notes','address','description','reason'].includes(k))control='<textarea id="op_'+k+'" rows="2">'+escv+'</textarea>';
+ else control='<input id="op_'+k+'" type="text" value="'+escv+'" maxlength="180">';
+ return '<div class="field"><label>'+esc(f[1])+'</label>'+control+'</div>';
+}
 function openOperationalRecord(page,key,id=''){
  if(key==='purchaseInvoices'){purchaseInvoiceModal(id);return;}
  const list=OP_MODULES[page]?.lists.find(x=>x.key===key);if(!list)return;
  const old=id?db[key].find(x=>x.id===id):null;
- const fields=list.fields.map(f=>'<div class="field"><label>'+esc(f[1])+'</label><input id="op_'+f[0]+'" type="'+(f[2]||'text')+'" value="'+esc(old?.[f[0]]??'')+'" '+(f[2]==='number'?'step="0.01"':'')+'></div>').join('');
+ const fields=list.fields.map(f=>operationalFieldControl(page,key,f,old?.[f[0]]??'')).join('');
  openModal((old?'تعديل ':'إضافة ')+list.title,'<div class="gridform">'+fields+'</div>',()=>{
   const row={id:old?.id||'rec_'+Date.now()+'_'+Math.random().toString(36).slice(2,8)};
   for(const f of list.fields){const v=val('op_'+f[0]).trim();row[f[0]]=f[2]==='number'?(v===''?0:Number(v)):v}
@@ -404,6 +428,20 @@ function openOperationalRecord(page,key,id=''){
   if(key==='workshopJobs'&&row.workOrder&&!db.workOrders.some(x=>x.code===row.workOrder)){alert('رقم أمر العمل غير موجود.');return}
   if(['purchaseInvoices','purchaseReturns','salesOrders','salesInvoices','salesReturns','attendance','payroll','assetDepreciations','workshopJobs'].includes(key)&&!row.date){alert('أدخل تاريخ الحركة.');return}
   if(key==='payroll'&&Math.abs(row.net-(row.basic+row.allowances-row.deductions))>0.01){alert('صافي المستحق يجب أن يساوي الأساسي + البدلات - الاستقطاعات.');return}
+  if(key==='assetDepreciations'){
+   const asset=db.fixedAssets.find(x=>x.code===row.assetCode);
+   if(!asset||!row.date||!Number.isFinite(row.amount)||row.amount<=0){alert('حدد أصلاً وتاريخاً ومبلغ إهلاك صحيحاً أكبر من صفر.');return}
+   const prior=(db.assetDepreciations||[]).filter(x=>x.assetCode===row.assetCode&&x.id!==id).reduce((n,x)=>n+Number(x.amount||0),0);
+   if(prior+row.amount>Number(asset.cost||0)+0.001){alert('إجمالي الإهلاك لا يجوز أن يتجاوز تكلفة الأصل.');return}
+   row.accumulated=prior+row.amount;
+  }
+  if(key==='projectCosts'){
+   const spent=(db.projectCosts||[]).filter(x=>x.projectCode===row.projectCode&&x.id!==id).reduce((n,x)=>n+Number(x.amount||0),0);
+   const project=db.projects.find(x=>x.code===row.projectCode);
+   if(Number(project?.budget||0)>0&&spent+row.amount>Number(project.budget)){if(!confirm('سيؤدي هذا المصروف إلى تجاوز موازنة المشروع. هل تريد تسجيله مع إبقاء التجاوز ظاهراً في التقارير؟'))return}
+  }
+  if(key==='workshopJobs'&&(!row.quantity||row.quantity<=0||!row.cost||row.cost<0)){alert('أدخل كمية صحيحة وتكلفة غير سالبة لأمر الورشة.');return}
+
   if(row.code&&db[key].some(x=>x.code===row.code&&x.id!==id)){alert('الرمز أو الرقم مستخدم مسبقًا.');return}
   if(old)Object.assign(old,row);else db[key].push(row);
   save();closeModal();operationalModulePage(page);
@@ -414,6 +452,12 @@ function deleteOperationalRecord(key,id,page){
  if(key==='purchaseInvoices'&&row.posted){alert('لا يمكن حذف فاتورة مرحلة؛ يلزم إجراء عكس محاسبي ومخزني معتمد.');return;}
  if(key==='projects'&&((db.projectCostCenters||[]).some(x=>x.projectCode===row.code)||(db.projectCosts||[]).some(x=>x.projectCode===row.code))){alert('لا يمكن حذف مشروع له مراكز تكلفة أو مصروفات. عالج السجلات المرتبطة أولاً.');return}
  if(key==='projectCostCenters'&&(db.projectCosts||[]).some(x=>x.centerCode===row.code)){alert('لا يمكن حذف مركز تكلفة مرتبط بمصروفات.');return}
+ if(key==='suppliers'&&['purchaseOrders','purchaseInvoices','purchaseReturns'].some(k=>(db[k]||[]).some(x=>x.supplier===row.code))){alert('لا يمكن حذف مورد مرتبط بمستندات مشتريات.');return}
+ if(key==='customers'&&['salesOrders','salesInvoices','salesReturns'].some(k=>(db[k]||[]).some(x=>x.customer===row.code))){alert('لا يمكن حذف عميل مرتبط بمستندات مبيعات.');return}
+ if(key==='employees'&&['attendance','payroll'].some(k=>(db[k]||[]).some(x=>x.employee===row.code))){alert('لا يمكن حذف موظف مرتبط بحضور أو مسير رواتب.');return}
+ if(key==='fixedAssets'&&(db.assetDepreciations||[]).some(x=>x.assetCode===row.code)){alert('لا يمكن حذف أصل له حركات إهلاك مسجلة.');return}
+ if(key==='workOrders'&&(db.workshopJobs||[]).some(x=>x.workOrder===row.code)){alert('لا يمكن حذف أمر عمل مرتبط بتكاليف ورشة.');return}
+
  if(!confirm('هل تريد حذف هذا السجل؟'))return;
  db[key]=db[key].filter(x=>x.id!==id);save();operationalModulePage(page);
 }
