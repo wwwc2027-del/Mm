@@ -130,7 +130,63 @@ const seedAccounts=[
 ['4','الإيرادات','دائن','رئيسي',''],['41','إيرادات النشاط','دائن','رئيسي','4'],['411','إيرادات المبيعات','دائن','رئيسي','41'],['412','إيرادات الخدمات','دائن','رئيسي','41'],['42','إيرادات أخرى','دائن','رئيسي','4']];
 function fresh(){return {accounts:seedAccounts.map(a=>({code:a[0],name:a[1],nature:a[2],type:a[3],parent:a[4]})),journals:[],cash:[],opening:[],company:'مؤسستك / شركتك'}}
 let db;try{db=JSON.parse(localStorage.getItem(KEY))||fresh()}catch(e){db=fresh()}db.inventoryItems=db.inventoryItems||[];db.stockMoves=db.stockMoves||[];
-function save(){localStorage.setItem(KEY,JSON.stringify(db));document.getElementById('status').textContent='تم حفظ البيانات محلياً — '+new Date().toLocaleTimeString('ar')}
+let cloudReady=false,cloudSyncTimer=null,cloudSyncChain=Promise.resolve();
+const CLOUD_MODULES={
+ accounting:['accounts','journals','cash','opening','company'],
+ stores:['inventoryItems','stockMoves'],
+ purchases:['suppliers','purchaseOrders','purchaseInvoices','purchaseReturns'],
+ sales:['customers','salesOrders','salesInvoices','salesReturns'],
+ hr:['employees','attendance','payroll'],
+ assets:['fixedAssets','assetDepreciations'],
+ projects:['projects','projectCosts'],
+ manufacturing:['workOrders','workshopJobs'],
+ settings:['companySettings']
+};
+function modulePayload(key){const out={};(CLOUD_MODULES[key]||[]).forEach(k=>{if(Object.prototype.hasOwnProperty.call(db,k))out[k]=db[k]});return out}
+function canSyncModule(key){return isAdmin()||currentAccess?.permissions?.[key]===true}
+async function syncCloudData(){
+ if(!cloudReady||!currentUser||!currentAccess?.workspace_id)return;
+ for(const key of Object.keys(CLOUD_MODULES)){
+  if(!canSyncModule(key))continue;
+  const {error}=await sb.from('erp_module_data').upsert({
+   workspace_id:currentAccess.workspace_id,module_key:key,payload:modulePayload(key),
+   updated_by:currentUser.id,updated_at:new Date().toISOString()
+  },{onConflict:'workspace_id,module_key'});
+  if(error)throw error;
+ }
+}
+function scheduleCloudSync(){
+ if(!cloudReady)return;
+ clearTimeout(cloudSyncTimer);
+ cloudSyncTimer=setTimeout(()=>{cloudSyncChain=cloudSyncChain.then(syncCloudData).catch(e=>{
+  const s=document.getElementById('status');if(s)s.textContent='تعذر مزامنة البيانات مع الخادم: '+(e.message||'خطأ غير معروف');
+ });},700);
+}
+async function loadCloudData(){
+ cloudReady=false;
+ if(!currentUser||!currentAccess?.workspace_id)throw new Error('لم يتم ربط الحساب بمؤسسة في قاعدة البيانات');
+ const {data,error}=await sb.from('erp_module_data').select('module_key,payload').eq('workspace_id',currentAccess.workspace_id);
+ if(error)throw new Error('تعذر تحميل بيانات المؤسسة من الخادم: '+error.message);
+ const found=new Set();
+ (data||[]).forEach(row=>{found.add(row.module_key);Object.assign(db,row.payload||{})});
+ if(isAdmin()){
+  for(const key of ['accounting','stores']){
+   if(!found.has(key)){
+    const {error:writeError}=await sb.from('erp_module_data').upsert({
+     workspace_id:currentAccess.workspace_id,module_key:key,payload:modulePayload(key),
+     updated_by:currentUser.id
+    },{onConflict:'workspace_id,module_key'});
+    if(writeError)throw new Error('تعذر ترحيل بيانات هذا الجهاز إلى الخادم: '+writeError.message);
+   }
+  }
+ }
+ cloudReady=true;
+}
+function save(){
+ localStorage.setItem(KEY,JSON.stringify(db));
+ document.getElementById('status').textContent='تم الحفظ محلياً — جارٍ مزامنة بيانات المؤسسة';
+ scheduleCloudSync();
+}
 function money(n){return (Number(n)||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function account(code){return db.accounts.find(a=>a.code===code)}
@@ -204,9 +260,11 @@ function openModal(title,body,onSave){document.getElementById('modalTitle').text
 function closeModal(){document.getElementById('modal').classList.remove('show')}
 document.getElementById('today').textContent=new Date().toLocaleDateString('ar-YE',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
 async function loadAccess(user){
- const {data,error}=await sb.from('erp_user_access').select('role,permissions').eq('user_id',user.id).single();
+ const {data,error}=await sb.from('erp_user_access').select('role,permissions,workspace_id').eq('user_id',user.id).single();
  if(error||!data)throw new Error('هذا الحساب غير مضاف إلى نظام أفق. اطلب من المدير تفعيل حسابك.');
+ if(!data.workspace_id)throw new Error('حسابك غير مرتبط بمؤسسة. راجع مدير النظام.');
  currentUser=user;currentAccess=data;applyPermissions();
+ await loadCloudData();
 }
 async function enterApp(user,year){
  document.body.classList.add('authenticated');document.body.classList.remove('logged-out');
@@ -228,7 +286,7 @@ async function login(){
  finally{btn.disabled=false;btn.textContent='موافق'}
 }
 async function logout(){
- await sb.auth.signOut();currentUser=null;currentAccess=null;
+ cloudReady=false;clearTimeout(cloudSyncTimer);await cloudSyncChain.catch(()=>{});await sb.auth.signOut();currentUser=null;currentAccess=null;
  document.body.classList.remove('authenticated');document.body.classList.add('logged-out');
  document.getElementById('loginPassword').value='';document.getElementById('loginError').textContent='';
  document.getElementById('loginScreen').style.display='grid';document.getElementById('loginUser').focus();
