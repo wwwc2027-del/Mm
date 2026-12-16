@@ -81,7 +81,7 @@ nav details button:before{color:#168ba2}
 .login-actions button{min-width:115px;border-radius:2px}
 @media(max-width:760px){.shell{grid-template-columns:1fr}aside{grid-column:1;grid-row:2;border-right:0;border-top:3px solid #16b6d0}main{grid-column:1;grid-row:1}.login-content{grid-template-columns:1fr}.login-brand{min-height:100px;border:0}.login-fields .field{grid-template-columns:100px 1fr}}
 </style></head>
-<body class="logged-out"><section class="login-screen" id="loginScreen"><div class="login-card"><div class="login-top"><h2>مركز أفق — نظام أونكس برو ERP</h2><small>نظام الإدارة المالية والإدارية المتكامل</small></div><div class="login-content"><div class="login-brand"><div><strong>ONYX Pro</strong><br><span>ERP Solutions</span><p>حلول إدارة وتنظيم الموارد</p></div></div><div><div class="login-fields"><div class="field"><label for="loginYear">السنة</label><select id="loginYear"></select></div><div class="field"><label for="loginLang">اللغة</label><select id="loginLang"><option value="ar">1 — عربي</option><option value="en">2 — English</option></select></div><div class="field"><label for="loginCompany">الوحدة المحاسبية</label><select id="loginCompany"><option value="1">1 — مركز أفق</option></select></div><div class="field"><label for="loginUser">المستخدم</label><input id="loginUser" placeholder="+967XXXXXXXXX" autocomplete="username"></div><div class="field"><label for="loginBranch">رقم الفرع</label><select id="loginBranch"><option value="1">1 — الفرع الرئيسي</option></select></div><div class="field"><label for="loginCompanyName">الشركة</label><select id="loginCompanyName"><option value="1">1 — مركز أفق للاستشارات والإدارة</option></select></div><div class="field"><label for="loginPassword">كلمة المرور</label><input id="loginPassword" type="password" placeholder="أدخل كلمة المرور" autocomplete="current-password"></div></div><div class="login-error" id="loginError"></div><div class="login-actions"><button class="primary" onclick="login()">موافق</button><button onclick="document.getElementById('loginPassword').value='';document.getElementById('loginUser').value='1'">مسح</button></div><p class="muted" style="text-align:center">تسجيل دخول آمن عبر حساب المؤسسة</p></div></div></div></section>
+<body class="logged-out"><section class="login-screen" id="loginScreen"><div class="login-card"><div class="login-top"><h2>مركز أفق — نظام أونكس برو ERP</h2><small>نظام الإدارة المالية والإدارية المتكامل</small></div><div class="login-content"><div class="login-brand"><div><strong>ONYX Pro</strong><br><span>ERP Solutions</span><p>حلول إدارة وتنظيم الموارد</p></div></div><div><div class="login-fields"><div class="field"><label for="loginYear">السنة</label><select id="loginYear"></select></div><div class="field"><label for="loginLang">اللغة</label><select id="loginLang"><option value="ar">1 — عربي</option><option value="en">2 — English</option></select></div><div class="field"><label for="loginCompany">الوحدة المحاسبية</label><select id="loginCompany"><option value="1">1 — مركز أفق</option></select></div><div class="field"><label for="loginUser">البريد الإلكتروني</label><input id="loginUser" type="email" dir="ltr" placeholder="name@example.com" autocomplete="username"></div><div class="field"><label for="loginBranch">رقم الفرع</label><select id="loginBranch"><option value="1">1 — الفرع الرئيسي</option></select></div><div class="field"><label for="loginCompanyName">الشركة</label><select id="loginCompanyName"><option value="1">1 — مركز أفق للاستشارات والإدارة</option></select></div><div class="field"><label for="loginPassword">كلمة المرور</label><input id="loginPassword" type="password" placeholder="أدخل كلمة المرور" autocomplete="current-password"></div></div><div class="login-error" id="loginError"></div><div class="login-actions"><button class="primary" onclick="login()">موافق</button><button onclick="document.getElementById('loginPassword').value='';document.getElementById('loginUser').value=''">مسح</button></div><p class="muted" style="text-align:center">تسجيل دخول آمن عبر حساب المؤسسة</p></div></div></div></section>
 <header><div class="brand"><div class="logo">أفـق</div><div><h1>نظام أفق لإدارة الموارد ERP</h1><small>نظام الإدارة المالية والإدارية المتكامل</small></div></div><div class="headinfo">الإصدار 2.0 — واجهة تشغيل محلية<br><span id="today"></span><button onclick="logout()">خروج</button></div></header>
 <div class="shell"><aside><div class="org"><b>أفق ERP</b><small>حلول الإدارة وتنظيم الموارد</small></div><nav id="nav">
 <details open><summary>النظام المالي</summary>
@@ -211,17 +211,17 @@ async function loadAccess(user){
 async function enterApp(user,year){
  document.body.classList.add('authenticated');document.body.classList.remove('logged-out');
  document.getElementById('loginScreen').style.display='none';
- document.getElementById('status').textContent='المستخدم '+(user.phone||user.id)+' — السنة '+year+(isAdmin()?' — مدير النظام':'');
+ document.getElementById('status').textContent='المستخدم '+(user.email||user.phone||user.id)+' — السنة '+year+(isAdmin()?' — مدير النظام':'');
  showPage('home');
 }
 async function login(){
  const y=val('loginYear'),u=val('loginUser').trim(),p=val('loginPassword');
  const error=document.getElementById('loginError');error.textContent='';
- if(!u||!p){error.textContent='أدخل رقم الهاتف مع مفتاح الدولة وكلمة المرور';return}
+ if(!u||!p){error.textContent='أدخل البريد الإلكتروني وكلمة المرور';return}
  const btn=document.querySelector('.login-actions .primary');btn.disabled=true;btn.textContent='جارٍ التحقق…';
  try{
-  const {data,error:authError}=await sb.auth.signInWithPassword({phone:u,password:p});
-  if(authError||!data.user)throw new Error('رقم الهاتف أو كلمة المرور غير صحيحة');
+  const {data,error:authError}=await sb.auth.signInWithPassword({email:u,password:p});
+  if(authError||!data.user)throw new Error('البريد الإلكتروني أو كلمة المرور غير صحيحة');
   await loadAccess(data.user);
   await enterApp(data.user,y);
  }catch(e){await sb.auth.signOut();currentUser=null;currentAccess=null;error.textContent=e.message||'تعذر تسجيل الدخول. تحقق من الاتصال.'}
