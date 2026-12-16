@@ -453,7 +453,7 @@ const GL_FIELDS={
  accountGroups:[['code','رقم المجموعة','text',true],['name','اسم المجموعة','text',true]],
  costCenterTypes:[['code','رقم النوع','text',true],['name','اسم نوع مركز التكلفة','text',true],['affects','يتأثر بالعمليات المالية','checkbox',false]],
  costCenterGroups:[['code','رقم المجموعة','text',true],['name','اسم المجموعة','text',true]],
- currencies:[['code','رقم العملة','auto',true],['name','اسم العملة','text',true],['englishName','اسم العملة بالإنجليزية','text',false],['symbol','رمز العملة','text',true],['minorName','اسم الفكة','text',false],['minorEnglishName','اسم الفكة بالإنجليزية','text',false],['isLocal','العملة المحلية','checkbox',false],['isForeign','العملة الأجنبية','checkbox',false],['isInventory','عملة المخزون','checkbox',false],['rate','سعر التحويل إلى العملة المحلية','number',false],['rateMax','الحد الأعلى لسعر التحويل','number',false],['rateMin','الحد الأدنى لسعر التحويل','number',false]],
+ currencies:[['code','رقم العملة','auto',true],['name','اسم العملة','text',true],['englishName','اسم العملة بالإنجليزية','text',false],['symbol','رمز العملة','text',true],['minorName','اسم الفكة','text',false],['minorEnglishName','اسم الفكة بالإنجليزية','text',false],['isLocal','العملة المحلية','checkbox',false],['isForeign','العملة الأجنبية','checkbox',false],['isInventory','عملة المخزون','checkbox',false],['rate','سعر التحويل إلى العملة المحلية','number',false],['rateEffectiveDate','تاريخ سريان السعر','date',true],['rateMax','الحد الأعلى لسعر التحويل','number',false],['rateMin','الحد الأدنى لسعر التحويل','number',false]],
  fiscalPeriods:[['code','رمز السنة المالية','text',true],['name','اسم السنة المالية','text',true],['periodMode','نوع الفترات','select:monthly|custom',true],['periodCount','عدد الفترات','number',true],['startDate','بداية السنة المالية','date',true],['endDate','نهاية السنة المالية','date',true],['status','حالة السنة','select:مفتوحة|مقفلة',true]],
  voucherTypes:[['code','رقم نوع الوثيقة','text',true],['name','اسم نوع الوثيقة','text',true],['sequenceMode','تسلسل الوثائق','select:موحد|مستقل',true]],
  intermediaryAccounts:[['code','رقم الحساب الوسيط','text',true],['name','اسم الحساب الوسيط','text',true],['accountCode','الحساب المرتبط بالدليل','account',true],['purpose','الغرض من الحساب','select:فروق العملة|أوراق القبض|أوراق الدفع|الضمانات|أخرى',true],['currencyCode','العملة','lookup:currencies',false]],
@@ -498,9 +498,12 @@ function glSetupAdd(key,id){
   if(d[key].some(y=>String(y.code)===String(x.code)&&y.id!==id))return alert('الرمز مستخدم بالفعل.');
   if(key==='accountTypes'&&d[key].some(y=>y.affects===true&&x.affects===true&&y.id!==id))return alert('حدد نوعاً واحداً فقط كتأثر مباشر بالعمليات، واجعل بقية الأنواع رئيسية.');
   if(key==='currencies'){
+   if(!x.rateEffectiveDate)return alert('حدد تاريخ سريان سعر الصرف.');
+   if(x.isLocal){x.rate=1;x.rateHistory=[{effectiveDate:x.rateEffectiveDate,rate:1}];}
    if(x.isLocal&&d.currencies.some(y=>y.isLocal&&y.id!==id))return alert('لا يمكن تعريف أكثر من عملة محلية.');
    if(x.isInventory&&d.currencies.some(y=>y.isInventory&&y.id!==id))return alert('لا يمكن تعريف أكثر من عملة للمخزون.');
-   if(x.isForeign&&(!(x.rate>0)||x.rateMin&&x.rateMax&&x.rateMin>x.rateMax))return alert('تحقق من سعر التحويل وحدوده.');
+   if(x.isForeign&&(!(Number.isFinite(x.rate)&&x.rate>0)||x.rateMin&&x.rateMax&&x.rateMin>x.rateMax))return alert('تحقق من سعر التحويل وحدوده.');
+   if(x.isForeign){const history=Array.isArray(old.rateHistory)?old.rateHistory.slice():[];const previous=history.find(r=>r.effectiveDate===x.rateEffectiveDate);if(previous)previous.rate=x.rate;else history.push({effectiveDate:x.rateEffectiveDate,rate:x.rate});history.sort((a,b)=>a.effectiveDate.localeCompare(b.effectiveDate));if(history.some((r,i)=>!r.effectiveDate||!(Number(r.rate)>0)||(i&&r.effectiveDate===history[i-1].effectiveDate)))return alert('سجل أسعار الصرف يحتوي على تاريخ مكرر أو سعر غير صالح.');x.rateHistory=history;}
    if(!x.isLocal&&!x.isForeign)return alert('حدد العملة محلية أو أجنبية.');
    if(x.isLocal&&x.isForeign)return alert('لا يمكن أن تكون العملة محلية وأجنبية معاً.');
    if(x.rateMin&&x.rateMax&&x.rateMin>x.rateMax)return alert('الحد الأدنى أكبر من الحد الأعلى.');
@@ -520,6 +523,8 @@ function glSetupAdd(key,id){
   save();closeModal();glSetupList(key);
  });
 }
+function currencyRateAt(code,date){const c=glSetupData().currencies.find(x=>x.code===code);if(!c)return null;if(c.isLocal)return 1;const rates=(c.rateHistory||[]).filter(x=>x.effectiveDate<=date&&Number(x.rate)>0).sort((a,b)=>a.effectiveDate.localeCompare(b.effectiveDate));return rates.length?Number(rates[rates.length-1].rate):null;}
+
 function fiscalPeriodEditor(id){
  const d=glSetupData(),fy=d.fiscalPeriods.find(x=>x.id===id);if(!fy)return;
  let periods=(fy.periods||[]).map((p,i)=>({number:p.number||i+1,start:p.start||'',end:p.end||''}));
@@ -531,7 +536,7 @@ function fiscalPeriodEditor(id){
  if(!next.length)return alert('أضف فترة مالية واحدة على الأقل.');if(next.some(p=>!p.start||!p.end||p.end<p.start))return alert('تحقق من تواريخ بداية ونهاية كل فترة.');
  next.sort((a,b)=>a.start.localeCompare(b.start));if(next[0].start!==fy.startDate||next[next.length-1].end!==fy.endDate)return alert('يجب أن تبدأ أول فترة ببداية السنة وتنتهي آخر فترة بنهاية السنة.');
  for(let i=1;i<next.length;i++)if(next[i].start<=next[i-1].end)return alert('توجد فترات متداخلة أو غير مرتبة.');
- const used=p=>db.journals.some(j=>j.date>=p.start&&j.date<=p.end)||db.opening.some(o=>o.date>=p.start&&o.date<=p.end);
+ const used=p=>(db.journals||[]).some(j=>j.date>=p.start&&j.date<=p.end)||(db.opening||[]).some(o=>o.date>=p.start&&o.date<=p.end);
  for(const p of next){const old=(fy.periods||[]).find(z=>z.number===p.number);if(old&&(old.start!==p.start||old.end!==p.end)&&used(old))return alert('لا يمكن تعديل فترة تحتوي على قيود أو أرصدة افتتاحية.');}
  fy.periods=next;fy.periodCount=next.length;fy.periodMode='custom';save();closeModal();glSetupList('fiscalPeriods');
  });
@@ -540,8 +545,8 @@ function fiscalPeriodAddRow(id){const body=document.getElementById('fiscalPeriod
 function fiscalPeriodRegenerate(id){const d=glSetupData(),fy=d.fiscalPeriods.find(x=>x.id===id);if(!fy)return;const start=new Date(fy.startDate+'T00:00:00Z'),end=new Date(fy.endDate+'T00:00:00Z'),p=[];for(let i=0;i<Number(fy.periodCount);i++){const a=new Date(start.getFullYear(),start.getMonth()+i,1),b=new Date(start.getFullYear(),start.getMonth()+i+1,0);if(a>end)break;p.push({number:i+1,start:(i===0?start:a).toISOString().slice(0,10),end:(b>end?end:b).toISOString().slice(0,10)})}const rows=document.getElementById('fiscalPeriodRows');if(rows){rows.innerHTML='';p.forEach((x,i)=>rows.insertAdjacentHTML('beforeend','<tr><td>'+(i+1)+'</td><td><input type="date" id="fpStart'+i+'" value="'+x.start+'"></td><td><input type="date" id="fpEnd'+i+'" value="'+x.end+'"></td></tr>'))}}
 function glSetupDelete(key,id){
  const d=glSetupData(),x=d[key].find(y=>y.id===id);if(!x)return;
- if(key==='fiscalPeriods'&&(x.periods||[]).some(p=>db.journals.some(j=>j.date>=p.start&&j.date<=p.end)||db.opening.some(o=>o.date>=p.start&&o.date<=p.end)))return alert('لا يمكن حذف سنة مالية تحتوي على قيود أو أرصدة افتتاحية.');
- if(key==='currencies'&&(d.cashboxes.concat(d.banks).some(y=>y.currencyCode===x.code)||d.intermediaryAccounts.some(y=>y.currencyCode===x.code)))return alert('لا يمكن حذف العملة لأنها مرتبطة بحسابات أو صناديق أو بنوك.');
+ if(key==='fiscalPeriods'&&(x.periods||[]).some(p=>(db.journals||[]).some(j=>j.date>=p.start&&j.date<=p.end)||(db.opening||[]).some(o=>o.date>=p.start&&o.date<=p.end)))return alert('لا يمكن حذف سنة مالية تحتوي على قيود أو أرصدة افتتاحية.');
+ if(key==='currencies'&&(d.cashboxes.concat(d.banks).some(y=>y.currencyCode===x.code)||d.intermediaryAccounts.some(y=>y.currencyCode===x.code)||(db.cash||[]).some(y=>y.currencyCode===x.code)||(db.opening||[]).some(y=>y.currencyCode===x.code)||(db.journals||[]).some(j=>(j.lines||[]).some(l=>l.currencyCode===x.code))))return alert('لا يمكن حذف العملة لأنها مرتبطة بحسابات أو صناديق أو بنوك أو حركات مالية.');
  if(key==='currencies'&&x.isInventory&&db.stockMoves?.length)return alert('لا يمكن حذف عملة المخزون بعد تسجيل حركات مخزنية.');
  if(key==='costCenters'&&d.costCenters.some(y=>y.parentCode===x.code))return alert('لا يمكن حذف مركز له مراكز فرعية.');
  if(key==='costCenterTypes'&&d.costCenters.some(y=>y.typeCode===x.code))return alert('لا يمكن حذف نوع مرتبط بمراكز تكلفة.');
