@@ -274,7 +274,7 @@ function addPurchaseInvoiceLine(itemId='',qty=1,unitCost=''){
  const body=document.getElementById('piLines');if(!body)return;
  const options=db.inventoryItems.map(x=>'<option value="'+esc(x.id)+'" '+(x.id===itemId?'selected':'')+'>'+esc(x.code+' — '+x.name)+'</option>').join('');
  const tr=document.createElement('tr');
- tr.innerHTML='<td><select class="piItem">'+options+'</select></td><td><input class="piQty" type="number" min="0.001" step="0.001" value="'+esc(qty)+'"></td><td><input class="piCost" type="number" min="0" step="0.01" value="'+esc(unitCost===''?(db.inventoryItems.find(x=>x.id===itemId)?.cost||0):unitCost)+'"></td><td class="piLineTotal">0.00</td><td><button type="button" onclick="this.closest(\\'tr\\').remove();purchaseInvoiceTotals()">حذف</button></td>';
+ tr.innerHTML='<td><select class="piItem">'+options+'</select></td><td><input class="piQty" type="number" min="0.001" step="0.001" value="'+esc(qty)+'"></td><td><input class="piCost" type="number" min="0" step="0.01" value="'+esc(unitCost===''?(db.inventoryItems.find(x=>x.id===itemId)?.cost||0):unitCost)+'"></td><td class="piLineTotal">0.00</td><td><button type="button" onclick="this.closest(\'tr\').remove();purchaseInvoiceTotals()">حذف</button></td>';
  body.appendChild(tr);tr.querySelectorAll('input,select').forEach(x=>x.addEventListener('input',purchaseInvoiceTotals));purchaseInvoiceTotals();
 }
 function purchaseInvoiceTotals(){
