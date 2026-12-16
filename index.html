@@ -239,11 +239,26 @@ async function usersPage(){
  if(error){document.getElementById('view').innerHTML='<div class="notice">تعذر تحميل المستخدمين: '+esc(error.message)+'</div>';return}
  const users=data?.users||[];
  const moduleChecks=MODULES.map(([k,label])=>'<label style="display:inline-flex;gap:6px;align-items:center;margin:6px 12px 6px 0"><input type="checkbox" class="perm" value="'+k+'"> '+label+'</label>').join('');
- document.getElementById('view').innerHTML=`<div class="panel"><div class="panel-title">إنشاء مستخدم جديد ومنحه الصلاحيات</div><div class="panel-body"><div class="gridform"><div class="field"><label>رقم الهاتف مع مفتاح الدولة</label><input id="newUserPhone" placeholder="+9677XXXXXXXX"></div><div class="field"><label>كلمة مرور قوية (12 حرفاً على الأقل)</label><input id="newUserPassword" type="password" autocomplete="new-password"></div></div><p><b>الصلاحيات الممنوحة لهذا المستخدم فقط</b></p><div>${moduleChecks}</div><p><button class="primary" onclick="createManagedUser()">إنشاء المستخدم وحفظ صلاحياته</button></p><div class="notice">لا يوجد تسجيل مفتوح. المدير وحده ينشئ الحسابات ويمنح الصلاحيات. لا تُرسل كلمة المرور عبر الرسائل.</div></div></div><div class="panel"><div class="panel-title">المستخدمون المسجلون</div><div class="tablewrap"><table><thead><tr><th>معرّف المستخدم</th><th>الدور</th><th>الصلاحيات</th><th>تاريخ الإضافة</th></tr></thead><tbody>${users.map(u=>'<tr><td dir="ltr">'+esc(u.user_id)+'</td><td>'+esc(u.role)+'</td><td>'+MODULES.filter(m=>u.permissions?.[m[0]]===true).map(m=>esc(m[1])).join('، ')+'</td><td>'+esc(u.created_at||'')+'</td></tr>').join('')||'<tr><td colspan="4" class="empty">لا يوجد مستخدمون بعد</td></tr>'}</tbody></table></div></div>`;
+ document.getElementById('view').innerHTML=`<div class="panel"><div class="panel-title">إنشاء مستخدم جديد ومنحه الصلاحيات</div><div class="panel-body"><div class="gridform"><div class="field"><label>رقم الهاتف مع مفتاح الدولة</label><input id="newUserPhone" placeholder="+9677XXXXXXXX"></div><div class="field"><label>كلمة مرور قوية (12 حرفاً على الأقل)</label><input id="newUserPassword" type="password" autocomplete="new-password"></div></div><p><b>الصلاحيات الممنوحة لهذا المستخدم فقط</b></p><div>${moduleChecks}</div><p><button class="primary" onclick="createManagedUser()">إنشاء المستخدم وحفظ صلاحياته</button></p><div class="notice">لا يوجد تسجيل مفتوح. المدير وحده ينشئ الحسابات ويمنح الصلاحيات. لا تُرسل كلمة المرور عبر الرسائل.</div></div></div><div class="panel"><div class="panel-title">المستخدمون المسجلون</div><div class="tablewrap"><table><thead><tr><th>معرّف المستخدم</th><th>الدور</th><th>الصلاحيات</th><th>تاريخ الإضافة</th></tr></thead><tbody>${users.map(u=>'<tr><td dir="ltr">'+esc(u.user_id)+'</td><td>'+esc(u.role)+'</td><td>'+MODULES.filter(m=>u.permissions?.[m[0]]===true).map(m=>esc(m[1])).join('، ')+'</td><td>'+esc(u.created_at||'')+'</td><td><button onclick="loadUserPermissions(\''+esc(u.user_id)+'\')">تعديل الصلاحيات</button></td></tr>').join('')||'<tr><td colspan="5" class="empty">لا يوجد مستخدمون بعد</td></tr>'}</tbody></table></div><div id="permissionsEditor" class="panel-body"></div></div>`;
+}
+async function loadUserPermissions(userId){
+ const {data,error}=await sb.from('erp_user_access').select('permissions,role').eq('user_id',userId).single();
+ if(error||!data||data.role!=='user'){alert('تعذر تحميل صلاحيات المستخدم');return}
+ const host=document.getElementById('permissionsEditor');
+ host.dataset.userId=userId;
+ host.innerHTML='<h3>تعديل صلاحيات المستخدم</h3>'+MODULES.map(([k,label])=>'<label style="display:inline-flex;gap:6px;align-items:center;margin:6px 12px 6px 0"><input type="checkbox" class="editperm" value="'+k+'" '+(data.permissions?.[k]===true?'checked':'')+'> '+label+'</label>').join('')+'<p><button class="primary" onclick="saveManagedPermissions()">حفظ الصلاحيات</button></p>';
+}
+async function saveManagedPermissions(){
+ const host=document.getElementById('permissionsEditor'),userId=host.dataset.userId;
+ if(!userId)return;
+ const permissions={dashboard:true};host.querySelectorAll('.editperm:checked').forEach(x=>permissions[x.value]=true);
+ const {data,error}=await sb.functions.invoke('erp-admin-users',{body:{action:'set_permissions',user_id:userId,permissions}});
+ if(error||data?.error){alert('تعذر تحديث الصلاحيات: '+(data?.error||error.message));return}
+ alert('تم تحديث الصلاحيات وتسجيل العملية.');usersPage();
 }
 async function createManagedUser(){
  const phone=val('newUserPhone').trim(),password=val('newUserPassword');
- const permissions={};document.querySelectorAll('.perm:checked').forEach(x=>permissions[x.value]=true);
+ const permissions={dashboard:true};document.querySelectorAll('.perm:checked').forEach(x=>permissions[x.value]=true);
  if(!phone||password.length<12){alert('أدخل رقم الهاتف وكلمة مرور لا تقل عن 12 حرفاً');return}
  if(!Object.keys(permissions).length){alert('اختر صلاحية واحدة على الأقل');return}
  const {data,error}=await sb.functions.invoke('erp-admin-users',{body:{action:'create_user',phone,password,permissions}});
