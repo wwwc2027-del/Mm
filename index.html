@@ -668,7 +668,9 @@ function saveCash(type){
  if(!no||no!==voucherNumberPreview(voucher))return alert('رقم السند غير مطابق للتسلسل الحالي. أعد اختيار نوع الوثيقة.');
  if(db.cash.some(x=>x.no===no)||db.journals.some(x=>x.no===no))return alert('رقم الوثيقة مستخدم مسبقاً في السندات أو القيود.');
  const lines=type==='receipt'?[{code:cashCode,dr:amount,cr:0,memo:'استلام نقدية'},{code:other,dr:0,cr:amount,memo:'الحساب المقابل'}]:[{code:other,dr:amount,cr:0,memo:'الحساب المقابل'},{code:cashCode,dr:0,cr:amount,memo:'صرف نقدية'}];
- const j={id:crypto.randomUUID(),no,date:val('cDate'),voucherTypeCode,memo:val('cMemo'),lines,total:amount,posted:true,postedAt:new Date().toISOString(),sourceType:'cash',cashSetupKind:kind,cashSetupCode:setupCode};
+ const candidate={no,date:val('cDate'),lines},validationError=validateJournalData(candidate);
+ if(validationError)return alert('تعذر ترحيل السند: '+validationError);
+ const j={id:crypto.randomUUID(),no,date:candidate.date,voucherTypeCode,memo:val('cMemo'),lines,total:amount,posted:true,postedAt:new Date().toISOString(),sourceType:'cash',cashSetupKind:kind,cashSetupCode:setupCode};
  db.journals.push(j);
  db.cash.push({type,no,voucherTypeCode,date:j.date,party:val('cParty'),cashCode,cashName:configured.name,cashSetupKind:kind,cashSetupCode:setupCode,currencyCode:configured.currencyCode,amount,memo:j.memo,journalId:j.id});
  if(voucher.sequenceMode==='موحد')glSetupData().voucherSequence=(Number(glSetupData().voucherSequence)||1)+1;else voucher.nextNumber=(Number(voucher.nextNumber)||1)+1;
