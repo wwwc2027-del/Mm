@@ -100,7 +100,7 @@ nav details button:before{color:#168ba2}
 <button data-page="payments">سندات الصرف</button>
 <button data-page="ledger">الأستاذ وكشف الحساب</button>
 <button data-page="reports">التقارير المالية وميزان المراجعة</button></details>
-<details><summary>إدارة النظام</summary><button data-page="backup">النسخ الاحتياطي والاستعادة</button><button data-page="audit">مراجعة وتدقيق البيانات</button><button data-page="users">المستخدمون والصلاحيات</button><button data-page="settings">إعدادات المنشأة والسنة المالية</button></details>
+<details><summary>إدارة النظام</summary><button data-page="backup">النسخ الاحتياطي والاستعادة</button><button data-page="audit">مراجعة وتدقيق البيانات</button><button data-page="users">المستخدمون والصلاحيات</button><button data-page="settings">إعدادات المنشأة والسنة المالية</button><button data-page="glSetup">تهيئة الأستاذ العام</button></details>
 <details><summary>أنشطة الحسابات</summary><button data-page="journal">إدخال القيود وترحيلها</button><button data-page="receipts">حركة المقبوضات</button><button data-page="payments">حركة المدفوعات</button><button data-page="ledger">كشوف الحسابات</button></details>
 <details><summary>نظام إدارة الموارد البشرية</summary><button data-page="hr">ملفات الموظفين والرواتب</button></details>
 <details><summary>نظام إدارة الأصول</summary><button data-page="assets">الأصول والإهلاك</button></details>
@@ -123,7 +123,7 @@ const SUPABASE_URL="https://yxmgswnywqimaekfsbhe.supabase.co";
 const SUPABASE_KEY="sb_publishable_Ri3ogHxD3VaA8ZQzMc-htg_aiMfGPyj";
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
 let currentUser=null,currentAccess=null;
-const PAGE_PERMISSION={home:"dashboard",accounts:"accounting",banks:"accounting",opening:"accounting",journal:"accounting",receipts:"accounting",payments:"accounting",ledger:"accounting",reports:"reports",audit:"audit",backup:"backup",users:"users",settings:"settings",hr:"hr",assets:"assets",stores:"stores",purchases:"purchases",sales:"sales",projects:"projects",manufacturing:"manufacturing"};
+const PAGE_PERMISSION={home:"dashboard",accounts:"accounting",banks:"accounting",opening:"accounting",journal:"accounting",receipts:"accounting",payments:"accounting",ledger:"accounting",reports:"reports",audit:"audit",backup:"backup",users:"users",settings:"settings",glSetup:"accounting",hr:"hr",assets:"assets",stores:"stores",purchases:"purchases",sales:"sales",projects:"projects",manufacturing:"manufacturing"};
 const MODULES=[["dashboard","لوحة التحكم"],["accounting","النظام المالي"],["reports","التقارير"],["stores","المخازن"],["purchases","المشتريات"],["sales","المبيعات"],["hr","الموارد البشرية"],["assets","الأصول"],["projects","المشاريع"],["manufacturing","المعامل والورش"],["audit","التدقيق"],["backup","النسخ الاحتياطي"],["settings","الإعدادات"],["users","إدارة المستخدمين"]];
 function isAdmin(){return currentAccess?.role==="admin"}
 function hasPermission(key){return isAdmin()||currentAccess?.permissions?.[key]===true}
@@ -138,6 +138,7 @@ const seedAccounts=[
 function fresh(){return {accounts:seedAccounts.map(a=>({code:a[0],name:a[1],nature:a[2],type:a[3],parent:a[4]})),journals:[],cash:[],opening:[],company:'مؤسستك / شركتك'}}
 let db;try{db=JSON.parse(localStorage.getItem(KEY))||fresh()}catch(e){db=fresh()}db.inventoryItems=db.inventoryItems||[];db.stockMoves=db.stockMoves||[];
 db.accounts=db.accounts||[];
+db.generalLedgerSetup=db.generalLedgerSetup||{general:{documentLength:9,documentSequence:'auto-editable',postingMethod:'approval',dateMode:'auto-editable',backupReminderDays:30,costCenterMode:'optional',vatEnabled:false,fixedDate:false},ledger:{accountLength:9,accountCodeType:'numeric',currencyDifferenceMode:'single',decimalPlaces:2,costCenterLength:4},accountTypes:[],reportTypes:[],accountGroups:[],costCenterTypes:[],costCenterGroups:[],currencies:[{id:'cur_yer',code:'YER',name:'ريال يمني',symbol:'ر.ي',decimals:2,isLocal:true,rate:1}],fiscalPeriods:[],voucherTypes:[],intermediaryAccounts:[],costCenters:[],cashboxes:[],banks:[]};
 let cloudReady=false,cloudSyncTimer=null,cloudSyncChain=Promise.resolve();
 const CLOUD_MODULES={
  accounting:['accounts','journals','cash','opening','company'],
@@ -148,7 +149,7 @@ const CLOUD_MODULES={
  assets:['fixedAssets','assetDepreciations'],
  projects:['projects','projectCostCenters','projectCosts'],
  manufacturing:['workOrders','workshopJobs'],
- settings:['companySettings']
+ settings:['companySettings'],generalLedgerSetup:['generalLedgerSetup']
 };
 function modulePayload(key){const out={};(CLOUD_MODULES[key]||[]).forEach(k=>{if(Object.prototype.hasOwnProperty.call(db,k))out[k]=db[k]});return out}
 function canSyncModule(key){return isAdmin()||currentAccess?.permissions?.[key]===true}
@@ -422,7 +423,66 @@ function exportOperationalRecords(key){
  const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=key+'.csv';a.click();URL.revokeObjectURL(a.href);
 }
 
-function showPage(p){const required=PAGE_PERMISSION[p];if(required&&!hasPermission(required)){alert('ليس لديك صلاحية الوصول إلى هذه الوحدة. راجع مدير النظام.');return}if(p==='stores'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));document.getElementById('pageTitle').textContent='إدارة المخازن';storesPage();window.currentPage=p;return}if(p==='users'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));document.getElementById('pageTitle').textContent='المستخدمون والصلاحيات';usersPage();window.currentPage=p;return}if(['settings','hr','assets','purchases','sales','projects','manufacturing'].includes(p)){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));operationalModulePage(p);window.currentPage=p;return}document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));const titles={home:'لوحة التحكم الرئيسية',accounts:'الدليل المحاسبي',banks:'الصناديق والبنوك',opening:'الأرصدة الافتتاحية',journal:'القيود اليومية',receipts:'سندات القبض',payments:'سندات الصرف',ledger:'الأستاذ وكشف الحساب',reports:'التقارير المالية',audit:'مراجعة وتدقيق البيانات',backup:'النسخ الاحتياطي والاستعادة'};document.getElementById('pageTitle').textContent=titles[p];({home:home,accounts:accountsPage,banks:banksPage,opening:openingPage,journal:journalPage,receipts:()=>cashPage('receipt'),payments:()=>cashPage('payment'),ledger:ledgerPage,reports:reportsPage,audit:auditPage,backup:backupPage}[p]||home)();window.currentPage=p}
+
+const GL_LISTS={
+ accountTypes:'أنواع الحسابات',reportTypes:'أنواع تقارير الحسابات',accountGroups:'مجموعات الحسابات',
+ costCenterTypes:'أنواع مراكز التكلفة',costCenterGroups:'مجموعات مراكز التكلفة',currencies:'العملات',
+ fiscalPeriods:'فترات النظام',voucherTypes:'أنواع الوثائق',intermediaryAccounts:'الحسابات الوسيطة',
+ costCenters:'دليل مراكز التكلفة',cashboxes:'الصناديق',banks:'البنوك'
+};
+function glSetupData(){const d=db.generalLedgerSetup||(db.generalLedgerSetup={});Object.keys(GL_LISTS).forEach(k=>{if(!Array.isArray(d[k]))d[k]=[]});d.general=d.general||{};d.ledger=d.ledger||{};return d}
+function glSetupPage(){
+ const d=glSetupData(),keys=Object.keys(GL_LISTS);
+ const rows=keys.map(k=>'<tr><td>'+GL_LISTS[k]+'</td><td class="num">'+d[k].length+'</td><td><button onclick="glSetupList(\\''+k+'\\')">فتح</button></td></tr>').join('');
+ const l=d.ledger,g=d.general;
+ document.getElementById('pageTitle').textContent='تهيئة الأستاذ العام';
+ document.getElementById('view').innerHTML='<div class="notice">تسلسل العمل حسب الدليل: إعدادات ما قبل إدخال الدليل، ثم إدخال الدليل ومراجعته، ثم التهيئة المرتبطة بالحسابات بعد إدخال الدليل. لا يتم اختراع حسابات أو ربطها تلقائياً دون اختيار صريح.</div><div class="panel"><div class="panel-title">متغيرات الأستاذ العام</div><div class="panel-body"><div class="gridform"><div class="field"><label>طول رقم الحساب</label><input id="glAccountLength" type="number" min="1" max="20" value="'+(l.accountLength??9)+'"></div><div class="field"><label>نوع رقم الحساب</label><select id="glAccountType"><option value="numeric">رقمي</option><option value="alphanumeric">رقمي - حرفي</option></select></div><div class="field"><label>الحساب الوسيط لفروق العملة</label><select id="glCurrencyDiff"><option value="single">حساب وحيد</option><option value="multiple">حسابات متعددة</option></select></div><div class="field"><label>الأرقام العشرية</label><input id="glDecimals" type="number" min="0" max="6" value="'+(l.decimalPlaces??2)+'"></div><div class="field"><label>طول رقم مركز التكلفة</label><input id="glCenterLength" type="number" min="1" max="20" value="'+(l.costCenterLength??4)+'"></div><div class="field"><label>طول رقم الوثيقة</label><input id="glDocLength" type="number" min="1" max="20" value="'+(g.documentLength??9)+'"></div><div class="field"><label>تسلسل رقم الوثيقة</label><select id="glDocSequence"><option value="auto-editable">آلي قابل للتعديل</option><option value="manual">يدوي</option><option value="auto-locked">آلي غير قابل للتعديل</option></select></div><div class="field"><label>طريقة الترحيل</label><select id="glPosting"><option value="approval">من شاشة الترحيل بعد المراجعة</option><option value="on-save">أثناء إدخال الوثيقة</option></select></div><div class="field"><label>إظهار التاريخ</label><select id="glDateMode"><option value="auto-editable">آلي قابل للتعديل</option><option value="manual">يدوي</option><option value="auto-locked">آلي لا يمكن تعديله</option></select></div><div class="field"><label>تنبيه النسخ الاحتياطي (أيام)</label><input id="glBackupDays" type="number" min="0" value="'+(g.backupReminderDays??30)+'"></div><div class="field"><label>مراكز التكلفة</label><select id="glCenterMode"><option value="mandatory">إجباري</option><option value="optional">اختياري</option><option value="pl-only">حسابات الأرباح والخسائر</option><option value="disabled">غير مستخدم</option></select></div><div class="field"><label><input id="glVat" type="checkbox" '+(g.vatEnabled?'checked':'')+'> استخدام ضريبة القيمة المضافة</label></div><div class="field"><label><input id="glFixed" type="checkbox" '+(g.fixedDate?'checked':'')+'> تثبيت التاريخ</label></div></div><p><button class="primary" onclick="saveGlSetupVars()">حفظ المتغيرات</button></p><div class="notice">هذه المرحلة تحفظ إعدادات التهيئة. لا تعتبر جميع الخيارات مؤثرة على الترحيل والضرائب والتواريخ قبل ربطها بوظائف المستندات واختبارها.</div></div></div><div class="panel"><div class="panel-title">شاشات التهيئة والمدخلات الأساسية</div><div class="panel-body"><div class="tablewrap"><table><thead><tr><th>الشاشة</th><th>السجلات</th><th>إدارة</th></tr></thead><tbody>'+rows+'</tbody></table></div></div></div>';
+ document.getElementById('glAccountType').value=l.accountCodeType||'numeric';document.getElementById('glCurrencyDiff').value=l.currencyDifferenceMode||'single';document.getElementById('glDocSequence').value=g.documentSequence||'auto-editable';document.getElementById('glPosting').value=g.postingMethod||'approval';document.getElementById('glDateMode').value=g.dateMode||'auto-editable';document.getElementById('glCenterMode').value=g.costCenterMode||'optional';
+}
+function saveGlSetupVars(){
+ const d=glSetupData(),v=id=>document.getElementById(id).value,n=id=>Number(v(id));
+ if(!Number.isInteger(n('glAccountLength'))||n('glAccountLength')<1||n('glAccountLength')>20||!Number.isInteger(n('glCenterLength'))||n('glCenterLength')<1||n('glCenterLength')>20||!Number.isInteger(n('glDocLength'))||n('glDocLength')<1||n('glDocLength')>20||!Number.isInteger(n('glDecimals'))||n('glDecimals')<0||n('glDecimals')>6||!Number.isInteger(n('glBackupDays'))||n('glBackupDays')<0)return alert('تحقق من أطوال الأرقام والأيام.');
+ Object.assign(d.ledger,{accountLength:n('glAccountLength'),accountCodeType:v('glAccountType'),currencyDifferenceMode:v('glCurrencyDiff'),decimalPlaces:n('glDecimals'),costCenterLength:n('glCenterLength')});
+ Object.assign(d.general,{documentLength:n('glDocLength'),documentSequence:v('glDocSequence'),postingMethod:v('glPosting'),dateMode:v('glDateMode'),backupReminderDays:n('glBackupDays'),costCenterMode:v('glCenterMode'),vatEnabled:document.getElementById('glVat').checked,fixedDate:document.getElementById('glFixed').checked});
+ save();glSetupPage();alert('حُفظت المتغيرات. أثرها التشغيلي على المستندات لم يُعتمد بعد قبل ربطه واختباره.');
+}
+function glSetupList(key){
+ const d=glSetupData(),rows=d[key]||[];
+ document.getElementById('pageTitle').textContent=GL_LISTS[key];
+ document.getElementById('view').innerHTML='<div class="panel"><div class="panel-title">'+GL_LISTS[key]+'</div><div class="panel-body"><div class="actions"><button class="primary" onclick="glSetupAdd(\\''+key+'\\')">＋ إضافة</button><button onclick="glSetupPage()">العودة إلى التهيئة</button></div><div class="tablewrap"><table><thead><tr><th>الرمز</th><th>الاسم / البيان</th><th>تفاصيل</th><th>إجراءات</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+esc(x.code)+'</td><td>'+esc(x.name)+'</td><td>'+esc(x.details||x.accountCode||x.currencyCode||'')+'</td><td><button onclick="glSetupAdd(\\''+key+'\\',\\''+x.id+'\\')">تعديل</button> <button class="danger" onclick="glSetupDelete(\\''+key+'\\',\\''+x.id+'\\')">حذف</button></td></tr>').join('')+'</tbody></table></div></div></div>';
+}
+function glSetupAdd(key,id){
+ const d=glSetupData(),old=d[key].find(x=>x.id===id)||{};
+ let code=prompt('أدخل الرمز أو الرقم:',old.code||'');if(code===null)return;code=code.trim();
+ let name=prompt('أدخل الاسم:',old.name||'');if(name===null)return;name=name.trim();
+ if(!code||!name)return alert('الرمز والاسم مطلوبان.');
+ if(d[key].some(x=>x.code===code&&x.id!==id))return alert('الرمز مستخدم بالفعل.');
+ let details=prompt('تفاصيل إضافية (اختياري: نوع/غرض/عملة/حساب مرتبط):',old.details||'');if(details===null)return;
+ let record={...old,id:old.id||'gl_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),code,name,details:details.trim()};
+ if(['cashboxes','banks','intermediaryAccounts'].includes(key)){
+  let accountCode=prompt('رقم الحساب التحليلي المرتبط من الدليل:',old.accountCode||'');if(accountCode===null)return;
+  const a=db.accounts.find(x=>x.code===accountCode.trim());
+  if(!a||db.accounts.some(x=>x.parent===a.code))return alert('الحساب غير موجود أو ليس حساباً تحليلياً.');
+  record.accountCode=accountCode.trim();
+ }
+ if(['cashboxes','banks'].includes(key)){
+  let currencyCode=prompt('رمز العملة المعرفة:',old.currencyCode||'YER');if(currencyCode===null)return;
+  if(!d.currencies.some(x=>x.code===currencyCode.trim()))return alert('العملة غير معرفة في شاشة العملات.');
+  record.currencyCode=currencyCode.trim();
+ }
+ if(key==='currencies'){record.symbol=prompt('رمز العملة المختصر:',old.symbol||'')||'';record.isLocal=confirm('هل هذه العملة هي العملة المحلية؟');if(record.isLocal&&d.currencies.some(x=>x.isLocal&&x.id!==id))return alert('توجد عملة محلية محددة مسبقاً.')}
+ if(id)d[key][d[key].findIndex(x=>x.id===id)]=record;else d[key].push(record);
+ save();glSetupList(key);
+}
+function glSetupDelete(key,id){
+ const d=glSetupData(),x=d[key].find(y=>y.id===id);if(!x)return;
+ if(key==='currencies'&&d.cashboxes.concat(d.banks).some(y=>y.currencyCode===x.code))return alert('لا يمكن حذف عملة مرتبطة بصندوق أو بنك.');
+ if(key==='costCenters'&&d.costCenters.some(y=>y.parentCode===x.code))return alert('لا يمكن حذف مركز له مراكز فرعية.');
+ if(!confirm('تأكيد حذف السجل؟'))return;
+ d[key]=d[key].filter(y=>y.id!==id);save();glSetupList(key);
+}
+
+function showPage(p){const required=PAGE_PERMISSION[p];if(required&&!hasPermission(required)){alert('ليس لديك صلاحية الوصول إلى هذه الوحدة. راجع مدير النظام.');return}if(p==='glSetup'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));glSetupPage();window.currentPage=p;return}if(p==='stores'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));document.getElementById('pageTitle').textContent='إدارة المخازن';storesPage();window.currentPage=p;return}if(p==='users'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));document.getElementById('pageTitle').textContent='المستخدمون والصلاحيات';usersPage();window.currentPage=p;return}if(['settings','hr','assets','purchases','sales','projects','manufacturing'].includes(p)){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));operationalModulePage(p);window.currentPage=p;return}document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));const titles={home:'لوحة التحكم الرئيسية',accounts:'الدليل المحاسبي',banks:'الصناديق والبنوك',opening:'الأرصدة الافتتاحية',journal:'القيود اليومية',receipts:'سندات القبض',payments:'سندات الصرف',ledger:'الأستاذ وكشف الحساب',reports:'التقارير المالية',audit:'مراجعة وتدقيق البيانات',backup:'النسخ الاحتياطي والاستعادة'};document.getElementById('pageTitle').textContent=titles[p];({home:home,accounts:accountsPage,banks:banksPage,opening:openingPage,journal:journalPage,receipts:()=>cashPage('receipt'),payments:()=>cashPage('payment'),ledger:ledgerPage,reports:reportsPage,audit:auditPage,backup:backupPage}[p]||home)();window.currentPage=p}
 document.getElementById('nav').addEventListener('click',e=>{let b=e.target.closest('button[data-page]');if(b)showPage(b.dataset.page)});
 function home(){let dr=0,cr=0;db.journals.filter(j=>j.posted).forEach(j=>j.lines.forEach(l=>{dr+=+l.dr;cr+=+l.cr}));document.getElementById('view').innerHTML=`<div class="cards"><div class="metric"><small>عدد الحسابات</small><strong>${db.accounts.length}</strong></div><div class="metric"><small>القيود المرحلة</small><strong>${db.journals.filter(j=>j.posted).length}</strong></div><div class="metric"><small>إجمالي المدين المرحل</small><strong>${money(dr)}</strong></div><div class="metric"><small>إجمالي الدائن المرحل</small><strong>${money(cr)}</strong></div></div><div class="panel"><div class="panel-title">مركز المتابعة السريع</div><div class="panel-body split"><div><h3>العمليات المالية</h3><p>إدخال قيود اليومية وترحيلها، وإصدار سندات القبض والصرف وربطها بحسابات الصناديق والبنوك.</p><button class="primary" onclick="showPage('journal')">فتح القيود اليومية</button> <button onclick="showPage('receipts')">سند قبض</button> <button onclick="showPage('payments')">سند صرف</button></div><div><h3>التقارير والرقابة</h3><p>عرض ميزان المراجعة وكشف حساب الأستاذ، ومراجعة توازن القيود قبل الترحيل.</p><button onclick="showPage('reports')">عرض التقارير</button> <button onclick="showPage('accounts')">الدليل المحاسبي</button></div></div></div><div class="notice">تنبيه: تتم مزامنة الوحدات المفعّلة إلى قاعدة المؤسسة عند توفر الاتصال. تحقق من ظهور رسالة نجاح المزامنة قبل إغلاق الصفحة، واحتفظ بنسخة احتياطية مستقلة.</div><div class="panel"><div class="panel-title">آخر القيود</div><div class="tablewrap"><table><thead><tr><th>رقم القيد</th><th>التاريخ</th><th>البيان</th><th>الحالة</th><th>الإجمالي</th></tr></thead><tbody>${db.journals.slice(-6).reverse().map(j=>`<tr><td>${esc(j.no)}</td><td>${esc(j.date)}</td><td>${esc(j.memo)}</td><td><span class="tag ${j.posted?'ok':''}">${j.posted?'مرحّل':'غير مرحّل'}</span></td><td class="num">${money(j.total)}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">لا توجد قيود حتى الآن</td></tr>'}</tbody></table></div></div>`}
 let officialChartCache=null;
