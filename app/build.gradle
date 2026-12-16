@@ -24,6 +24,5 @@ tasks.register('syncWebApp', Copy) {
     from(rootProject.file('index.html'))
     from(rootProject.file('chart-data.js'))
     into(layout.projectDirectory.dir('src/main/assets'))
-    rename { 'index.html' }
 }
 tasks.named('preBuild').configure { dependsOn('syncWebApp') }
