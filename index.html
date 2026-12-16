@@ -544,7 +544,8 @@ function glSetupAdd(key,id){
   save();closeModal();glSetupList(key);
  });
 }
-function intermediaryAccountFor(purpose,currencyCode=''){const rows=glSetupData().intermediaryAccounts.filter(x=>x.purpose===purpose&&leafAccounts().some(a=>a.code===x.accountCode));if(currencyCode){const exact=rows.find(x=>x.currencyCode===currencyCode);if(exact)return exact;}return rows.find(x=>!x.currencyCode)|| (rows.length===1?rows[0]:null);}\nfunction currencyRateAt(code,date){const c=glSetupData().currencies.find(x=>x.code===code);if(!c)return null;if(c.isLocal)return 1;const rates=(c.rateHistory||[]).filter(x=>x.effectiveDate<=date&&Number(x.rate)>0).sort((a,b)=>a.effectiveDate.localeCompare(b.effectiveDate));if(rates.length)return Number(rates[rates.length-1].rate);return c.rateEffectiveDate&&c.rateEffectiveDate<=date&&Number(c.rate)>0?Number(c.rate):null;}
+function intermediaryAccountFor(purpose,currencyCode=''){const rows=glSetupData().intermediaryAccounts.filter(x=>x.purpose===purpose&&leafAccounts().some(a=>a.code===x.accountCode));if(currencyCode){const exact=rows.find(x=>x.currencyCode===currencyCode);if(exact)return exact;}return rows.find(x=>!x.currencyCode)|| (rows.length===1?rows[0]:null);}
+function currencyRateAt(code,date){const c=glSetupData().currencies.find(x=>x.code===code);if(!c)return null;if(c.isLocal)return 1;const rates=(c.rateHistory||[]).filter(x=>x.effectiveDate<=date&&Number(x.rate)>0).sort((a,b)=>a.effectiveDate.localeCompare(b.effectiveDate));if(rates.length)return Number(rates[rates.length-1].rate);return c.rateEffectiveDate&&c.rateEffectiveDate<=date&&Number(c.rate)>0?Number(c.rate):null;}
 
 function fiscalPeriodEditor(id){
  const d=glSetupData(),fy=d.fiscalPeriods.find(x=>x.id===id);if(!fy)return;
