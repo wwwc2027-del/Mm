@@ -605,13 +605,13 @@ function accountCurrencyLabel(a){const c=accountCurrency(a);return c?(c.symbol+'
 function journalLineRows(){return [...document.querySelectorAll('#lineRows tr')]}
 function roundLocalAmount(value){const places=Math.min(6,Math.max(0,Number(glSetupData().ledger.decimalPlaces??2)));return Number(Number(value).toFixed(places))}
 function journalLineCurrencyChanged(row,resetAccount=false){
- const a=account(row.querySelector('.lcode').value),d=glSetupData(),sel=row.querySelector('.lcurrency'),previous=sel.value;
+ const a=account(row.querySelector('.lcode').value),d=glSetupData(),sel=row.querySelector('.lcurrency'),requested=sel.value,previous=row.dataset.lastCurrencyCode||'';
  const available=(d.currencies||[]).filter(c=>c.isLocal||d.ledger.useForeignCurrencies!==false);
  sel.innerHTML=available.map(c=>'<option value="'+esc(c.code)+'">'+esc(c.symbol+' — '+c.name)+'</option>').join('');
- const preferred=resetAccount?(accountCurrency(a)?.code||available.find(c=>c.isLocal)?.code):previous;
+ const preferred=resetAccount?(accountCurrency(a)?.code||available.find(c=>c.isLocal)?.code):requested;
  const chosen=available.some(c=>c.code===preferred)?preferred:(available.find(c=>c.isLocal)?.code||available[0]?.code||'');
- sel.value=chosen;
- const changed=resetAccount||previous!==chosen;
+ sel.value=chosen;row.dataset.lastCurrencyCode=chosen;
+ const changed=resetAccount||!!previous&&previous!==chosen;
  if(changed){row.querySelector('.lforeign').value='0';row.querySelector('.ldr').value='0';row.querySelector('.lcr').value='0';row.dataset.localOverride='0';row.dataset.rateOverride='0';row.querySelector('.lside').value='dr'}
  const c=available.find(x=>x.code===chosen);
  row.dataset.currencyReady=c?'1':'0';
