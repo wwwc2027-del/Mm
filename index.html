@@ -497,6 +497,15 @@ function glSetupAdd(key,id){
   for(const f of fields){const [name,label,type,required]=f,el=document.getElementById('glf_'+name);if(!el)continue;x[name]=type==='checkbox'?el.checked:type==='number'?Number(el.value):el.value.trim();if(required&&!String(x[name]??'').trim())return alert('الحقل مطلوب: '+label);}
   if(d[key].some(y=>String(y.code)===String(x.code)&&y.id!==id))return alert('الرمز مستخدم بالفعل.');
   if(key==='accountTypes'&&d[key].some(y=>y.affects===true&&x.affects===true&&y.id!==id))return alert('حدد نوعاً واحداً فقط كتأثر مباشر بالعمليات، واجعل بقية الأنواع رئيسية.');
+  if(key==='currencies'&&id){
+   const used=d.cashboxes.concat(d.banks).some(y=>y.currencyCode===old.code)||d.intermediaryAccounts.some(y=>y.currencyCode===old.code)||Object.values(accountMetaStore()).some(m=>m.currencyCode===old.code)||(db.cash||[]).some(y=>y.currencyCode===old.code)||(db.opening||[]).some(y=>y.currencyCode===old.code)||(db.journals||[]).some(j=>(j.lines||[]).some(l=>l.currencyCode===old.code))||(db.accounts||[]).some(a=>accountCurrency(a)?.code===old.code);
+   if(used&&['code','name','englishName','symbol','minorName','minorEnglishName','isLocal','isForeign','isInventory'].some(k=>String(x[k]??'')!==String(old[k]??'')))return alert('لا يمكن تعديل تعريف العملة أو خصائصها بعد استخدامها؛ يمكن تعديل سعر التحويل وحدوده فقط مع الحفاظ على سجل الأسعار.');
+   if(used&&Number(x.rate)!==Number(old.rate)){
+    const history=(old.rateHistory||[]).slice().sort((a,b)=>a.effectiveDate.localeCompare(b.effectiveDate)),nextDate=history.filter(r=>r.effectiveDate>x.rateEffectiveDate).map(r=>r.effectiveDate).sort()[0];
+    const affected=(db.journals||[]).some(j=>j.date>=x.rateEffectiveDate&&(!nextDate||j.date<nextDate)&&(j.lines||[]).some(l=>l.currencyCode===old.code&&!l.rateOverride));
+    if(affected)return alert('لا يمكن تغيير سعر تاريخ سريان سبق استخدامه في قيود؛ أضف سعراً بتاريخ جديد بدلاً من تعديل السعر التاريخي.');
+   }
+  }
   if(key==='currencies'){
    if(!x.rateEffectiveDate)return alert('حدد تاريخ سريان سعر الصرف.');
    if(x.isLocal){x.rate=1;x.rateHistory=[{effectiveDate:x.rateEffectiveDate,rate:1}];}
