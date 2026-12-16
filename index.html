@@ -20,21 +20,53 @@ button,.btn{cursor:pointer;border:1px solid #9eabb6;background:linear-gradient(#
 @media(max-width:850px){.shell{grid-template-columns:1fr}aside{border-left:0;border-bottom:4px solid var(--cyan)}nav{display:grid;grid-template-columns:repeat(2,1fr)}main{padding:10px}.cards{grid-template-columns:repeat(2,1fr)}.gridform{grid-template-columns:repeat(2,minmax(0,1fr))}.headinfo{display:none}}
 @media(max-width:480px){.cards{grid-template-columns:1fr 1fr}.gridform{grid-template-columns:1fr}.field.wide{grid-column:span 1}.brand h1{font-size:16px}}
 @media print{header,aside,.toolbar,.actions,.statusbar,.no-print{display:none!important}.shell{display:block}main{padding:0}.panel{box-shadow:none;break-inside:avoid}body{background:#fff}}
+
+/* شاشة الدخول وشجرة النظام */
+.login-screen{position:fixed;inset:0;z-index:50;background:linear-gradient(135deg,#111d2b,#263d52);display:grid;place-items:center;padding:18px}
+.login-card{width:min(760px,100%);background:#fff;border:5px solid #1d6eb5;border-radius:12px;overflow:hidden;box-shadow:0 18px 55px #0008}
+.login-top{background:#172536;color:#fff;padding:18px 24px;text-align:center;border-bottom:6px solid #16b5d0}
+.login-top h2{margin:0 0 6px;font-size:24px}.login-top small{color:#c5d7e5}
+.login-content{display:grid;grid-template-columns:34% 66%;gap:15px;padding:22px;align-items:center}
+.login-brand{min-height:290px;display:grid;place-items:center;text-align:center;color:#287c94;border-left:1px solid #dce4eb}
+.login-brand strong{font-size:35px;letter-spacing:2px}.login-brand span{font-size:19px;font-weight:bold}
+.login-fields{display:grid;gap:11px}.login-fields .field{display:grid;grid-template-columns:125px 1fr;align-items:center;gap:8px}
+.login-fields label{font-weight:bold;color:#37495a}.login-fields input,.login-fields select{height:38px;border:1px solid #9eabb8;padding:7px;font:inherit;border-radius:3px}
+.login-actions{display:flex;justify-content:center;gap:14px;padding:8px}.login-actions button{min-width:110px}
+.login-error{color:#b42318;text-align:center;min-height:20px;font-weight:bold}
+nav details{margin:3px 0;border-bottom:1px solid #405064;padding-bottom:4px}
+nav summary{cursor:pointer;padding:10px 8px;font-weight:bold;color:#e8f3fb;list-style:none}
+nav summary:before{content:'▸';display:inline-block;margin-left:8px;color:#63d8e9}
+nav details[open]>summary:before{content:'▾'}
+nav details button{padding:7px 9px 7px 4px;font-size:12px;border-right:2px solid #547084;border-radius:0}
+nav details button:before{content:'◆';font-size:8px;color:#8be2ed;margin-left:8px}
+header .headinfo button{margin-right:8px}
+@media(max-width:650px){.login-content{grid-template-columns:1fr;padding:14px}.login-brand{min-height:90px;border-left:0;border-bottom:1px solid #dce4eb;padding-bottom:10px}.login-brand strong{font-size:27px}.login-fields .field{grid-template-columns:105px 1fr}.login-top h2{font-size:20px}}
 </style></head>
-<body>
-<header><div class="brand"><div class="logo">أفـق</div><div><h1>نظام أفق لإدارة الموارد ERP</h1><small>الحسابات العامة • الخزينة والبنوك • المشتريات والمبيعات • المخزون</small></div></div><div class="headinfo">الإصدار 2.0 — واجهة تشغيل محلية<br><span id="today"></span></div></header>
+<body>\n<section class="login-screen" id="loginScreen"><div class="login-card"><div class="login-top"><h2>مركز أفق — نظام أونكس برو ERP</h2><small>نظام الإدارة المالية والإدارية المتكامل</small></div><div class="login-content"><div class="login-brand"><div><strong>ONYX Pro</strong><br><span>ERP Solutions</span><p>حلول إدارة وتنظيم الموارد</p></div></div><div><div class="login-fields"><div class="field"><label for="loginYear">السنة</label><select id="loginYear"></select></div><div class="field"><label for="loginLang">اللغة</label><select id="loginLang"><option value="ar">1 — عربي</option><option value="en">2 — English</option></select></div><div class="field"><label for="loginCompany">الوحدة المحاسبية</label><input id="loginCompany" value="1 — مركز أفق"></div><div class="field"><label for="loginUser">المستخدم</label><input id="loginUser" value="1" autocomplete="username"></div><div class="field"><label for="loginBranch">رقم الفرع</label><select id="loginBranch"><option value="1">1 — الفرع الرئيسي</option></select></div><div class="field"><label for="loginPassword">كلمة المرور</label><input id="loginPassword" type="password" placeholder="أدخل كلمة المرور" autocomplete="current-password"></div></div><div class="login-error" id="loginError"></div><div class="login-actions"><button class="primary" onclick="login()">موافق</button><button onclick="document.getElementById('loginPassword').value='';document.getElementById('loginUser').value='1'">مسح</button></div><p class="muted" style="text-align:center">الدخول التجريبي الأول: المستخدم 1 — كلمة المرور 1234</p></div></div></div></section>
+<header><div class="brand"><div class="logo">أفـق</div><div><h1>نظام أفق لإدارة الموارد ERP</h1><small>الحسابات العامة • الخزينة والبنوك • المشتريات والمبيعات • المخزون</small></div></div><div class="headinfo">الإصدار 2.0 — واجهة تشغيل محلية<br><span id="today"></span><button onclick="logout()">خروج</button></div></header>
 <div class="shell"><aside><div class="org"><b>مؤسستك / شركتك</b><small>النظام المالي والإداري المتكامل</small></div><nav id="nav">
-<button class="active" data-page="home"><span>◈</span>لوحة التحكم</button>
-<button data-page="accounts"><span>▤</span>الدليل المحاسبي</button>
-<button data-page="banks"><span>▣</span>الصناديق والبنوك</button>
-<button data-page="opening"><span>◫</span>الأرصدة الافتتاحية</button>
-<button data-page="journal"><span>✎</span>القيود اليومية</button>
-<button data-page="receipts"><span>＋</span>سندات القبض</button>
-<button data-page="payments"><span>－</span>سندات الصرف</button>
-<button data-page="ledger"><span>☷</span>الأستاذ وكشف الحساب</button>
-<button data-page="reports"><span>▥</span>التقارير المالية</button>
-<button data-page="audit"><span>✓</span>مراجعة وتدقيق البيانات</button>
-<button data-page="backup"><span>⇧</span>النسخ والاستعادة</button>
+<details open><summary>النظام المالي</summary>
+<button class="active" data-page="home">لوحة التحكم الرئيسية</button>
+<button data-page="accounts">الدليل المحاسبي وشجرة الحسابات</button>
+<button data-page="banks">الصناديق والبنوك</button>
+<button data-page="opening">الأرصدة الافتتاحية</button>
+<button data-page="journal">القيود اليومية</button>
+<button data-page="receipts">سندات القبض</button>
+<button data-page="payments">سندات الصرف</button>
+<button data-page="ledger">الأستاذ وكشف الحساب</button>
+<button data-page="reports">التقارير المالية وميزان المراجعة</button></details>
+<details><summary>إدارة النظام</summary><button data-page="backup">النسخ الاحتياطي والاستعادة</button><button data-page="audit">مراجعة وتدقيق البيانات</button><button data-page="users">المستخدمون والصلاحيات</button><button data-page="settings">إعدادات المنشأة والسنة المالية</button></details>
+<details><summary>أنشطة الحسابات</summary><button data-page="journal">إدخال القيود وترحيلها</button><button data-page="receipts">حركة المقبوضات</button><button data-page="payments">حركة المدفوعات</button><button data-page="ledger">كشوف الحسابات</button></details>
+<details><summary>نظام إدارة الموارد البشرية</summary><button data-page="hr">ملفات الموظفين والرواتب</button></details>
+<details><summary>نظام إدارة الأصول</summary><button data-page="assets">الأصول والإهلاك</button></details>
+<details><summary>نظام إدارة المخازن</summary><button data-page="stores">الأصناف وحركة المخزون</button></details>
+<details><summary>نظام إدارة المشتريات</summary><button data-page="purchases">طلبات وأوامر الشراء</button></details>
+<details><summary>نظام إدارة المبيعات</summary><button data-page="sales">الفواتير والعملاء</button></details>
+<details><summary>نظام إدارة المشاريع الصناعية</summary><button data-page="projects">المشاريع ومراكز التكلفة</button></details>
+<details><summary>النظام الصناعي</summary><button data-page="manufacturing">المعامل والورش والإنتاج</button></details>
+<details><summary>الوظائف المساعدة</summary><button data-page="backup">النسخ والاستعادة</button><button data-page="audit">فحص سلامة البيانات</button></details>
+<details><summary>نظام إدارة المعلومات</summary><button data-page="reports">التقارير والمؤشرات</button></details>
+<details><summary>نظام الموارد والموازنات</summary><button data-page="reports">تقارير الموارد والموازنات</button></details>
 </nav></aside>
 <main><div class="toolbar"><div class="crumb" id="pageTitle">لوحة التحكم الرئيسية</div><div class="actions"><button onclick="window.print()">طباعة الشاشة</button><button class="primary" onclick="showPage('journal')">＋ قيد يومية جديد</button></div></div><div id="view"></div></main></div>
 <div class="statusbar"><span>أفق ERP — نظام محاسبي وإداري</span><span id="status">جاهز للعمل</span><span>التخزين: هذا المتصفح فقط</span></div>
@@ -55,7 +87,7 @@ function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 function account(code){return db.accounts.find(a=>a.code===code)}
 function leafAccounts(){return db.accounts.filter(a=>!db.accounts.some(x=>x.parent===a.code))}
 function opts(selected=''){return db.accounts.map(a=>`<option value="${esc(a.code)}" ${a.code===selected?'selected':''}>${esc(a.code)} — ${esc(a.name)}</option>`).join('')}
-function showPage(p){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));const titles={home:'لوحة التحكم الرئيسية',accounts:'الدليل المحاسبي',banks:'الصناديق والبنوك',opening:'الأرصدة الافتتاحية',journal:'القيود اليومية',receipts:'سندات القبض',payments:'سندات الصرف',ledger:'الأستاذ وكشف الحساب',reports:'التقارير المالية',audit:'مراجعة وتدقيق البيانات',backup:'النسخ الاحتياطي والاستعادة'};document.getElementById('pageTitle').textContent=titles[p];({home:home,accounts:accountsPage,banks:banksPage,opening:openingPage,journal:journalPage,receipts:()=>cashPage('receipt'),payments:()=>cashPage('payment'),ledger:ledgerPage,reports:reportsPage,audit:auditPage,backup:backupPage}[p]||home)();window.currentPage=p}
+function showPage(p){if(['users','settings','hr','assets','stores','purchases','sales','projects','manufacturing'].includes(p)){document.getElementById('pageTitle').textContent='وحدة النظام';document.getElementById('view').innerHTML='<div class=\"panel\"><div class=\"panel-title\">هذه الوحدة ضمن شجرة النظام</div><div class=\"panel-body\"><div class=\"notice\">تم إنشاء موضع الوحدة في القائمة الرئيسية. وظائفها التشغيلية التفصيلية تحتاج إلى تطوير وربط مستقل، ولن تظهر كأنها مكتملة قبل تنفيذها.</div></div></div>';return}document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));const titles={home:'لوحة التحكم الرئيسية',accounts:'الدليل المحاسبي',banks:'الصناديق والبنوك',opening:'الأرصدة الافتتاحية',journal:'القيود اليومية',receipts:'سندات القبض',payments:'سندات الصرف',ledger:'الأستاذ وكشف الحساب',reports:'التقارير المالية',audit:'مراجعة وتدقيق البيانات',backup:'النسخ الاحتياطي والاستعادة'};document.getElementById('pageTitle').textContent=titles[p];({home:home,accounts:accountsPage,banks:banksPage,opening:openingPage,journal:journalPage,receipts:()=>cashPage('receipt'),payments:()=>cashPage('payment'),ledger:ledgerPage,reports:reportsPage,audit:auditPage,backup:backupPage}[p]||home)();window.currentPage=p}
 document.getElementById('nav').addEventListener('click',e=>{let b=e.target.closest('button[data-page]');if(b)showPage(b.dataset.page)});
 function home(){let dr=0,cr=0;db.journals.filter(j=>j.posted).forEach(j=>j.lines.forEach(l=>{dr+=+l.dr;cr+=+l.cr}));document.getElementById('view').innerHTML=`<div class="cards"><div class="metric"><small>عدد الحسابات</small><strong>${db.accounts.length}</strong></div><div class="metric"><small>القيود المرحلة</small><strong>${db.journals.filter(j=>j.posted).length}</strong></div><div class="metric"><small>إجمالي المدين المرحل</small><strong>${money(dr)}</strong></div><div class="metric"><small>إجمالي الدائن المرحل</small><strong>${money(cr)}</strong></div></div><div class="panel"><div class="panel-title">مركز المتابعة السريع</div><div class="panel-body split"><div><h3>العمليات المالية</h3><p>إدخال قيود اليومية وترحيلها، وإصدار سندات القبض والصرف وربطها بحسابات الصناديق والبنوك.</p><button class="primary" onclick="showPage('journal')">فتح القيود اليومية</button> <button onclick="showPage('receipts')">سند قبض</button> <button onclick="showPage('payments')">سند صرف</button></div><div><h3>التقارير والرقابة</h3><p>عرض ميزان المراجعة وكشف حساب الأستاذ، ومراجعة توازن القيود قبل الترحيل.</p><button onclick="showPage('reports')">عرض التقارير</button> <button onclick="showPage('accounts')">الدليل المحاسبي</button></div></div></div><div class="notice">تنبيه: البيانات محفوظة داخل المتصفح الحالي فقط. استخدم النسخ الاحتياطي بانتظام، ولا تعتمد على هذه النسخة كبيئة إنتاج متعددة المستخدمين قبل استكمال الاختبارات والصلاحيات والنسخ المركزي.</div><div class="panel"><div class="panel-title">آخر القيود</div><div class="tablewrap"><table><thead><tr><th>رقم القيد</th><th>التاريخ</th><th>البيان</th><th>الحالة</th><th>الإجمالي</th></tr></thead><tbody>${db.journals.slice(-6).reverse().map(j=>`<tr><td>${esc(j.no)}</td><td>${esc(j.date)}</td><td>${esc(j.memo)}</td><td><span class="tag ${j.posted?'ok':''}">${j.posted?'مرحّل':'غير مرحّل'}</span></td><td class="num">${money(j.total)}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">لا توجد قيود حتى الآن</td></tr>'}</tbody></table></div></div>`}
 function accountsPage(){let rows=db.accounts.slice().sort((a,b)=>a.code.localeCompare(b.code,undefined,{numeric:true}));document.getElementById('view').innerHTML=`<div class="panel"><div class="panel-title">الدليل المحاسبي — شجرة الحسابات</div><div class="panel-body"><div class="actions no-print"><button class="primary" onclick="accountModal()">＋ إضافة حساب</button><button onclick="exportAccounts()">تصدير الدليل CSV</button></div><p class="muted">ترميز هرمي من المستوى الأول إلى الحسابات التحليلية. لا يمكن حذف حساب مرتبط بحركات أو لديه حسابات فرعية.</p><div class="tablewrap tree"><table><thead><tr><th>رقم الحساب</th><th>اسم الحساب</th><th>المستوى</th><th>النوع</th><th>طبيعة الحساب</th><th>الحساب الأب</th><th class="no-print">إجراء</th></tr></thead><tbody>${rows.map(a=>`<tr><td class="num">${a.code}</td><td style="padding-right:${Math.min(a.code.length*8,48)}px">${esc(a.name)}</td><td>${a.code.length}</td><td>${a.type}</td><td>${a.nature}</td><td>${a.parent||'—'}</td><td class="no-print"><button onclick="editAccount('${a.code}')">تعديل</button> <button class="danger" onclick="delAccount('${a.code}')">حذف</button></td></tr>`).join('')}</tbody></table></div></div></div>`}
