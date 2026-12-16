@@ -511,7 +511,7 @@ function glSetupAdd(key,id){
    if(!Number.isInteger(x.periodCount)||x.periodCount<1||x.periodCount>24)return alert('عدد الفترات يجب أن يكون بين 1 و24.');
    if(d[key].some(y=>y.id!==id&&x.startDate<=y.endDate&&x.endDate>=y.startDate))return alert('الفترة تتداخل مع سنة مالية أخرى.');
    x.periods=x.periods||[];
-   if(x.periodMode==='monthly'&&!x.periods.length){const start=new Date(x.startDate+'T00:00:00');for(let i=0;i<x.periodCount;i++){const a=new Date(start.getFullYear(),start.getMonth()+i,1),b=new Date(start.getFullYear(),start.getMonth()+i+1,0);x.periods.push({number:i+1,start:a.toISOString().slice(0,10),end:b.toISOString().slice(0,10)})}}
+   if(x.periodMode==='monthly'&&!x.periods.length){const start=new Date(x.startDate+'T00:00:00Z'),end=new Date(x.endDate+'T00:00:00Z');for(let i=0;i<x.periodCount;i++){const a=new Date(Date.UTC(start.getUTCFullYear(),start.getUTCMonth()+i,1)),b=new Date(Date.UTC(start.getUTCFullYear(),start.getUTCMonth()+i+1,0));if(a>end)break;x.periods.push({number:i+1,start:(i===0?start:a).toISOString().slice(0,10),end:(b>end?end:b).toISOString().slice(0,10)})}}
   }
   if(key==='costCenters'&&x.parentCode===x.code)return alert('لا يمكن أن يكون المركز أباً لنفسه.');
   if(['cashboxes','banks','intermediaryAccounts'].includes(key)){const a=db.accounts.find(y=>y.code===x.accountCode);if(!a||db.accounts.some(y=>y.parent===a.code))return alert('الحساب المرتبط غير موجود أو ليس حساباً تحليلياً في الدليل الرسمي.');}
@@ -523,7 +523,7 @@ function glSetupAdd(key,id){
 function fiscalPeriodEditor(id){
  const d=glSetupData(),fy=d.fiscalPeriods.find(x=>x.id===id);if(!fy)return;
  let periods=(fy.periods||[]).map((p,i)=>({number:p.number||i+1,start:p.start||'',end:p.end||''}));
- const monthly=()=>{const out=[],start=new Date(fy.startDate+'T00:00:00'),end=new Date(fy.endDate+'T00:00:00');for(let i=0;i<Number(fy.periodCount);i++){const a=new Date(start.getFullYear(),start.getMonth()+i,1),b=new Date(start.getFullYear(),start.getMonth()+i+1,0);if(a>end)break;const lo=i===0?start:a,hi=b>end?end:b;out.push({number:i+1,start:lo.toISOString().slice(0,10),end:hi.toISOString().slice(0,10)})}return out};
+ const monthly=()=>{const out=[],start=new Date(fy.startDate+'T00:00:00Z'),end=new Date(fy.endDate+'T00:00:00Z');for(let i=0;i<Number(fy.periodCount);i++){const a=new Date(Date.UTC(start.getUTCFullYear(),start.getUTCMonth()+i,1)),b=new Date(Date.UTC(start.getUTCFullYear(),start.getUTCMonth()+i+1,0));if(a>end)break;const lo=i===0?start:a,hi=b>end?end:b;out.push({number:i+1,start:lo.toISOString().slice(0,10),end:hi.toISOString().slice(0,10)})}return out};
  if(!periods.length&&fy.periodMode==='monthly')periods=monthly();
  const rows=periods.map((p,i)=>'<tr><td>'+(i+1)+'</td><td><input type="date" id="fpStart'+i+'" value="'+esc(p.start)+'"></td><td><input type="date" id="fpEnd'+i+'" value="'+esc(p.end)+'"></td></tr>').join('');
  const body='<div class="notice">السنة المالية: '+esc(fy.name)+' ('+esc(fy.startDate)+' إلى '+esc(fy.endDate)+'). يجب أن تغطي الفترات كامل السنة دون تداخل. لا يمكن تعديل فترة عليها قيود أو أرصدة.</div><div class="actions"><button type="button" onclick="fiscalPeriodRegenerate(\''+id+'\')">توليد الفترات الشهرية</button><button type="button" onclick="fiscalPeriodAddRow(\''+id+'\')">إضافة فترة</button></div><div class="tablewrap"><table><thead><tr><th>الفترة</th><th>من تاريخ</th><th>إلى تاريخ</th></tr></thead><tbody id="fiscalPeriodRows">'+rows+'</tbody></table></div><p class="muted">عدد الفترات الحالية: '+periods.length+'</p>';
@@ -537,7 +537,7 @@ function fiscalPeriodEditor(id){
  });
 }
 function fiscalPeriodAddRow(id){const body=document.getElementById('fiscalPeriodRows');if(!body)return;const i=body.querySelectorAll('tr').length;body.insertAdjacentHTML('beforeend','<tr><td>'+(i+1)+'</td><td><input type="date" id="fpStart'+i+'"></td><td><input type="date" id="fpEnd'+i+'"></td></tr>')}
-function fiscalPeriodRegenerate(id){const d=glSetupData(),fy=d.fiscalPeriods.find(x=>x.id===id);if(!fy)return;const start=new Date(fy.startDate+'T00:00:00'),end=new Date(fy.endDate+'T00:00:00'),p=[];for(let i=0;i<Number(fy.periodCount);i++){const a=new Date(start.getFullYear(),start.getMonth()+i,1),b=new Date(start.getFullYear(),start.getMonth()+i+1,0);if(a>end)break;p.push({number:i+1,start:(i===0?start:a).toISOString().slice(0,10),end:(b>end?end:b).toISOString().slice(0,10)})}const rows=document.getElementById('fiscalPeriodRows');if(rows){rows.innerHTML='';p.forEach((x,i)=>rows.insertAdjacentHTML('beforeend','<tr><td>'+(i+1)+'</td><td><input type="date" id="fpStart'+i+'" value="'+x.start+'"></td><td><input type="date" id="fpEnd'+i+'" value="'+x.end+'"></td></tr>'))}}
+function fiscalPeriodRegenerate(id){const d=glSetupData(),fy=d.fiscalPeriods.find(x=>x.id===id);if(!fy)return;const start=new Date(fy.startDate+'T00:00:00Z'),end=new Date(fy.endDate+'T00:00:00Z'),p=[];for(let i=0;i<Number(fy.periodCount);i++){const a=new Date(start.getFullYear(),start.getMonth()+i,1),b=new Date(start.getFullYear(),start.getMonth()+i+1,0);if(a>end)break;p.push({number:i+1,start:(i===0?start:a).toISOString().slice(0,10),end:(b>end?end:b).toISOString().slice(0,10)})}const rows=document.getElementById('fiscalPeriodRows');if(rows){rows.innerHTML='';p.forEach((x,i)=>rows.insertAdjacentHTML('beforeend','<tr><td>'+(i+1)+'</td><td><input type="date" id="fpStart'+i+'" value="'+x.start+'"></td><td><input type="date" id="fpEnd'+i+'" value="'+x.end+'"></td></tr>'))}}
 function glSetupDelete(key,id){
  const d=glSetupData(),x=d[key].find(y=>y.id===id);if(!x)return;
  if(key==='fiscalPeriods'&&(x.periods||[]).some(p=>db.journals.some(j=>j.date>=p.start&&j.date<=p.end)||db.opening.some(o=>o.date>=p.start&&o.date<=p.end)))return alert('لا يمكن حذف سنة مالية تحتوي على قيود أو أرصدة افتتاحية.');
@@ -546,9 +546,9 @@ function glSetupDelete(key,id){
  if(key==='costCenters'&&d.costCenters.some(y=>y.parentCode===x.code))return alert('لا يمكن حذف مركز له مراكز فرعية.');
  if(key==='costCenterTypes'&&d.costCenters.some(y=>y.typeCode===x.code))return alert('لا يمكن حذف نوع مرتبط بمراكز تكلفة.');
  if(key==='costCenterGroups'&&d.costCenters.some(y=>y.groupCode===x.code))return alert('لا يمكن حذف مجموعة مرتبطة بمراكز.');
- if(key==='accountTypes'&&db.accounts.some(y=>String(y.typeCode)===String(x.code)))return alert('لا يمكن حذف نوع مستخدم في الدليل المحاسبي.');
- if(key==='accountGroups'&&db.accounts.some(y=>String(y.group)===String(x.code)))return alert('لا يمكن حذف مجموعة مستخدمة في الدليل.');
- if(key==='reportTypes'&&db.accounts.some(y=>String(y.reportCode)===String(x.code)))return alert('لا يمكن حذف تقرير مستخدم في الدليل.');
+ if(key==='accountTypes'&&(db.accounts.some(y=>String(y.typeCode)===String(x.code))||Object.values(accountMetaStore()).some(y=>String(y.typeCode)===String(x.code))))return alert('لا يمكن حذف نوع مستخدم في الدليل المحاسبي.');
+ if(key==='accountGroups'&&(db.accounts.some(y=>String(y.group)===String(x.code))||Object.values(accountMetaStore()).some(y=>String(y.groupCode)===String(x.code))))return alert('لا يمكن حذف مجموعة مستخدمة في الدليل.');
+ if(key==='reportTypes'&&(db.accounts.some(y=>String(y.reportCode)===String(x.code))||Object.values(accountMetaStore()).some(y=>String(y.reportCode)===String(x.code))))return alert('لا يمكن حذف تقرير مستخدم في الدليل.');
  if(!confirm('سيتم حذف السجل المحدد. هل تريد المتابعة؟'))return;
  d[key]=d[key].filter(y=>y.id!==id);save();glSetupList(key);
 }
