@@ -692,9 +692,10 @@ function selectedCashSetup(){const selection=val('cCash');if(!selection)return n
 function syncCashAmounts(source='foreign'){
  const setup=selectedCashSetup(),currency=glSetupData().currencies.find(x=>x.code===setup?.currencyCode),foreign=document.getElementById('cAmount'),rateInput=document.getElementById('cRate'),localInput=document.getElementById('cLocalAmount');if(!setup||!currency||!foreign||!rateInput||!localInput)return;
  const amount=Number(foreign.value)||0,allowLocal=!!glSetupData().ledger.allowLocalForeignAmount;
- if(currency.isLocal){rateInput.value='1';rateInput.disabled=true;localInput.value=String(amount);localInput.readOnly=true;return}
+ if(currency.isLocal){rateInput.value='1';rateInput.disabled=true;localInput.value=String(amount);localInput.readOnly=true;delete rateInput.dataset.rateOverride;delete localInput.dataset.localOverride;return}
  rateInput.disabled=false;localInput.readOnly=!allowLocal;
- if(source==='rate')rateInput.dataset.rateOverride='1';
+ if(source==='rate'){rateInput.dataset.rateOverride='1';delete localInput.dataset.localOverride;}
+ if(source==='foreign')delete localInput.dataset.localOverride;
  if(source==='local'&&allowLocal&&amount>0&&Number(localInput.value)>0){rateInput.value=String(Number(localInput.value)/amount);rateInput.dataset.rateOverride='1';localInput.dataset.localOverride='1';return}
  const rate=Number(rateInput.value)||0;
  if(rate>0&&(source!=='local'||!allowLocal))localInput.value=String(roundLocalAmount(amount*rate));
@@ -734,7 +735,7 @@ function saveCash(type){
  const currency=d.currencies.find(x=>x.code===configured.currencyCode);
  if(!currency||(!currency.isLocal&&d.ledger.useForeignCurrencies===false))return alert('العملة غير معرفة أو أن استخدام العملات الأجنبية غير مفعل.');
  if(!d.currencies.some(x=>x.isLocal))return alert('عرّف العملة المحلية في تهيئة الأستاذ العام أولاً.');
- if(currency.isLocal&&Math.abs(exchangeRate-1)>.0000001)return alert('سعر العملة المحلية يجب أن يساوي 1.');
+ if(currency.isLocal&&(Math.abs(exchangeRate-1)>.0000001||Math.abs(localAmount-amount)>Math.max(.000001,Math.pow(10,-Number(d.ledger.decimalPlaces??2))/2+.000001)))return alert('مبلغ أو سعر العملة المحلية غير صحيح.');
  if(!currency.isLocal){
   if(!Number.isFinite(exchangeRate)||exchangeRate<=0)return alert('سعر التحويل غير صالح.');
   const rateOverride=!!document.getElementById('cRate').dataset.rateOverride;
