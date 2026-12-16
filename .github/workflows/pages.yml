@@ -1,4 +1,5 @@
 name: Deploy Ofoq ERP to GitHub Pages
+# Rebuild deployment on workflow changes; static app hosted from repository root.
 
 on:
   push:
