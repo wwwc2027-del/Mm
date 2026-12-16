@@ -428,7 +428,7 @@ const GL_LISTS={
  accountTypes:'أنواع الحسابات',reportTypes:'أنواع تقارير الحسابات',accountGroups:'مجموعات الحسابات',
  costCenterTypes:'أنواع مراكز التكلفة',costCenterGroups:'مجموعات مراكز التكلفة',currencies:'العملات',
  fiscalPeriods:'فترات النظام',voucherTypes:'أنواع الوثائق',intermediaryAccounts:'الحسابات الوسيطة',
- costCenters:'دليل مراكز التكلفة',cashboxes:'الصناديق',banks:'البنوك'
+ costCenters:'دليل مراكز التكلفة',cashboxes:'الصناديق',banks:'البنوك',guaranteeTypes:'أنواع الضمان',guaranteeProcedures:'أنواع إجراءات الضمان',guaranteeExtensions:'أنواع تمديد الضمان'
 };
 function glSetupData(){const d=db.generalLedgerSetup||(db.generalLedgerSetup={});Object.keys(GL_LISTS).forEach(k=>{if(!Array.isArray(d[k]))d[k]=[]});d.general=d.general||{};d.ledger=d.ledger||{};if(!d.voucherTypes.length)d.voucherTypes.push({id:'voucher_jv_default',code:'JV',name:'قيد يومية',sequenceMode:'مستقل',prefix:'JV-',nextNumber:1,numberLength:5});return d}
 function glSetupPage(){
@@ -459,7 +459,10 @@ const GL_FIELDS={
  intermediaryAccounts:[['code','رقم الحساب الوسيط','text',true],['name','اسم الحساب الوسيط','text',true],['accountCode','الحساب المرتبط بالدليل','account',true],['purpose','الغرض من الحساب','select:فروق العملة|الأصناف المفقودة|أوراق الدفع|أوراق القبض|فروق الاعتماد|ضريبة المبيعات|عمولات المندوبين|الضمانات|أخرى',true],['currencyCode','العملة','lookup:currencies',false]],
  costCenters:[['code','رقم مركز التكلفة','text',true],['name','اسم المركز','text',true],['typeCode','نوع المركز','lookup:costCenterTypes',true],['parentCode','المركز الرئيسي','lookup:costCenters',false],['groupCode','مجموعة المركز','lookup:costCenterGroups',false],['postingMode','ترحيل المركز','select:جميع أطراف القيد|حسابات الأرباح والخسائر فقط',true],['stopped','موقوف','checkbox',false]],
  cashboxes:[['code','رقم الصندوق','text',true],['name','اسم الصندوق','text',true],['accountCode','الحساب التحليلي','account',true],['sequenceBook','رقم دفتر التسلسل','text',false],['usage','الاستخدام','select:قبض|صرف|قبض وصرف',true],['currencyCode','العملة','lookup:currencies',true],['allowSupply','السماح بإذن التوريد','checkbox',false],['stopped','موقوف','checkbox',false]],
- banks:[['code','رقم البنك','text',true],['name','اسم البنك','text',true],['accountCode','الحساب التحليلي','account',true],['sequenceBook','رقم دفتر التسلسل','text',false],['currencyCode','العملة','lookup:currencies',true],['stopped','موقوف','checkbox',false]]
+ banks:[['code','رقم البنك','text',true],['name','اسم البنك','text',true],['accountCode','الحساب التحليلي','account',true],['sequenceBook','رقم دفتر التسلسل','text',false],['currencyCode','العملة','lookup:currencies',true],['stopped','موقوف','checkbox',false]],
+ guaranteeTypes:[['code','رقم نوع الضمان','text',true],['name','اسم نوع الضمان','text',true]],
+ guaranteeProcedures:[['code','رقم الإجراء','text',true],['name','اسم إجراء الضمان','text',true]],
+ guaranteeExtensions:[['code','رقم نوع التمديد','text',true],['name','اسم نوع التمديد','text',true],['extensionKind','طبيعة التمديد','select:تمديد قيمة|تمديد مدة (فترة)',true]]
 };
 function glFieldControl(field,old,key){
  const [name,label,type,required]=field,v=old[name]??(type==='checkbox'?false:'');
@@ -497,6 +500,7 @@ function glSetupAdd(key,id){
   for(const f of fields){const [name,label,type,required]=f,el=document.getElementById('glf_'+name);if(!el)continue;x[name]=type==='checkbox'?el.checked:type==='number'?Number(el.value):el.value.trim();if(required&&!String(x[name]??'').trim())return alert('الحقل مطلوب: '+label);}
   if(d[key].some(y=>String(y.code)===String(x.code)&&y.id!==id))return alert('الرمز مستخدم بالفعل.');
   if(key==='accountTypes'&&d[key].some(y=>y.affects===true&&x.affects===true&&y.id!==id))return alert('حدد نوعاً واحداً فقط كتأثر مباشر بالعمليات، واجعل بقية الأنواع رئيسية.');
+  if(key==='guaranteeExtensions'&&!['تمديد قيمة','تمديد مدة (فترة)'].includes(x.extensionKind))return alert('حدد طبيعة تمديد الضمان.');
   if(key==='intermediaryAccounts'){
    const linked=leafAccounts().find(a=>a.code===x.accountCode);
    if(!linked)return alert('الحساب الوسيط يجب أن يكون حساباً تحليلياً موجوداً في الدليل المحاسبي.');
@@ -545,7 +549,7 @@ function glSetupAdd(key,id){
  });
 }
 function intermediaryAccountFor(purpose,currencyCode=''){const rows=glSetupData().intermediaryAccounts.filter(x=>x.purpose===purpose&&leafAccounts().some(a=>a.code===x.accountCode));if(currencyCode){const exact=rows.find(x=>x.currencyCode===currencyCode);if(exact)return exact;}return rows.find(x=>!x.currencyCode)|| (rows.length===1?rows[0]:null);}
-function currencyRateAt(code,date){const c=glSetupData().currencies.find(x=>x.code===code);if(!c)return null;if(c.isLocal)return 1;const rates=(c.rateHistory||[]).filter(x=>x.effectiveDate<=date&&Number(x.rate)>0).sort((a,b)=>a.effectiveDate.localeCompare(b.effectiveDate));if(rates.length)return Number(rates[rates.length-1].rate);return c.rateEffectiveDate&&c.rateEffectiveDate<=date&&Number(c.rate)>0?Number(c.rate):null;}
+function guaranteeSetupSummary(){const d=glSetupData();return {types:d.guaranteeTypes.length,procedures:d.guaranteeProcedures.length,extensions:d.guaranteeExtensions.length};}\nfunction currencyRateAt(code,date){const c=glSetupData().currencies.find(x=>x.code===code);if(!c)return null;if(c.isLocal)return 1;const rates=(c.rateHistory||[]).filter(x=>x.effectiveDate<=date&&Number(x.rate)>0).sort((a,b)=>a.effectiveDate.localeCompare(b.effectiveDate));if(rates.length)return Number(rates[rates.length-1].rate);return c.rateEffectiveDate&&c.rateEffectiveDate<=date&&Number(c.rate)>0?Number(c.rate):null;}
 
 function fiscalPeriodEditor(id){
  const d=glSetupData(),fy=d.fiscalPeriods.find(x=>x.id===id);if(!fy)return;
