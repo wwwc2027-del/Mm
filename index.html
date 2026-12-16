@@ -317,14 +317,36 @@ function configurePurchasePostingAccounts(id){
   save();closeModal();executePurchaseInvoicePosting(id);
  });
 }
-function postPurchaseInvoice(id){
+function inferPurchasePostingConfig(){
+ const leaves=leafAccounts().filter(a=>a.typeCode===2||!db.accounts.some(x=>x.parent===a.code));
+ const choose=(kind,terms,preferred)=>{
+  const matches=leaves.filter(a=>Number(a.natureCode)===(kind==='debit'?1:2)&&terms.some(t=>String(a.name||'').includes(t)));
+  const score=x=>(preferred.some(t=>String(x.name||'').includes(t)?10:0)+terms.reduce((n,t)=>n+(String(x.name||'').includes(t)?1:0),0));
+  matches.sort((a,b)=>score(b)-score(a));
+  if(!matches.length)return '';
+  const best=matches.filter(a=>score(a)===score(matches[0]));
+  return best.length===1?best[0].code:'';
+ };
+ return {
+  inventoryCode:choose('debit',['المخزون','مخزون','البضاعة','بضاعة'],['المخزون السلعي','مخزون البضاعة']),
+  supplierCode:choose('credit',['الموردين','الموردون','موردين','الدائنون التجاريون'],['الموردون المحليون','الموردين المحليين']),
+  cashCode:choose('debit',['الصندوق الرئيسي','الصندوق','البنك','النقدية'],['الصندوق الرئيسي'])
+ };
+}
+async function postPurchaseInvoice(id){
+ try{await ensureOfficialChart()}catch(e){return alert('تعذر تحميل الدليل المحاسبي الرسمي قبل الترحيل: '+e.message)}
  const row=(db.purchaseInvoices||[]).find(x=>x.id===id);if(!row)return;
  if(row.posted)return alert('هذه الفاتورة مرحّلة مسبقاً.');
  if(!isAdmin()&&(!canSyncModule('purchases')||!canSyncModule('stores')||!canSyncModule('accounting')))return alert('يلزم منح المستخدم صلاحيات المشتريات والمخازن والمحاسبة معاً لاعتماد الفاتورة.');
  if(!Array.isArray(row.items)||!row.items.length)return alert('هذه فاتورة قديمة بلا تفاصيل أصناف؛ افتحها وأضف الأصناف أولاً.');
  const supplier=db.suppliers.find(x=>x.code===row.supplier);if(!supplier)return alert('المورد المرتبط بالفاتورة غير موجود.');
  const amount=Number(row.amount),paid=Number(row.paid||0);if(!Number.isFinite(amount)||amount<=0||paid<0||paid>amount)return alert('قيمة الفاتورة أو المدفوع غير صالح.');
- const cfg=db.purchasePostingConfig||{};
+ let cfg=db.purchasePostingConfig||{};
+ if(!cfg.inventoryCode||!cfg.supplierCode){
+  const inferred=inferPurchasePostingConfig();
+  cfg={inventoryCode:cfg.inventoryCode||inferred.inventoryCode,supplierCode:cfg.supplierCode||inferred.supplierCode,cashCode:cfg.cashCode||inferred.cashCode};
+  if(cfg.inventoryCode&&cfg.supplierCode){db.purchasePostingConfig=cfg;save()}
+ }
  const inv=account(cfg.inventoryCode),sup=account(cfg.supplierCode),cash=account(cfg.cashCode);
  const mappingValid=inv&&sup&&leafAccounts().some(a=>a.code===cfg.inventoryCode)&&leafAccounts().some(a=>a.code===cfg.supplierCode)&&(Number(inv.natureCode)===1||inv.nature==='مدين')&&(Number(sup.natureCode)===2||sup.nature==='دائن')&&(!paid||(cash&&leafAccounts().some(a=>a.code===cfg.cashCode)&&(Number(cash.natureCode)===1||cash.nature==='مدين')));
  if(!mappingValid){configurePurchasePostingAccounts(id);return}
