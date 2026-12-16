@@ -121,7 +121,7 @@ const MODULES=[["dashboard","لوحة التحكم"],["accounting","النظام
 function isAdmin(){return currentAccess?.role==="admin"}
 function hasPermission(key){return isAdmin()||currentAccess?.permissions?.[key]===true}
 function applyPermissions(){document.querySelectorAll("#nav button[data-page]").forEach(b=>{const k=PAGE_PERMISSION[b.dataset.page];b.hidden=!!k&&!hasPermission(k)});document.querySelectorAll("#nav details").forEach(d=>{d.hidden=!Array.from(d.querySelectorAll("button[data-page]")).some(b=>!b.hidden)});}
-const KEY='ofuq_erp_v2';
+let KEY='ofuq_erp_v2';
 const seedAccounts=[
 ['1','الأصول','مدين','رئيسي',''],['11','الأصول الثابتة','مدين','رئيسي','1'],['111','الأراضي والمباني','مدين','رئيسي','11'],['1111','الأراضي','مدين','رئيسي','111'],['112','وسائل المواصلات والنقل','مدين','رئيسي','11'],['113','الأثاث والمفروشات والتجهيزات المكتبية','مدين','رئيسي','11'],['114','الأنظمة المحاسبية والإدارية','مدين','رئيسي','11'],
 ['12','الأصول المتداولة','مدين','رئيسي','1'],['121','النقدية في الصندوق والبنوك','مدين','رئيسي','12'],['1211','الصناديق','مدين','رئيسي','121'],['121101','الصندوق الرئيسي','مدين','فرعي','1211'],['1212','البنوك','مدين','رئيسي','121'],['121201','البنك — حساب جاري','مدين','فرعي','1212'],['122','العملاء','مدين','رئيسي','12'],['123','المخزون','مدين','رئيسي','12'],['124','السلف والعهد','مدين','رئيسي','12'],
@@ -263,7 +263,14 @@ async function loadAccess(user){
  const {data,error}=await sb.from('erp_user_access').select('role,permissions,workspace_id').eq('user_id',user.id).single();
  if(error||!data)throw new Error('هذا الحساب غير مضاف إلى نظام أفق. اطلب من المدير تفعيل حسابك.');
  if(!data.workspace_id)throw new Error('حسابك غير مرتبط بمؤسسة. راجع مدير النظام.');
- currentUser=user;currentAccess=data;applyPermissions();
+ currentUser=user;currentAccess=data;
+ const scopedKey='ofuq_erp_v2_'+user.id;
+ const scopedData=localStorage.getItem(scopedKey);
+ if(scopedData){try{db=JSON.parse(scopedData)||fresh()}catch(e){db=fresh()}}
+ else if(data.role!=='admin'){db=fresh()}
+ KEY=scopedKey;
+ db.inventoryItems=db.inventoryItems||[];db.stockMoves=db.stockMoves||[];
+ applyPermissions();
  await loadCloudData();
 }
 async function enterApp(user,year){
