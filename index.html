@@ -312,6 +312,8 @@ function configurePurchasePostingAccounts(id){
   const inventory=account(inventoryCode),supplier=account(supplierCode),cash=account(cashCode);
   if(!inventory||!leafAccounts().some(a=>a.code===inventoryCode)||!(Number(inventory.natureCode)===1||inventory.nature==='مدين'))return alert('اختر حساب مخزون تحليلياً ومدين الطبيعة.');
   if(!supplier||!leafAccounts().some(a=>a.code===supplierCode)||!(Number(supplier.natureCode)===2||supplier.nature==='دائن'))return alert('اختر حساب موردين تحليلياً ودائن الطبيعة.');
+  const invoice=(db.purchaseInvoices||[]).find(x=>x.id===id);
+  if(Number(invoice?.paid||0)>0&&!cashCode)return alert('هذه الفاتورة تتضمن دفعة؛ اختر حساب الصندوق أو البنك.');
   if(cashCode&&(!cash||!leafAccounts().some(a=>a.code===cashCode)||!(Number(cash.natureCode)===1||cash.nature==='مدين')))return alert('اختر حساب صندوق/بنك تحليلياً ومدين الطبيعة، أو اتركه فارغاً إذا لم توجد دفعة.');
   db.purchasePostingConfig={inventoryCode,supplierCode,cashCode};
   save();closeModal();executePurchaseInvoicePosting(id);
@@ -361,7 +363,9 @@ function executePurchaseInvoicePosting(id){
  if(!inventory||!supplierAccount||!leafAccounts().some(a=>a.code===cfg.inventoryCode)||!leafAccounts().some(a=>a.code===cfg.supplierCode))return alert('إعدادات حسابات الترحيل غير مكتملة أو غير صالحة.');
  if(paid>0&&(!cashAccount||!leafAccounts().some(a=>a.code===cfg.cashCode)))return alert('حدد حساب الصندوق أو البنك قبل ترحيل فاتورة بها دفعة.');
  const journalNo='PI-'+row.code;if(db.journals.some(x=>x.no===journalNo))return alert('يوجد قيد مرتبط بهذا الرقم مسبقاً؛ أوقف الترحيل وراجع سجل التدقيق.');
- for(const line of row.items){const item=db.inventoryItems.find(x=>x.id===line.itemId);if(!item||!Number.isFinite(Number(line.qty))||Number(line.qty)<=0||!Number.isFinite(Number(line.unitCost))||Number(line.unitCost)<0)return alert('يوجد صنف أو كمية غير صحيحة في تفاصيل الفاتورة.');}
+ let itemsTotal=0;
+ for(const line of row.items){const item=db.inventoryItems.find(x=>x.id===line.itemId);if(!item||!Number.isFinite(Number(line.qty))||Number(line.qty)<=0||!Number.isFinite(Number(line.unitCost))||Number(line.unitCost)<0)return alert('يوجد صنف أو كمية غير صحيحة في تفاصيل الفاتورة.');itemsTotal+=Number(line.qty)*Number(line.unitCost)}
+ if(Math.abs(itemsTotal-amount)>.01)return alert('إجمالي تفاصيل الأصناف لا يساوي إجمالي الفاتورة؛ صحح التفاصيل قبل الترحيل.');
  const lines=[{code:cfg.inventoryCode,memo:'إثبات مخزون فاتورة '+row.code,dr:amount,cr:0}];
  if(amount-paid>0)lines.push({code:cfg.supplierCode,memo:'استحقاق المورد '+supplier.name,dr:0,cr:amount-paid});
  if(paid>0)lines.push({code:cfg.cashCode,memo:'المسدد للمورد '+supplier.name,dr:0,cr:paid});
