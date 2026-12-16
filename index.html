@@ -142,7 +142,7 @@ let cloudReady=false,cloudSyncTimer=null,cloudSyncChain=Promise.resolve();
 const CLOUD_MODULES={
  accounting:['accounts','journals','cash','opening','company'],
  stores:['inventoryItems','stockMoves'],
- purchases:['suppliers','purchaseOrders','purchaseInvoices','purchaseReturns'],
+ purchases:['suppliers','purchaseOrders','purchaseInvoices','purchaseReturns','purchasePostingConfig'],
  sales:['customers','salesOrders','salesInvoices','salesReturns'],
  hr:['employees','attendance','payroll'],
  assets:['fixedAssets','assetDepreciations'],
@@ -295,6 +295,28 @@ function savePurchaseInvoice(id=''){
  if(id){const i=db.purchaseInvoices.findIndex(x=>x.id===id);if(i<0)return alert('الفاتورة غير موجودة.');db.purchaseInvoices[i]=row}else{db.purchaseInvoices=db.purchaseInvoices||[];db.purchaseInvoices.push(row)}
  save();closeModal();operationalModulePage('purchases');
 }
+function purchasePostingAccountOptions(kind,selected=''){
+ const leaves=leafAccounts().filter(a=>{
+  const nature=String(a.nature||'');
+  const code=Number(a.natureCode);
+  const debit=code===1||nature==='مدين',credit=code===2||nature==='دائن';
+  return (a.typeCode===2||!db.accounts.some(x=>x.parent===a.code))&&(kind==='debit'?debit:credit);
+ });
+ return '<option value="">— اختر الحساب من الدليل المعتمد —</option>'+leaves.map(a=>'<option value="'+esc(a.code)+'" '+(a.code===selected?'selected':'')+'>'+esc(a.code+' — '+a.name)+'</option>').join('');
+}
+function configurePurchasePostingAccounts(id){
+ const cfg=db.purchasePostingConfig||{};
+ const body='<div class="notice">اختر الحسابات التحليلية من دليل Excel المعتمد. لن يتم افتراض أرقام حسابات أو تغيير أسماء الدليل. يجب أن يكون حساب المخزون والصندوق مدين الطبيعة، وحساب الموردين دائن الطبيعة.</div><div class="gridform"><div class="field wide"><label>حساب المخزون — مدين</label><select id="ppInventory">'+purchasePostingAccountOptions('debit',cfg.inventoryCode||'')+'</select></div><div class="field wide"><label>حساب الموردين — دائن</label><select id="ppSupplier">'+purchasePostingAccountOptions('credit',cfg.supplierCode||'')+'</select></div><div class="field wide"><label>حساب الصندوق / البنك — مدين الطبيعة (للدفعات)</label><select id="ppCash">'+purchasePostingAccountOptions('debit',cfg.cashCode||'')+'</select></div></div><p class="muted">إذا كانت الفاتورة آجلة بالكامل، لا يلزم اختيار حساب الصندوق الآن. هذه الإعدادات مشتركة لفواتير المشتريات في المؤسسة.</p>';
+ openModal('تحديد حسابات ترحيل المشتريات',body,()=>{
+  const inventoryCode=val('ppInventory'),supplierCode=val('ppSupplier'),cashCode=val('ppCash');
+  const inventory=account(inventoryCode),supplier=account(supplierCode),cash=account(cashCode);
+  if(!inventory||!leafAccounts().some(a=>a.code===inventoryCode)||!(Number(inventory.natureCode)===1||inventory.nature==='مدين'))return alert('اختر حساب مخزون تحليلياً ومدين الطبيعة.');
+  if(!supplier||!leafAccounts().some(a=>a.code===supplierCode)||!(Number(supplier.natureCode)===2||supplier.nature==='دائن'))return alert('اختر حساب موردين تحليلياً ودائن الطبيعة.');
+  if(cashCode&&(!cash||!leafAccounts().some(a=>a.code===cashCode)||!(Number(cash.natureCode)===1||cash.nature==='مدين')))return alert('اختر حساب صندوق/بنك تحليلياً ومدين الطبيعة، أو اتركه فارغاً إذا لم توجد دفعة.');
+  db.purchasePostingConfig={inventoryCode,supplierCode,cashCode};
+  save();closeModal();executePurchaseInvoicePosting(id);
+ });
+}
 function postPurchaseInvoice(id){
  const row=(db.purchaseInvoices||[]).find(x=>x.id===id);if(!row)return;
  if(row.posted)return alert('هذه الفاتورة مرحّلة مسبقاً.');
@@ -302,19 +324,34 @@ function postPurchaseInvoice(id){
  if(!Array.isArray(row.items)||!row.items.length)return alert('هذه فاتورة قديمة بلا تفاصيل أصناف؛ افتحها وأضف الأصناف أولاً.');
  const supplier=db.suppliers.find(x=>x.code===row.supplier);if(!supplier)return alert('المورد المرتبط بالفاتورة غير موجود.');
  const amount=Number(row.amount),paid=Number(row.paid||0);if(!Number.isFinite(amount)||amount<=0||paid<0||paid>amount)return alert('قيمة الفاتورة أو المدفوع غير صالح.');
- if(account('12301')?.name!=='مخزون البضائع'||account('22101')?.name!=='الموردون المحليون')return alert('تم اعتماد دليل نوبل كما ورد في ملف Excel. لا يمكن ترحيل فاتورة المشتريات قبل تحديد حساب المخزون وحساب الموردين الصحيحين من الدليل؛ لن يتم استخدام حسابات الأراضي أو مجمع الإهلاك بالخطأ.');
+ const cfg=db.purchasePostingConfig||{};
+ const inv=account(cfg.inventoryCode),sup=account(cfg.supplierCode),cash=account(cfg.cashCode);
+ const mappingValid=inv&&sup&&leafAccounts().some(a=>a.code===cfg.inventoryCode)&&leafAccounts().some(a=>a.code===cfg.supplierCode)&&(Number(inv.natureCode)===1||inv.nature==='مدين')&&(Number(sup.natureCode)===2||sup.nature==='دائن')&&(!paid||(cash&&leafAccounts().some(a=>a.code===cfg.cashCode)&&(Number(cash.natureCode)===1||cash.nature==='مدين')));
+ if(!mappingValid){configurePurchasePostingAccounts(id);return}
+ executePurchaseInvoicePosting(id);
+}
+function executePurchaseInvoicePosting(id){
+ const row=(db.purchaseInvoices||[]).find(x=>x.id===id);if(!row||row.posted)return;
+ const supplier=db.suppliers.find(x=>x.code===row.supplier);if(!supplier)return alert('المورد المرتبط بالفاتورة غير موجود.');
+ const cfg=db.purchasePostingConfig||{},inventory=account(cfg.inventoryCode),supplierAccount=account(cfg.supplierCode),cashAccount=account(cfg.cashCode);
+ const amount=Number(row.amount),paid=Number(row.paid||0);
+ if(!Number.isFinite(amount)||amount<=0||!Number.isFinite(paid)||paid<0||paid>amount)return alert('قيمة الفاتورة أو المدفوع غير صالح.');
+ if(!inventory||!supplierAccount||!leafAccounts().some(a=>a.code===cfg.inventoryCode)||!leafAccounts().some(a=>a.code===cfg.supplierCode))return alert('إعدادات حسابات الترحيل غير مكتملة أو غير صالحة.');
+ if(paid>0&&(!cashAccount||!leafAccounts().some(a=>a.code===cfg.cashCode)))return alert('حدد حساب الصندوق أو البنك قبل ترحيل فاتورة بها دفعة.');
  const journalNo='PI-'+row.code;if(db.journals.some(x=>x.no===journalNo))return alert('يوجد قيد مرتبط بهذا الرقم مسبقاً؛ أوقف الترحيل وراجع سجل التدقيق.');
- const lines=[{code:'12301',memo:'إثبات مخزون فاتورة '+row.code,dr:amount,cr:0}];
- if(amount-paid>0)lines.push({code:'22101',memo:'استحقاق المورد '+supplier.name,dr:0,cr:amount-paid});
- if(paid>0)lines.push({code:'121101',memo:'المسدد للمورد '+supplier.name,dr:0,cr:paid});
+ for(const line of row.items){const item=db.inventoryItems.find(x=>x.id===line.itemId);if(!item||!Number.isFinite(Number(line.qty))||Number(line.qty)<=0||!Number.isFinite(Number(line.unitCost))||Number(line.unitCost)<0)return alert('يوجد صنف أو كمية غير صحيحة في تفاصيل الفاتورة.');}
+ const lines=[{code:cfg.inventoryCode,memo:'إثبات مخزون فاتورة '+row.code,dr:amount,cr:0}];
+ if(amount-paid>0)lines.push({code:cfg.supplierCode,memo:'استحقاق المورد '+supplier.name,dr:0,cr:amount-paid});
+ if(paid>0)lines.push({code:cfg.cashCode,memo:'المسدد للمورد '+supplier.name,dr:0,cr:paid});
  const journal={id:'jpi_'+row.id,no:journalNo,date:row.date,memo:'ترحيل فاتورة مشتريات '+row.code+' — '+supplier.name,lines,total:amount,posted:true,sourceType:'purchaseInvoice',sourceId:row.id};
  const error=validateJournalData(journal);if(error)return alert('تعذر إنشاء القيد: '+error);
- for(const line of row.items){const item=db.inventoryItems.find(x=>x.id===line.itemId);if(!item||!Number.isFinite(Number(line.qty))||Number(line.qty)<=0||!Number.isFinite(Number(line.unitCost))||Number(line.unitCost)<0)return alert('يوجد صنف أو كمية غير صحيحة في تفاصيل الفاتورة.')}
- row.items.forEach(line=>{const item=db.inventoryItems.find(x=>x.id===line.itemId),oldQty=Math.max(0,stockQty(item)),newQty=oldQty+Number(line.qty);item.cost=newQty>0?((oldQty*Number(item.cost||0))+(Number(line.qty)*Number(line.unitCost)))/newQty:Number(line.unitCost);db.stockMoves.push({id:'mov_pi_'+row.id+'_'+line.itemId+'_'+db.stockMoves.length,itemId:line.itemId,kind:'in',qty:Number(line.qty),date:row.date,memo:'استلام فاتورة مشتريات '+row.code,sourceType:'purchaseInvoice',sourceId:row.id})});
+ const moves=[];
+ row.items.forEach(line=>{const item=db.inventoryItems.find(x=>x.id===line.itemId),oldQty=Math.max(0,stockQty(item)),newQty=oldQty+Number(line.qty);moves.push({item,line,oldQty,newQty,newCost:newQty>0?((oldQty*Number(item.cost||0))+(Number(line.qty)*Number(line.unitCost)))/newQty:Number(line.unitCost)});});
+ moves.forEach(x=>{x.item.cost=x.newCost;db.stockMoves.push({id:'mov_pi_'+row.id+'_'+x.line.itemId+'_'+db.stockMoves.length,itemId:x.line.itemId,kind:'in',qty:Number(x.line.qty),date:row.date,memo:'استلام فاتورة مشتريات '+row.code,sourceType:'purchaseInvoice',sourceId:row.id});});
  db.journals.push(journal);
- if(paid>0)db.cash.push({type:'payment',no:'PI-PAY-'+row.code,date:row.date,party:supplier.name,cashCode:'121101',amount:paid,memo:'دفعة فاتورة مشتريات '+row.code,journalId:journal.id,sourceType:'purchaseInvoice',sourceId:row.id});
- row.posted=true;row.status='مرحّل';row.journalId=journal.id;row.postedAt=new Date().toISOString();
- save();operationalModulePage('purchases');alert('تم ترحيل الفاتورة: أضيفت الكميات للمخزون وأُنشئ قيد اليومية المرتبط بها.');
+ if(paid>0)db.cash.push({type:'payment',no:'PI-PAY-'+row.code,date:row.date,party:supplier.name,cashCode:cfg.cashCode,amount:paid,memo:'دفعة فاتورة مشتريات '+row.code,journalId:journal.id,sourceType:'purchaseInvoice',sourceId:row.id});
+ row.posted=true;row.status='مرحّل';row.journalId=journal.id;row.postedAt=new Date().toISOString();row.postingAccounts={inventoryCode:cfg.inventoryCode,supplierCode:cfg.supplierCode,cashCode:paid?cfg.cashCode:null};
+ save();operationalModulePage('purchases');alert('تم ترحيل الفاتورة: أضيفت الكميات للمخزون وأُنشئ قيد اليومية باستخدام الحسابات المحددة من الدليل.');
 }
 
 function openOperationalRecord(page,key,id=''){
