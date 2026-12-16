@@ -463,7 +463,7 @@ async function postSalesInvoice(id){
  if(costTotal>0){lines.push({code:cfg.cogsCode,memo:'تكلفة البضاعة المباعة '+row.code,dr:costTotal,cr:0});lines.push({code:cfg.inventoryCode,memo:'صرف مخزون فاتورة '+row.code,dr:0,cr:costTotal})}
  const journal={id:'jsi_'+row.id,no:'SI-'+row.code,date:row.date,memo:'ترحيل فاتورة مبيعات '+row.code+' — '+customer.name,lines,total:amount+costTotal,posted:true,sourceType:'salesInvoice',sourceId:row.id};
  const error=validateJournalData(journal);if(error)return alert('تعذر ترحيل القيد: '+error);
- costs.forEach(x=>db.stockMoves.push({id:'mov_si_'+row.id+'_'+x.line.itemId+'_'+db.stockMoves.length,itemId:x.line.itemId,kind:'out',qty:Number(x.line.qty),date:row.date,memo:'صرف فاتورة مبيعات '+row.code,sourceType:'salesInvoice',sourceId:row.id}));
+ costs.forEach(x=>{x.line.costAtPosting=Number(x.item.cost||0);db.stockMoves.push({id:'mov_si_'+row.id+'_'+x.line.itemId+'_'+db.stockMoves.length,itemId:x.line.itemId,kind:'out',qty:Number(x.line.qty),date:row.date,memo:'صرف فاتورة مبيعات '+row.code,sourceType:'salesInvoice',sourceId:row.id})});
  db.journals.push(journal);
  if(paid>0)db.cash.push({type:'receipt',no:'SI-REC-'+row.code,date:row.date,party:customer.name,cashCode:cfg.cashCode,amount:paid,memo:'تحصيل فاتورة مبيعات '+row.code,journalId:journal.id,sourceType:'salesInvoice',sourceId:row.id});
  row.posted=true;row.status='مرحّل';row.journalId=journal.id;row.postedAt=new Date().toISOString();row.postingAccounts={...cfg};
@@ -583,10 +583,10 @@ function renderReturnLines(kind,existing){
  const sales=kind==='sales',sourceKey=sales?'salesInvoices':'purchaseInvoices',key=sales?'salesReturns':'purchaseReturns';
  const source=(db[sourceKey]||[]).find(x=>x.id===val('rtSource')),host=document.getElementById('rtLines');if(!host)return;
  if(!source){host.innerHTML='اختر الفاتورة الأصلية';return}
- const grouped={};(source.items||[]).forEach(x=>{if(!grouped[x.itemId])grouped[x.itemId]={qty:0,value:0};grouped[x.itemId].qty+=Number(x.qty);grouped[x.itemId].value+=Number(x.qty)*Number(sales?x.unitPrice:x.unitCost)});
+ const grouped={};(source.items||[]).forEach(x=>{if(!grouped[x.itemId])grouped[x.itemId]={qty:0,value:0,costValue:0};grouped[x.itemId].qty+=Number(x.qty);grouped[x.itemId].value+=Number(x.qty)*Number(sales?x.unitPrice:x.unitCost);grouped[x.itemId].costValue+=Number(x.qty)*Number(x.costAtPosting??db.inventoryItems.find(i=>i.id===x.itemId)?.cost??0)});
  host.innerHTML='<div class="tablewrap"><table><thead><tr><th>الصنف</th><th>كمية الفاتورة</th><th>المتاح</th><th>المرتجع</th><th>سعر الوحدة</th></tr></thead><tbody>'+Object.keys(grouped).map(itemId=>{
  const item=db.inventoryItems.find(x=>x.id===itemId),available=returnableQty(source,itemId,key,''),prev=(existing||[]).find(x=>x.itemId===itemId);
- return '<tr data-item="'+esc(itemId)+'" data-price="'+(grouped[itemId].value/grouped[itemId].qty)+'"><td>'+esc(item?item.code+' — '+item.name:itemId)+'</td><td>'+money(grouped[itemId].qty)+'</td><td>'+money(available+(prev?prev.qty:0))+'</td><td><input class="rtQty" type="number" min="0" max="'+(available+(prev?prev.qty:0))+'" step="0.001" value="'+(prev?prev.qty:0)+'" oninput="returnTotals()"></td><td>'+money(grouped[itemId].value/grouped[itemId].qty)+'</td></tr>';
+ return '<tr data-item="'+esc(itemId)+'" data-price="'+(grouped[itemId].value/grouped[itemId].qty)+'" data-cost="'+(grouped[itemId].costValue/grouped[itemId].qty)+'"><td>'+esc(item?item.code+' — '+item.name:itemId)+'</td><td>'+money(grouped[itemId].qty)+'</td><td>'+money(available+(prev?prev.qty:0))+'</td><td><input class="rtQty" type="number" min="0" max="'+(available+(prev?prev.qty:0))+'" step="0.001" value="'+(prev?prev.qty:0)+'" oninput="returnTotals()"></td><td>'+money(grouped[itemId].value/grouped[itemId].qty)+'</td></tr>';
  }).join('')+'</tbody></table></div>';returnTotals();
 }
 function returnTotals(){
@@ -605,7 +605,7 @@ function saveReturn(kind,id){
   if(!qty)continue;
   if(qty>returnableQty(source,itemId,key,id))return alert('الكمية تتجاوز الكمية المتبقية من الفاتورة للصنف '+item.name+'.');
   if(!sales&&qty>stockQty(item))return alert('رصيد المخزون لا يكفي لإرجاع '+item.name+' للمورد.');
-  const unitPrice=Number(tr.dataset.price);items.push({itemId,qty,unitPrice});amount+=qty*unitPrice;
+  const unitPrice=Number(tr.dataset.price),unitCost=Number(tr.dataset.cost||0);items.push({itemId,qty,unitPrice,unitCost});amount+=qty*unitPrice;
  }
  if(!items.length||amount<=0)return alert('أدخل كمية مرتجعة واحدة على الأقل.');
  const row={id:id||(sales?'sr_':'pr_')+Date.now(),code,date,sourceInvoiceId:source.id,invoiceNo:source.code,[sales?'customer':'supplier']:source[sales?'customer':'supplier'],reason,items,amount,status:'مسودة',posted:false};
@@ -623,7 +623,7 @@ function postReturn(kind,id){
   const item=db.inventoryItems.find(x=>x.id===r.itemId),sourceLine=(source.items||[]).find(x=>x.itemId===r.itemId),qty=Number(r.qty);
   if(!item||!sourceLine||!Number.isFinite(qty)||qty<=0||qty>returnableQty(source,r.itemId,key,row.id))return alert('كمية مرتجع غير صالحة أو تتجاوز الكمية الأصلية.');
   if(!sales&&qty>stockQty(item))return alert('رصيد المخزون لا يكفي لإرجاع '+item.name+' للمورد.');
-  const price=Number(r.unitPrice),cost=sales?qty*Number(item.cost||0):qty*price;
+  const price=Number(r.unitPrice),cost=sales?qty*Number(r.unitCost??item.cost??0):qty*price;
   amount+=qty*price;costAmount+=cost;moves.push({item,qty,price});
  }
  if(Math.abs(amount-Number(row.amount))>.01)return alert('إجمالي المرتجع لا يطابق تفاصيله.');
