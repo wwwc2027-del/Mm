@@ -140,6 +140,8 @@ function fresh(){return {accounts:seedAccounts.map(a=>({code:a[0],name:a[1],natu
 let db;try{db=JSON.parse(localStorage.getItem(KEY))||fresh()}catch(e){db=fresh()}db.inventoryItems=db.inventoryItems||[];db.stockMoves=db.stockMoves||[];
 db.accounts=db.accounts||[];
 db.returnSettlements=db.returnSettlements||[];
+db.billOfMaterials=db.billOfMaterials||[];
+db.workOrders=db.workOrders||[];
 db.generalLedgerSetup=db.generalLedgerSetup||{general:{documentLength:9,documentSequence:'auto-editable',postingMethod:'approval',dateMode:'auto-editable',backupReminderDays:30,costCenterMode:'optional',vatEnabled:false,fixedDate:false},ledger:{accountLength:9,accountCodeType:'numeric',currencyDifferenceMode:'single',decimalPlaces:2,costCenterLength:4},accountTypes:[],reportTypes:[],accountGroups:[],costCenterTypes:[],costCenterGroups:[],currencies:[{id:'cur_yer',code:'YER',name:'ريال يمني',symbol:'ر.ي',decimals:2,isLocal:true,rate:1}],fiscalPeriods:[],voucherTypes:[],intermediaryAccounts:[],costCenters:[],cashboxes:[],banks:[]};
 let cloudReady=false,cloudSyncTimer=null,cloudSyncChain=Promise.resolve();
 const CLOUD_MODULES={
@@ -150,7 +152,7 @@ const CLOUD_MODULES={
  hr:['employees','attendance','payroll','payrollPostingConfig'],
  assets:['fixedAssets','assetDepreciations','assetPostingConfig'],
  projects:['projects','projectCostCenters','projectCosts','projectCostPostingConfig'],
- manufacturing:['workOrders','workshopJobs'],
+ manufacturing:['workOrders','workshopJobs','billOfMaterials','manufacturingConfig'],
  settings:['companySettings'],generalLedgerSetup:['generalLedgerSetup']
 };
 function modulePayload(key){const out={};(CLOUD_MODULES[key]||[]).forEach(k=>{if(Object.prototype.hasOwnProperty.call(db,k))out[k]=db[k]});return out}
@@ -322,9 +324,107 @@ const OP_MODULES={
  hr:{title:'الموارد البشرية',lists:[{key:'employees',title:'سجل الموظفين',fields:[['code','الرقم الوظيفي'],['name','اسم الموظف'],['job','المسمى الوظيفي'],['department','الإدارة'],['phone','الهاتف'],['salary','الراتب الأساسي','number'],['hireDate','تاريخ التعيين','date'],['status','الحالة']]},{key:'attendance',title:'الحضور والانصراف',fields:[['code','رقم الحركة'],['date','التاريخ','date'],['employee','الرقم الوظيفي'],['status','الحالة'],['checkIn','وقت الحضور'],['checkOut','وقت الانصراف'],['notes','ملاحظات']]},{key:'payroll',title:'مسير الرواتب',fields:[['code','رقم المسير'],['date','تاريخ المسير','date'],['employee','الرقم الوظيفي'],['basic','الراتب الأساسي','number'],['allowances','البدلات','number'],['deductions','الاستقطاعات','number'],['net','صافي المستحق','number'],['status','الحالة']]}]},
  assets:{title:'إدارة الأصول',lists:[{key:'fixedAssets',title:'سجل الأصول الثابتة',fields:[['code','رمز الأصل'],['name','اسم الأصل'],['category','التصنيف'],['purchaseDate','تاريخ الشراء','date'],['cost','التكلفة','number'],['lifeYears','العمر الإنتاجي بالسنوات','number'],['location','الموقع'],['status','الحالة']]},{key:'assetDepreciations',title:'سجل الإهلاك',fields:[['code','رقم الحركة'],['date','التاريخ','date'],['assetCode','رمز الأصل'],['amount','مصروف الإهلاك','number'],['accumulated','مجمع الإهلاك','number'],['notes','ملاحظات']]}]},
  projects:{title:'إدارة المشاريع ومراكز التكلفة',lists:[{key:'projects',title:'سجل المشاريع',fields:[['code','رقم المشروع'],['name','اسم المشروع'],['manager','مدير المشروع'],['startDate','تاريخ البداية','date'],['endDate','تاريخ النهاية','date'],['budget','الموازنة','number'],['status','الحالة'],['notes','البيان']]},{key:'projectCostCenters',title:'مراكز التكلفة',fields:[['code','رمز مركز التكلفة'],['name','اسم مركز التكلفة'],['projectCode','رقم المشروع'],['manager','المسؤول'],['budget','الموازنة المعتمدة','number'],['status','الحالة'],['notes','البيان']]},{key:'projectCosts',title:'تكاليف ومصروفات المشاريع',fields:[['code','رقم المستند'],['date','التاريخ','date'],['projectCode','رقم المشروع'],['centerCode','رمز مركز التكلفة'],['category','بند التكلفة'],['description','وصف المصروف'],['amount','المبلغ','number'],['reference','مرجع المستند']]}]},
- manufacturing:{title:'المعامل والورش',lists:[{key:'workOrders',title:'أوامر العمل',fields:[['code','رقم أمر العمل'],['name','وصف العمل'],['workshop','الورشة'],['startDate','تاريخ البدء','date'],['endDate','تاريخ الانتهاء','date'],['quantity','الكمية','number'],['status','الحالة'],['notes','ملاحظات']]},{key:'workshopJobs',title:'تكاليف أعمال الورش',fields:[['code','رقم الحركة'],['date','التاريخ','date'],['workshop','الورشة'],['workOrder','رقم أمر العمل'],['description','تفاصيل العمل'],['quantity','الكمية','number'],['cost','التكلفة','number'],['status','الحالة']]}]},
+ manufacturing:{title:'المعامل والورش',lists:[{key:'workOrders',title:'أوامر الإنتاج والعمل',fields:[['code','رقم أمر العمل'],['name','وصف العمل'],['finishedItemId','الصنف التام'],['bomId','قائمة المواد'],['workshop','الورشة'],['startDate','تاريخ البدء','date'],['endDate','تاريخ الانتهاء','date'],['quantity','الكمية','number'],['status','الحالة'],['notes','ملاحظات']]},{key:'workshopJobs',title:'تكاليف أعمال الورش',fields:[['code','رقم الحركة'],['date','التاريخ','date'],['workshop','الورشة'],['workOrder','رقم أمر العمل'],['description','تفاصيل العمل'],['quantity','الكمية','number'],['cost','التكلفة','number'],['status','الحالة']]}]},
  settings:{title:'إعدادات المؤسسة',lists:[{key:'companySettings',title:'بيانات المؤسسة',fields:[['name','اسم المؤسسة'],['activity','النشاط'],['address','العنوان'],['phone','الهاتف'],['email','البريد الإلكتروني'],['taxNo','الرقم الضريبي']] }]}
 };
+
+function manufacturingConfigPage(){
+ const c=db.manufacturingConfig||{},leaves=leafAccounts();
+ const opt=(k,label)=>'<div class="field"><label>'+label+'</label><select id="mfg_'+k+'"><option value="">— اختر حساباً تحليلياً —</option>'+leaves.map(a=>'<option value="'+esc(a.code)+'" '+(c[k]===a.code?'selected':'')+'>'+esc(a.code+' — '+a.name)+'</option>').join('')+'</select></div>';
+ document.getElementById('view').innerHTML='<div class="panel"><div class="panel-title">إعداد حسابات التصنيع</div><div class="panel-body"><div class="notice">يُرحّل صرف المواد: مدين إنتاج تحت التشغيل ودائن المخزون. وعند استلام المنتج التام: مدين المخزون ودائن إنتاج تحت التشغيل. لا تشمل هذه المرحلة أجور العمالة أو التكاليف الصناعية غير المباشرة.</div><div class="gridform">'+opt('inventoryCode','حساب المخزون')+opt('wipCode','حساب إنتاج تحت التشغيل')+'</div><button class="primary" onclick="saveManufacturingConfig()">حفظ الإعدادات</button></div></div>';
+}
+function saveManufacturingConfig(){
+ const c={inventoryCode:val('mfg_inventoryCode'),wipCode:val('mfg_wipCode')};
+ if(!c.inventoryCode||!c.wipCode||c.inventoryCode===c.wipCode)return alert('اختر حساب المخزون وحساب إنتاج تحت التشغيل بشكل صحيح.');
+ if(![c.inventoryCode,c.wipCode].every(x=>leafAccounts().some(a=>a.code===x)))return alert('الحسابان يجب أن يكونا تحليليين.');
+ const normalDebit=a=>a&&(Number(a.natureCode)===1||a.nature==='مدين');
+ if(!normalDebit(account(c.inventoryCode))||!normalDebit(account(c.wipCode)))return alert('طبيعة حساب المخزون وحساب إنتاج تحت التشغيل يجب أن تكون مدينة.');
+ db.manufacturingConfig=c;save();alert('تم حفظ إعدادات حسابات التصنيع.');
+}
+function addBomLine(itemId='',qty=1){
+ const host=document.getElementById('bomLines');if(!host)return;
+ const options=(db.inventoryItems||[]).map(x=>'<option value="'+esc(x.id)+'" '+(x.id===itemId?'selected':'')+'>'+esc(x.code+' — '+x.name)+'</option>').join('');
+ const tr=document.createElement('tr');tr.innerHTML='<td><select class="bomItem">'+options+'</select></td><td><input class="bomQty" type="number" min="0.0001" step="0.0001" value="'+esc(qty)+'"></td><td><button type="button" onclick="this.closest(\'tr\').remove()">حذف</button></td>';host.appendChild(tr);
+}
+function bomModal(id=''){
+ const old=id?(db.billOfMaterials||[]).find(x=>x.id===id):null;
+ if(old&&(db.workOrders||[]).some(x=>x.bomId===old.id&&x.issued))return alert('لا يمكن تعديل قائمة مواد استُخدمت في أمر إنتاج بدأ بالفعل.');
+ if(!(db.inventoryItems||[]).length)return alert('أضف الأصناف أولاً قبل إعداد قائمة المواد.');
+ const outputOptions=db.inventoryItems.map(x=>'<option value="'+esc(x.id)+'" '+(old?.finishedItemId===x.id?'selected':'')+'>'+esc(x.code+' — '+x.name)+'</option>').join('');
+ const body='<div class="gridform"><div class="field"><label>رمز قائمة المواد</label><input id="bomCode" value="'+esc(old?.code||'BOM-'+String((db.billOfMaterials||[]).length+1).padStart(4,'0'))+'"></div><div class="field"><label>الصنف التام</label><select id="bomFinished">'+outputOptions+'</select></div><div class="field"><label>الإصدار</label><input id="bomVersion" value="'+esc(old?.version||'1')+'"></div><div class="field"><label>الحالة</label><select id="bomActive"><option value="true" '+(old?.active!==false?'selected':'')+'>نشطة</option><option value="false" '+(old?.active===false?'selected':'')+'>موقوفة</option></select></div></div><div class="panel"><div class="panel-title">المكونات الخام لكل وحدة منتج تام</div><div class="panel-body"><table><thead><tr><th>المادة الخام</th><th>الكمية لكل وحدة</th><th></th></tr></thead><tbody id="bomLines"></tbody></table><button type="button" onclick="addBomLine()">＋ إضافة مادة خام</button></div></div>';
+ openModal(old?'تعديل قائمة المواد':'قائمة مواد جديدة',body,()=>saveBom(id));
+ if(old?.lines?.length)old.lines.forEach(x=>addBomLine(x.itemId,x.qty));else addBomLine();
+}
+function saveBom(id=''){
+ const code=val('bomCode').trim(),finishedItemId=val('bomFinished'),version=val('bomVersion').trim(),active=val('bomActive')==='true';
+ const output=(db.inventoryItems||[]).find(x=>x.id===finishedItemId);
+ if(!code||!version||!output)return alert('أكمل رمز القائمة والإصدار والصنف التام.');
+ if((db.billOfMaterials||[]).some(x=>x.code===code&&x.id!==id))return alert('رمز قائمة المواد مستخدم مسبقاً.');
+ const lines=[];for(const tr of document.querySelectorAll('#bomLines tr')){const itemId=tr.querySelector('.bomItem')?.value,qty=Number(tr.querySelector('.bomQty')?.value),item=(db.inventoryItems||[]).find(x=>x.id===itemId);if(!item||!Number.isFinite(qty)||qty<=0)return alert('تحقق من المواد الخام والكميات.');if(itemId===finishedItemId)return alert('لا يجوز أن يكون الصنف التام مكوناً خاماً في قائمته.');if(lines.some(x=>x.itemId===itemId))return alert('لا تكرر المادة الخام؛ اجمع كمياتها في سطر واحد.');lines.push({itemId,qty});}
+ if(!lines.length)return alert('أضف مادة خام واحدة على الأقل.');
+ const row={id:id||'bom_'+crypto.randomUUID(),code,finishedItemId,version,active,lines,updatedAt:new Date().toISOString()};
+ db.billOfMaterials=db.billOfMaterials||[];if(id){const ix=db.billOfMaterials.findIndex(x=>x.id===id);if(ix<0)return;db.billOfMaterials[ix]=row}else db.billOfMaterials.push(row);
+ save();closeModal();operationalModulePage('manufacturing');
+}
+function productionOrderModal(id=''){
+ const old=id?(db.workOrders||[]).find(x=>x.id===id):null;
+ if(old?.issued)return alert('أمر الإنتاج الذي صُرفت خاماته لا يمكن تعديله.');
+ const boms=(db.billOfMaterials||[]).filter(x=>x.active!==false);
+ if(!boms.length)return alert('أنشئ قائمة مواد نشطة أولاً.');
+ const options=boms.map(x=>'<option value="'+esc(x.id)+'" '+(old?.bomId===x.id?'selected':'')+'>'+esc(x.code+' — '+((db.inventoryItems||[]).find(i=>i.id===x.finishedItemId)?.name||'صنف'))+'</option>').join('');
+ const body='<div class="gridform"><div class="field"><label>رقم أمر الإنتاج</label><input id="woCode" value="'+esc(old?.code||'WO-'+String((db.workOrders||[]).length+1).padStart(5,'0'))+'"></div><div class="field"><label>قائمة المواد</label><select id="woBom">'+options+'</select></div><div class="field"><label>الكمية المطلوب إنتاجها</label><input id="woQty" type="number" min="0.001" step="0.001" value="'+esc(old?.quantity||1)+'"></div><div class="field"><label>الورشة</label><input id="woWorkshop" value="'+esc(old?.workshop||'')+'"></div><div class="field"><label>تاريخ البدء المخطط</label><input id="woStart" type="date" value="'+esc(old?.startDate||new Date().toISOString().slice(0,10))+'"></div><div class="field"><label>تاريخ الانتهاء المخطط</label><input id="woEnd" type="date" value="'+esc(old?.endDate||'')+'"></div><div class="field wide"><label>ملاحظات</label><textarea id="woNotes">'+esc(old?.notes||'')+'</textarea></div></div><div class="notice">يُثبت الصنف التام تلقائياً من قائمة المواد. لا يمكن تعديل الأمر بعد صرف المواد.</div>';
+ openModal(old?'تعديل أمر إنتاج':'أمر إنتاج جديد',body,()=>saveProductionOrder(id));
+}
+function saveProductionOrder(id=''){
+ const code=val('woCode').trim(),bomId=val('woBom'),quantity=Number(val('woQty')),startDate=val('woStart'),endDate=val('woEnd'),workshop=val('woWorkshop').trim(),bom=(db.billOfMaterials||[]).find(x=>x.id===bomId&&x.active!==false);
+ if(!code||!bom||!Number.isFinite(quantity)||quantity<=0||!startDate)return alert('تحقق من رقم الأمر وقائمة المواد والكمية وتاريخ البدء.');
+ if(endDate&&endDate<startDate)return alert('تاريخ الانتهاء لا يجوز أن يسبق تاريخ البدء.');
+ if((db.workOrders||[]).some(x=>x.code===code&&x.id!==id))return alert('رقم أمر الإنتاج مستخدم مسبقاً.');
+ const row={...(id?(db.workOrders||[]).find(x=>x.id===id)||{}:{}),id:id||'wo_'+crypto.randomUUID(),code,name:'إنتاج '+((db.inventoryItems||[]).find(x=>x.id===bom.finishedItemId)?.name||''),finishedItemId:bom.finishedItemId,bomId,workshop,startDate,endDate,quantity,status:'مخطط',notes:val('woNotes').trim(),issued:false,completed:false};
+ db.workOrders=db.workOrders||[];if(id){const ix=db.workOrders.findIndex(x=>x.id===id);if(ix<0)return;db.workOrders[ix]=row}else db.workOrders.push(row);
+ save();closeModal();operationalModulePage('manufacturing');
+}
+function startProductionOrder(id){
+ const order=(db.workOrders||[]).find(x=>x.id===id);if(!order)return;
+ if(order.issued||order.completed)return alert('تم صرف مواد هذا الأمر أو إكماله مسبقاً.');
+ if(!isAdmin()&&(!canSyncModule('manufacturing')||!canSyncModule('stores')||!canSyncModule('accounting')))return alert('يلزم صلاحيات التصنيع والمخازن والمحاسبة.');
+ const bom=(db.billOfMaterials||[]).find(x=>x.id===order.bomId&&x.active!==false),finished=(db.inventoryItems||[]).find(x=>x.id===order.finishedItemId);
+ if(!bom||!finished||bom.finishedItemId!==finished.id)return alert('قائمة المواد أو الصنف التام غير صالح.');
+ const cfg=db.manufacturingConfig||{},inv=account(cfg.inventoryCode),wip=account(cfg.wipCode);
+ if(!inv||!wip||cfg.inventoryCode===cfg.wipCode||!leafAccounts().some(x=>x.code===cfg.inventoryCode)||!leafAccounts().some(x=>x.code===cfg.wipCode))return alert('أكمل إعداد حساب المخزون وإنتاج تحت التشغيل.');
+ const debit=a=>a&&(Number(a.natureCode)===1||a.nature==='مدين');
+ if(!debit(inv)||!debit(wip))return alert('طبيعة حساب المخزون وإنتاج تحت التشغيل يجب أن تكون مدينة.');
+ const qty=Number(order.quantity);if(!Number.isFinite(qty)||qty<=0)return alert('كمية الإنتاج غير صالحة.');
+ const materials=[];let total=0;
+ for(const line of bom.lines||[]){const item=(db.inventoryItems||[]).find(x=>x.id===line.itemId),required=Number(line.qty)*qty,unitCost=Number(item?.cost||0);if(!item||!Number.isFinite(required)||required<=0||stockQty(item)+.000001<required)return alert('المخزون غير كافٍ للمادة '+(item?.name||line.itemId)+'؛ المطلوب '+money(required)+' والمتاح '+money(item?stockQty(item):0)+'.');if(!Number.isFinite(unitCost)||unitCost<=0)return alert('تكلفة المادة الخام '+item.name+' غير محددة؛ لا يمكن ترحيل تكلفة إنتاج صفرية.');materials.push({itemId:item.id,qty:required,unitCost,cost:required*unitCost});total+=required*unitCost;}
+ if(!materials.length||total<=0)return alert('قائمة المواد لا تحتوي تكلفة قابلة للترحيل.');
+ const no='MFG-ISSUE-'+order.code;if(db.journals.some(x=>x.no===no))return alert('يوجد قيد صرف سابق لهذا الأمر.');
+ const journal={id:'jmfg_issue_'+order.id,no,date:order.startDate,memo:'صرف مواد لأمر الإنتاج '+order.code,lines:[{code:cfg.wipCode,dr:total,cr:0,memo:'مواد مباشرة تحت التشغيل '+order.code},{code:cfg.inventoryCode,dr:0,cr:total,memo:'صرف مواد خام '+order.code}],total,posted:true,sourceType:'productionIssue',sourceId:order.id};
+ const error=validateJournalData(journal);if(error)return alert('تعذر ترحيل صرف المواد: '+error);
+ materials.forEach(m=>db.stockMoves.push({id:'mfgout_'+crypto.randomUUID(),itemId:m.itemId,kind:'out',qty:m.qty,date:order.startDate,memo:'صرف لأمر الإنتاج '+order.code,sourceType:'productionIssue',sourceId:order.id}));
+ db.journals.push(journal);order.issued=true;order.issuedAt=new Date().toISOString();order.issuedMaterials=materials;order.materialCost=total;order.status='قيد التنفيذ';order.issueJournalId=journal.id;order.postingAccounts={...cfg};
+ save();operationalModulePage('manufacturing');alert('تم صرف المواد وترحيل تكلفة المواد المباشرة إلى إنتاج تحت التشغيل.');
+}
+function completeProductionOrder(id){
+ const order=(db.workOrders||[]).find(x=>x.id===id);if(!order)return;
+ if(!order.issued||order.completed)return alert('يجب صرف المواد أولاً، ولا يجوز إكمال الأمر مرتين.');
+ if(!isAdmin()&&(!canSyncModule('manufacturing')||!canSyncModule('stores')||!canSyncModule('accounting')))return alert('يلزم صلاحيات التصنيع والمخازن والمحاسبة.');
+ const finished=(db.inventoryItems||[]).find(x=>x.id===order.finishedItemId),cfg=db.manufacturingConfig||{},inv=account(cfg.inventoryCode),wip=account(cfg.wipCode),amount=Number(order.materialCost||0),qty=Number(order.quantity);
+ if(!finished||!inv||!wip||!Number.isFinite(amount)||amount<=0||!Number.isFinite(qty)||qty<=0)return alert('بيانات استلام الإنتاج أو تكلفته غير صالحة.');
+ const no='MFG-RECEIPT-'+order.code;if(db.journals.some(x=>x.no===no))return alert('يوجد قيد استلام سابق لهذا الأمر.');
+ const date=order.endDate||new Date().toISOString().slice(0,10),journal={id:'jmfg_receipt_'+order.id,no,date,memo:'استلام إنتاج تام لأمر '+order.code,lines:[{code:cfg.inventoryCode,dr:amount,cr:0,memo:'إضافة إنتاج تام '+finished.name},{code:cfg.wipCode,dr:0,cr:amount,memo:'إقفال تكلفة تحت التشغيل '+order.code}],total:amount,posted:true,sourceType:'productionReceipt',sourceId:order.id};
+ const error=validateJournalData(journal);if(error)return alert('تعذر ترحيل استلام الإنتاج: '+error);
+ const oldQty=stockQty(finished),oldCost=Number(finished.cost||0);if(oldQty+qty>0)finished.cost=(oldQty*oldCost+amount)/(oldQty+qty);
+ db.stockMoves.push({id:'mfgin_'+crypto.randomUUID(),itemId:finished.id,kind:'in',qty,date,memo:'استلام إنتاج أمر '+order.code,sourceType:'productionReceipt',sourceId:order.id});
+ db.journals.push(journal);order.completed=true;order.completedAt=new Date().toISOString();order.status='مكتمل';order.receiptJournalId=journal.id;order.actualUnitCost=amount/qty;
+ save();operationalModulePage('manufacturing');alert('تم استلام المنتج التام وإقفال تكلفة المواد المباشرة من إنتاج تحت التشغيل. الأجور والتكاليف الصناعية غير المباشرة غير محسوبة في هذه الدورة.');
+}
+function manufacturingPanel(){
+ const boms=db.billOfMaterials||[],orders=db.workOrders||[];
+ const bomRows=boms.map(x=>{const item=(db.inventoryItems||[]).find(i=>i.id===x.finishedItemId);return '<tr><td>'+esc(x.code)+'</td><td>'+esc(item?.code+' — '+item?.name)+'</td><td>'+esc(x.version)+'</td><td>'+((x.lines||[]).length)+'</td><td>'+(x.active?'نشطة':'موقوفة')+'</td><td>'+(orders.some(o=>o.bomId===x.id&&o.issued)?'مرتبطة بإنتاج بدأ':'<button onclick="bomModal(\''+esc(x.id)+'\')">تعديل</button>')+'</td></tr>'}).join('');
+ const orderRows=orders.map(x=>{const item=(db.inventoryItems||[]).find(i=>i.id===x.finishedItemId);return '<tr><td>'+esc(x.code)+'</td><td>'+esc(item?.name||x.name||'')+'</td><td>'+money(x.quantity)+'</td><td>'+money(x.materialCost||0)+'</td><td>'+esc(x.status||'مخطط')+'</td><td>'+(x.completed?'مكتمل':x.issued?'<button class="success" onclick="completeProductionOrder(\''+esc(x.id)+'\')">استلام المنتج التام</button>':'<button class="success" onclick="startProductionOrder(\''+esc(x.id)+'\')">صرف المواد وبدء الإنتاج</button>')+'</td></tr>'}).join('');
+ return '<div class="panel"><div class="panel-title">قوائم المواد (BOM)</div><div class="panel-body"><div class="actions no-print"><button class="primary" onclick="bomModal()">＋ قائمة مواد جديدة</button><button onclick="manufacturingConfigPage()">إعداد حسابات التصنيع</button></div><div class="tablewrap"><table><thead><tr><th>الرمز</th><th>الصنف التام</th><th>الإصدار</th><th>عدد المكونات</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody>'+bomRows||'<tr><td colspan="6" class="empty">لا توجد قوائم مواد</td></tr>';
+}
 function operationalModulePage(page){
  const cfg=OP_MODULES[page];if(!cfg)return;
  cfg.lists.forEach(x=>{if(!Array.isArray(db[x.key]))db[x.key]=[]});
@@ -334,6 +434,7 @@ function operationalModulePage(page){
   return '<div class="panel"><div class="panel-title">'+esc(list.title)+' — '+rows.length+'</div><div class="panel-body"><div class="actions no-print"><button class="primary" onclick="openOperationalRecord(\''+page+'\',\''+list.key+'\')">＋ إضافة سجل</button><button onclick="exportOperationalRecords(\''+list.key+'\')">تصدير CSV</button></div><div class="tablewrap"><table><thead><tr>'+list.fields.map(f=>'<th>'+esc(f[1])+'</th>').join('')+'<th>إجراءات</th></tr></thead><tbody>'+rows.map(row=>'<tr>'+list.fields.map(f=>'<td>'+esc(row[f[0]]??'')+'</td>').join('')+'<td><button onclick="openOperationalRecord(\''+page+'\',\''+list.key+'\',\''+esc(row.id)+'\')">تعديل</button> <button class="danger" onclick="deleteOperationalRecord(\''+list.key+'\',\''+esc(row.id)+'\',\''+page+'\')">حذف</button></td></tr>').join('')||'<tr><td colspan="'+(list.fields.length+1)+'" class="empty">لا توجد سجلات بعد</td></tr>'+'</tbody></table></div></div></div>';
  }).join('');
  let costSummary='';if(page==='projects'){const centers=db.projectCostCenters||[],costs=db.projectCosts||[];costSummary='<div class="panel"><div class="panel-title">ملخص تكلفة مراكز المشاريع</div><div class="panel-body"><div class="tablewrap"><table><thead><tr><th>المشروع</th><th>مركز التكلفة</th><th>الموازنة</th><th>إجمالي المصروف</th><th>المتبقي</th></tr></thead><tbody>'+centers.map(c=>{const p=db.projects.find(x=>x.code===c.projectCode);const spent=costs.filter(x=>x.centerCode===c.code).reduce((n,x)=>n+Number(x.amount||0),0);return '<tr><td>'+esc((p?.code||'')+' — '+(p?.name||'مشروع غير معروف'))+'</td><td>'+esc(c.code+' — '+c.name)+'</td><td class="num">'+money(c.budget)+'</td><td class="num">'+money(spent)+'</td><td class="num">'+money(Number(c.budget||0)-spent)+'</td></tr>'}).join('')||'<tr><td colspan="5" class="empty">أضف مشروعاً ثم مركز تكلفة لعرض الملخص.</td></tr>'+'</tbody></table></div></div></div>';}document.getElementById('view').innerHTML=costSummary+panels+'<div class="notice">تنبيه تشغيلي: هذه الشاشات تحفظ السجلات التشغيلية وتتحقق من الروابط الأساسية. لا تُنشئ تلقائياً قيوداً محاسبية أو مستندات ترحيل إلا حيث توجد وظيفة ترحيل موضحة صراحةً. راجع التكاملات قبل اعتماد دورة مالية نهائية.</div>';
+ if(page==='manufacturing'){document.getElementById('view').innerHTML+=manufacturingPanel();}
  if(page==='projects'){document.getElementById('view').innerHTML+='<div class="panel"><div class="panel-title">ترحيل تكاليف المشاريع</div><div class="panel-body"><div class="actions no-print"><button onclick="projectCostPostingConfigPage()">إعداد حسابات الترحيل</button></div><div class="tablewrap"><table><thead><tr><th>المستند</th><th>المشروع</th><th>مركز التكلفة</th><th>البند</th><th>التاريخ</th><th>المبلغ</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody>'+(db.projectCosts||[]).map(x=>'<tr><td>'+esc(x.code)+'</td><td>'+esc(x.projectCode)+'</td><td>'+esc(x.centerCode)+'</td><td>'+esc(x.category)+'</td><td>'+esc(x.date)+'</td><td>'+money(x.amount)+'</td><td>'+(x.posted?'مرحّل':'غير مرحّل')+'</td><td>'+(x.posted?'—':'<button class="success" onclick="postProjectCost(\''+esc(x.id)+'\')">ترحيل قيد التكلفة</button>')+'</td></tr>').join('')+'</tbody></table></div></div></div>';}if(page==='assets'){document.getElementById('view').innerHTML+='<div class="panel"><div class="panel-title">ترحيل إهلاك الأصول</div><div class="panel-body"><div class="actions no-print"><button onclick="assetPostingConfigPage()">إعداد حسابات الإهلاك</button></div><div class="tablewrap"><table><thead><tr><th>رقم الحركة</th><th>الأصل</th><th>التاريخ</th><th>مصروف الإهلاك</th><th>مجمع الإهلاك</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody>'+(db.assetDepreciations||[]).map(x=>'<tr><td>'+esc(x.code)+'</td><td>'+esc(x.assetCode)+'</td><td>'+esc(x.date)+'</td><td>'+money(x.amount)+'</td><td>'+money(x.accumulated)+'</td><td>'+(x.posted?'مرحّل':'مسودة')+'</td><td>'+(x.posted?'—':'<button class="success" onclick="postAssetDepreciation(\''+esc(x.id)+'\')">ترحيل قيد الإهلاك</button>')+'</td></tr>').join('')+'</tbody></table></div></div></div>';}if(page==='hr'){document.getElementById('view').innerHTML+='<div class="panel"><div class="panel-title">اعتماد وترحيل مسيرات الرواتب</div><div class="panel-body"><div class="actions no-print"><button onclick="payrollPostingConfigPage()">إعداد حسابات الترحيل</button></div><div class="tablewrap"><table><thead><tr><th>رقم المسير</th><th>الموظف</th><th>التاريخ</th><th>الإجمالي</th><th>الاستقطاعات</th><th>الصافي</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody>'+(db.payroll||[]).map(x=>'<tr><td>'+esc(x.code)+'</td><td>'+esc(x.employee)+'</td><td>'+esc(x.date)+'</td><td>'+money(Number(x.basic||0)+Number(x.allowances||0))+'</td><td>'+money(x.deductions)+'</td><td>'+money(x.net)+'</td><td>'+(x.posted?'مرحّل':esc(x.status||'مسودة'))+'</td><td>'+(x.posted?'—':'<button class="success" onclick="postPayrollRecord(\''+esc(x.id)+'\')">اعتماد وترحيل</button>')+'</td></tr>').join('')+'</tbody></table></div></div></div>';}if(page==='sales'){document.getElementById('view').innerHTML+='<div class="panel"><div class="panel-title">إدارة وترحيل فواتير المبيعات</div><div class="panel-body"><div class="actions no-print"><button class="primary" onclick="salesInvoiceModal()">＋ فاتورة مبيعات جديدة</button><button onclick="salesPostingConfigPage()">إعداد حسابات الترحيل</button></div><div class="tablewrap"><table><thead><tr><th>رقم الفاتورة</th><th>العميل</th><th>التاريخ</th><th>الإجمالي</th><th>المقبوض</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody>'+(db.salesInvoices||[]).map(x=>'<tr><td>'+esc(x.code)+'</td><td>'+esc(x.customer)+'</td><td>'+esc(x.date)+'</td><td>'+money(x.amount)+'</td><td>'+money(x.paid||0)+'</td><td>'+(x.posted?'مرحّل':'مسودة')+'</td><td>'+(x.posted?'—':'<button onclick="salesInvoiceModal(\''+esc(x.id)+'\')">تعديل</button> <button class="success" onclick="postSalesInvoice(\''+esc(x.id)+'\')">اعتماد وترحيل</button>')+'</td></tr>').join('')+'</tbody></table></div></div></div>';}if(page==='purchases'){document.getElementById('view').innerHTML+='<div class="panel"><div class="panel-title">اعتماد وترحيل فواتير المشتريات</div><div class="tablewrap"><table><thead><tr><th>رقم الفاتورة</th><th>المورد</th><th>التاريخ</th><th>الإجمالي</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody>'+(db.purchaseInvoices||[]).map(x=>'<tr><td>'+esc(x.code)+'</td><td>'+esc(x.supplier)+'</td><td>'+esc(x.date)+'</td><td>'+money(x.amount)+'</td><td>'+(x.posted?'مرحّل':'مسودة')+'</td><td>'+(x.posted?'—':'<button class="success" onclick="postPurchaseInvoice(\''+esc(x.id)+'\')">اعتماد وترحيل</button>')+'</td></tr>').join('')+'</tbody></table></div></div>';}
  document.getElementById('view').innerHTML+=(page==='sales'?returnManagementPanel('sales'):page==='purchases'?returnManagementPanel('purchases'):'');
 }
@@ -791,6 +892,8 @@ function operationalFieldControl(page,key,f,value){
  else if(k==='employee')control=select(optionsFor(db.employees||[],'code','name'));
  else if(k==='assetCode')control=select(optionsFor(db.fixedAssets||[],'code','name'));
  else if(k==='workOrder')control=select(optionsFor(db.workOrders||[],'code','name'));
+ else if(k==='finishedItemId')control=select(optionsFor(db.inventoryItems||[],'id','name'));
+ else if(k==='bomId')control=select(optionsFor((db.billOfMaterials||[]).filter(x=>x.active!==false),'id','code'));
  else if(k==='projectCode')control=select(optionsFor(db.projects||[],'code','name'));
  else if(k==='centerCode'){
   const p=document.getElementById('op_projectCode')?.value||'';
@@ -806,6 +909,7 @@ function operationalFieldControl(page,key,f,value){
  return '<div class="field"><label>'+esc(f[1])+'</label>'+control+'</div>';
 }
 function openOperationalRecord(page,key,id=''){
+ if(key==='workOrders'){productionOrderModal(id);return;}
  if(key==='purchaseInvoices'){purchaseInvoiceModal(id);return;}if(key==='salesInvoices'){salesInvoiceModal(id);return;}if(key==='salesReturns'){openReturnModal('sales',id);return;}if(key==='purchaseReturns'){openReturnModal('purchases',id);return;}
  const list=OP_MODULES[page]?.lists.find(x=>x.key===key);if(!list)return;
  const old=id?db[key].find(x=>x.id===id):null;
@@ -857,6 +961,7 @@ function deleteOperationalRecord(key,id,page){
  if(key==='customers'&&['salesOrders','salesInvoices','salesReturns'].some(k=>(db[k]||[]).some(x=>x.customer===row.code))){alert('لا يمكن حذف عميل مرتبط بمستندات مبيعات.');return}
  if(key==='employees'&&['attendance','payroll'].some(k=>(db[k]||[]).some(x=>x.employee===row.code))){alert('لا يمكن حذف موظف مرتبط بحضور أو مسير رواتب.');return}
  if(key==='fixedAssets'&&(db.assetDepreciations||[]).some(x=>x.assetCode===row.code)){alert('لا يمكن حذف أصل له حركات إهلاك مسجلة.');return}
+ if(key==='workOrders'&&row.issued){alert('لا يمكن حذف أمر إنتاج صُرفت له خامات؛ يجب إكماله أو تنفيذ معالجة عكسية معتمدة.');return}
  if(key==='workOrders'&&(db.workshopJobs||[]).some(x=>x.workOrder===row.code)){alert('لا يمكن حذف أمر عمل مرتبط بتكاليف ورشة.');return}
 
  if(!confirm('هل تريد حذف هذا السجل؟'))return;
