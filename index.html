@@ -714,7 +714,8 @@ async function inventoryIssueSecondPrint(){
 
 function inventoryItemModal(id=''){
  inventoryInit();const x=db.inventoryItems.find(a=>a.id===id)||{code:'',name:'',unit:'قطعة',opening:0,reorder:0,cost:0};
- openModal(id?'تعديل صنف':'إضافة صنف',`<div class="formgrid"><label>رمز الصنف<input id="itCode" value="${esc(x.code)}"></label><label>اسم الصنف<input id="itName" value="${esc(x.name)}"></label><label>وحدة القياس<input id="itUnit" value="${esc(x.unit)}"></label><label>الرصيد الافتتاحي<input id="itOpening" type="number" min="0" step="0.001" value="${x.opening}"></label><label>حد إعادة الطلب<input id="itReorder" type="number" min="0" step="0.001" value="${x.reorder}"></label><label>تكلفة الوحدة<input id="itCost" type="number" min="0" step="0.01" value="${x.cost}"></label></div>`,()=>{
+ openModal(id?'تعديل صنف':'إضافة صنف',`<div class="formgrid"><label>رمز الصنف<input id="itCode" value="${esc(x.code)}"></label><label>اسم الصنف<input id="itName" value="${esc(x.name)}"></label><label>وحدة القياس<input id="itUnit" value="${esc(x.unit)}"></label><label>الرصيد الافتتاحي<input id="itOpening" type="number" min="0" step="0.001" value="${x.opening}"></label><label>حد إعادة الطلب<input id="itReorder" type="number" min="0" step="0.001" value="${x.reorder}"></label><label>تكلفة الوحدة<input id="itCost" type="number" min="0" step="0.01" value="${x.cost}"></label></div>`,async()=>{
+ const rollbackSnapshot=JSON.parse(JSON.stringify(db));
  const code=val('itCode').trim(),name=val('itName').trim(),unit=val('itUnit').trim()||'قطعة',opening=Number(val('itOpening')),reorder=Number(val('itReorder')),cost=Number(val('itCost'));
  if(!code||!name||![opening,reorder,cost].every(Number.isFinite)||opening<0||reorder<0||cost<0){alert('أدخل الرمز والاسم وكميات وتكلفة صحيحة غير سالبة.');return}
  if(db.inventoryItems.some(a=>a.code===code&&a.id!==id)){alert('رمز الصنف مستخدم بالفعل.');return}
@@ -731,6 +732,7 @@ function inventoryItemModal(id=''){
    item.openingJournalId=journal.id;db.journals.push(journal);
   }
   db.inventoryItems.push(item);
+  if(opening>0&&!await finalizeAtomicPosting(['stores','accounting'],rollbackSnapshot,'stores'))return;
  }
  save();closeModal();storesPage();
  });
