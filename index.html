@@ -1321,7 +1321,11 @@ function openOperationalRecord(page,key,id=''){
   if(list.fields.some(f=>f[2]==='number'&&(!Number.isFinite(row[f[0]])||row[f[0]]<0))){alert('تحقق من القيم الرقمية.');return}
   if(key==='projects'&&row.startDate&&row.endDate&&row.endDate<row.startDate){alert('تاريخ نهاية المشروع يجب ألا يسبق تاريخ البداية.');return}
   if(key==='projectCostCenters'&&!db.projects.some(p=>p.code===row.projectCode)){alert('رقم المشروع غير موجود في سجل المشاريع.');return}
-  if(key==='projects'&&old&&old.code!==row.code&&(db.projectCostCenters.some(x=>x.projectCode===old.code)||db.projectCosts.some(x=>x.projectCode===old.code))){alert('لا يمكن تغيير رقم مشروع مرتبط بمراكز تكلفة أو مصروفات.');return}
+  if(key==='projects'&&old&&old.code!==row.code){
+   const projectLists=['projectCostCenters','projectCosts','salesInvoices','purchaseInvoices','salesReturns','purchaseReturns'];
+   const referenced=projectLists.some(k=>(db[k]||[]).some(x=>x.projectCode===old.code));
+   if(referenced){alert('لا يمكن تغيير رقم مشروع مرتبط بمراكز تكلفة أو مصروفات أو فواتير؛ حافظ على الرمز وأوقف المشروع عند الحاجة.');return}
+  }
   if(key==='projectCostCenters'&&old&&old.code!==row.code){
    const code=old.code;
    const journalUsed=(db.journals||[]).some(j=>(j.lines||[]).some(l=>l.costCenterCode===code));
@@ -1361,7 +1365,10 @@ function deleteOperationalRecord(key,id,page){
  const row=(db[key]||[]).find(x=>x.id===id);if(!row)return;
  if(key==='purchaseInvoices'&&row.posted){alert('لا يمكن حذف فاتورة مرحلة؛ يلزم إجراء عكس محاسبي ومخزني معتمد.');return;}
  if(row.posted&&['salesInvoices','salesReturns','purchaseReturns','payroll','assetDepreciations','projectCosts','workshopJobs'].includes(key)){alert('لا يمكن حذف مستند مرحّل؛ يلزم إجراء عكس أو تسوية معتمداً.');return;}
- if(key==='projects'&&((db.projectCostCenters||[]).some(x=>x.projectCode===row.code)||(db.projectCosts||[]).some(x=>x.projectCode===row.code))){alert('لا يمكن حذف مشروع له مراكز تكلفة أو مصروفات. عالج السجلات المرتبطة أولاً.');return}
+ if(key==='projects'){
+  const projectLists=['projectCostCenters','projectCosts','salesInvoices','purchaseInvoices','salesReturns','purchaseReturns'];
+  if(projectLists.some(k=>(db[k]||[]).some(x=>x.projectCode===row.code))){alert('لا يمكن حذف مشروع مرتبط بمراكز تكلفة أو مصروفات أو فواتير. أوقف المشروع بدلاً من حذفه.');return}
+ }
  if(key==='projectCostCenters'){
   const code=row.code;
   const journalUsed=(db.journals||[]).some(j=>(j.lines||[]).some(l=>l.costCenterCode===code));
