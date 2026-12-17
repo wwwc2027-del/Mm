@@ -1214,9 +1214,9 @@ function postReturnSettlement(kind,id){
  if(!setup||setup.stopped)return alert('الصندوق/البنك غير معرف أو موقوف.');
  const currency=(glSetupData().currencies||[]).find(x=>x.code===setup.currencyCode);
  if(!currency?.isLocal)return alert('يجب أن يكون الصندوق/البنك المختار بعملة المنشأة المحلية.');
- const returnCurrencyError=invoicePostingCurrencyError(sales?[cfg.customerCode,cfg.revenueCode,cfg.inventoryCode,cfg.cogsCode]:[cfg.supplierCode,cfg.inventoryCode]);if(returnCurrencyError)return alert(returnCurrencyError);
  if(cashKind==='cashbox'&&!(setup.usage==='قبض وصرف'||(sales?setup.usage==='صرف':setup.usage==='قبض')))return alert('استخدام الصندوق لا يسمح بنوع التسوية.');
  const cashCode=setup.accountCode,cashAccount=account(cashCode),cfg=(sales?db.salesPostingConfig:db.purchasePostingConfig)||{},partyCode=sales?cfg.customerCode:cfg.supplierCode;
+ const returnCurrencyError=invoicePostingCurrencyError(sales?[cfg.customerCode,cfg.revenueCode,cfg.inventoryCode,cfg.cogsCode]:[cfg.supplierCode,cfg.inventoryCode]);if(returnCurrencyError)return alert(returnCurrencyError);
  if(!cashAccount||!leafAccounts().some(a=>a.code===cashCode)||!leafAccounts().some(a=>a.code===partyCode)||cashCode===partyCode)return alert('حساب الصندوق/البنك أو العميل/المورد غير صالح.');
  const natureOk=(a,n)=>a&&(Number(a.natureCode)===n||a.nature===(n===1?'مدين':'دائن'));
  if(!natureOk(cashAccount,1)||!natureOk(account(partyCode),sales?1:2))return alert('طبيعة الحساب النقدي أو حساب العميل/المورد لا تتفق مع قيد التسوية المطلوب.');
