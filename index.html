@@ -656,6 +656,16 @@ function invoiceCostCenterOptions(selected=''){
  const legacy=chosen&&!rows.some(c=>c.code===selected)?'<option value="'+esc(chosen.code)+'" selected disabled>'+esc(chosen.code+' — '+chosen.name+' (المركز غير مربوط بمركز أستاذ عام نشط أو أن المشروع موقوف؛ اختر بديلاً)')+'</option>':'';
  return '<option value="">— بدون مركز تكلفة —</option>'+legacy+options;
 }
+function invoicePostingCurrencyError(codes){
+ const local=(glSetupData().currencies||[]).find(c=>c.isLocal);
+ if(!local)return 'لا يمكن ترحيل الفاتورة قبل تعريف العملة المحلية في تهيئة الأستاذ العام.';
+ for(const code of [...new Set((codes||[]).filter(Boolean))]){
+  const a=account(code);if(!a)return 'حساب ترحيل غير موجود: '+code;
+  const currency=accountCurrency(a);
+  if(!currency||!currency.isLocal)return 'حساب الترحيل '+code+' — '+a.name+' مضبوط على عملة أجنبية أو عملة غير معرّفة. فواتير المشتريات والمبيعات الحالية تحفظ قيمها بالعملة المحلية فقط؛ غيّر ربط الحساب إلى العملة المحلية أو انتظر استكمال دورة العملات بالفواتير قبل الترحيل.';
+ }
+ return '';
+}
 function invoiceCostCenterError(row){
  if(!row.costCenterCode)return '';
  const center=(db.projectCostCenters||[]).find(x=>x.code===row.costCenterCode),project=center&&(db.projects||[]).find(x=>x.code===center.projectCode),ledgerCenter=(glSetupData().costCenters||[]).find(x=>x.code===row.costCenterCode&&!x.stopped);
@@ -769,6 +779,7 @@ function executePurchaseInvoicePosting(id){
  if(!Number.isFinite(amount)||amount<=0||!Number.isFinite(paid)||paid<0||paid>amount)return alert('قيمة الفاتورة أو المدفوع غير صالح.');
  if(!inventory||!supplierAccount||!leafAccounts().some(a=>a.code===cfg.inventoryCode)||!leafAccounts().some(a=>a.code===cfg.supplierCode))return alert('إعدادات حسابات الترحيل غير مكتملة أو غير صالحة.');
  if(paid>0&&(!cashAccount||!leafAccounts().some(a=>a.code===cfg.cashCode)))return alert('حدد حساب الصندوق أو البنك قبل ترحيل فاتورة بها دفعة.');
+ const currencyError=invoicePostingCurrencyError([cfg.inventoryCode,cfg.supplierCode,paid>0?cfg.cashCode:'']);if(currencyError)return alert(currencyError);
  const journalNo='PI-'+row.code;if(db.journals.some(x=>x.no===journalNo))return alert('يوجد قيد مرتبط بهذا الرقم مسبقاً؛ أوقف الترحيل وراجع سجل التدقيق.');
  let itemsTotal=0;
  for(const line of row.items){const item=db.inventoryItems.find(x=>x.id===line.itemId);if(!item||!Number.isFinite(Number(line.qty))||Number(line.qty)<=0||!Number.isFinite(Number(line.unitCost))||Number(line.unitCost)<0)return alert('يوجد صنف أو كمية غير صحيحة في تفاصيل الفاتورة.');itemsTotal+=Number(line.qty)*Number(line.unitCost)}
@@ -863,6 +874,7 @@ async function postSalesInvoice(id){
  if((db.journals||[]).some(j=>j.no==='SI-'+row.code))return alert('يوجد قيد سابق بنفس رقم الفاتورة؛ راجع سجل التدقيق.');
  const accountCodes=required.map(k=>cfg[k]);
  if(accountCodes.some(code=>!leafAccounts().some(a=>a.code===code)))return alert('أحد حسابات الترحيل لم يعد حساباً تحليلياً صالحاً.');
+ const currencyError=invoicePostingCurrencyError(accountCodes);if(currencyError)return alert(currencyError);
  const debitCodes=[cfg.customerCode,cfg.cashCode,cfg.cogsCode],creditCodes=[cfg.revenueCode,cfg.inventoryCode];
  if(debitCodes.some(code=>{const a=account(code);return !a||!(Number(a.natureCode)===1||a.nature==='مدين')})||creditCodes.some(code=>{const a=account(code);return !a||!(Number(a.natureCode)===2||a.nature==='دائن')}))return alert('راجع طبيعة حسابات الترحيل: الذمم والصندوق والتكلفة مدينة، والإيراد والمخزون دائن.');
  const lines=[];
