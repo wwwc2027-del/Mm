@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: ofuq-erp-classic
+    runtime: static
+    buildCommand: echo "No build step required"
+    staticPublishPath: .
