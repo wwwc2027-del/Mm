@@ -1,0 +1,22 @@
+{
+  "id": "./",
+  "name": "أفق ERP",
+  "short_name": "أفق ERP",
+  "description": "نظام أفق لإدارة موارد المؤسسة",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#edf1f4",
+  "theme_color": "#172231",
+  "icons": [
+    {
+      "src": "./icons/ofuq.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
