@@ -174,7 +174,10 @@ async function commitCloudModulesAtomic(keys){
   p_workspace_id:currentAccess.workspace_id,p_modules:modules,p_expected_versions:expected
  });
  if(error){
-  if(error.code==='40001'||String(error.message||'').includes('ERP_MODULE_CONFLICT'))cloudSyncBlocked=true;
+  if(error.code==='40001'||String(error.message||'').includes('ERP_MODULE_CONFLICT')){
+   cloudSyncBlocked=true;
+   try{localStorage.setItem(KEY+'_cloud_conflict',JSON.stringify({at:new Date().toISOString(),workspaceId:currentAccess.workspace_id,modules:keys,db}));}catch(_){}
+  }
   throw new Error(error.message||'فشل الحفظ الذري للوحدات المرتبطة.');
  }
  Object.entries(data||{}).forEach(([key,version])=>{
