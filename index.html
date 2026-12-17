@@ -143,7 +143,7 @@ db.generalLedgerSetup=db.generalLedgerSetup||{general:{documentLength:9,document
 let cloudReady=false,cloudSyncTimer=null,cloudSyncChain=Promise.resolve();
 const CLOUD_MODULES={
  accounting:['accounts','accountMetadata','journals','cash','opening','company'],
- stores:['inventoryItems','stockMoves'],
+ stores:['inventoryItems','stockMoves','inventoryAdjustments','stocktakePostingConfig'],
  purchases:['suppliers','purchaseOrders','purchaseInvoices','purchaseReturns','purchasePostingConfig'],
  sales:['customers','salesOrders','salesInvoices','salesReturns'],
  hr:['employees','attendance','payroll'],
@@ -210,12 +210,59 @@ function opts(selected=''){return db.accounts.map(a=>`<option value="${esc(a.cod
 function inventoryInit(){db.inventoryItems=db.inventoryItems||[];db.stockMoves=db.stockMoves||[]}
 function inventoryBalance(id){return db.inventoryItems.find(x=>x.id===id)?.opening||0 + 0}
 function stockQty(item){return Number(item.opening||0)+db.stockMoves.filter(m=>m.itemId===item.id).reduce((n,m)=>n+(m.kind==='in'?1:-1)*Number(m.qty),0)}
+
+function stocktakeConfigPage(){
+ const c=db.stocktakePostingConfig||{},a=leafAccounts();
+ const opt=(k,l)=>'<div class="field"><label>'+l+'</label><select id="stc_'+k+'"><option value="">اختر حساباً</option>'+a.map(x=>'<option value="'+esc(x.code)+'" '+(c[k]===x.code?'selected':'')+'>'+esc(x.code+' — '+x.name)+'</option>').join('')+'</select></div>';
+ document.getElementById('view').innerHTML='<div class="panel"><div class="panel-title">إعداد حسابات فروقات الجرد</div><div class="panel-body"><div class="gridform">'+opt('inventoryCode','المخزون')+opt('gainCode','مكاسب فروقات الجرد')+opt('lossCode','خسائر فروقات الجرد')+'</div><button class="primary" onclick="saveStocktakeConfig()">حفظ</button></div></div>';
+}
+function saveStocktakeConfig(){
+ const c={inventoryCode:val('stc_inventoryCode'),gainCode:val('stc_gainCode'),lossCode:val('stc_lossCode')};
+ if(Object.values(c).some(x=>!x)||new Set(Object.values(c)).size!==3||Object.values(c).some(x=>!leafAccounts().some(a=>a.code===x)))return alert('اختر ثلاثة حسابات تحليلية مختلفة وصالحة.');
+ db.stocktakePostingConfig=c;save();alert('تم حفظ إعدادات الجرد.');
+}
+function stocktakeModal(){
+ if(!db.inventoryItems.length)return alert('أضف الأصناف أولاً.');
+ const options=db.inventoryItems.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.code+' — '+x.name)+'</option>').join('');
+ openModal('محضر جرد', '<div class="gridform"><div class="field"><label>الصنف</label><select id="stItem" onchange="stocktakeShowBook()">'+options+'</select></div><div class="field"><label>التاريخ</label><input id="stDate" type="date" value="'+new Date().toISOString().slice(0,10)+'"></div><div class="field"><label>الرصيد الدفتري</label><input id="stBook" disabled></div><div class="field"><label>الكمية المعدودة</label><input id="stCount" type="number" min="0" step="0.001" value="0"></div><div class="field wide"><label>سبب الجرد</label><textarea id="stReason"></textarea></div></div>',()=>saveStocktake());
+ stocktakeShowBook();
+}
+function stocktakeShowBook(){const x=db.inventoryItems.find(a=>a.id===val('stItem')),e=document.getElementById('stBook');if(e)e.value=x?stockQty(x):0}
+function saveStocktake(){
+ const item=db.inventoryItems.find(x=>x.id===val('stItem')),date=val('stDate'),bookQty=Number(val('stBook')),countedQty=Number(val('stCount')),reason=val('stReason').trim();
+ if(!item||!date||!Number.isFinite(countedQty)||countedQty<0||!reason)return alert('بيانات الجرد غير صحيحة.');
+ if(Math.abs(bookQty-countedQty)<.0005)return alert('لا توجد فروقات.');
+ db.inventoryAdjustments=db.inventoryAdjustments||[];db.inventoryAdjustments.push({id:'stk_'+Date.now(),code:'ST-'+String(db.inventoryAdjustments.length+1).padStart(5,'0'),itemId:item.id,date,bookQty,countedQty,difference:countedQty-bookQty,reason,posted:false,status:'مسودة'});
+ save();closeModal();storesPage();
+}
+function postStocktake(id){
+ const r=(db.inventoryAdjustments||[]).find(x=>x.id===id);if(!r)return;if(r.posted)return alert('محضر الجرد مرحّل.');
+ if(!isAdmin()&&(!canSyncModule('stores')||!canSyncModule('accounting')))return alert('يلزم صلاحيات المخازن والمحاسبة.');
+ const item=db.inventoryItems.find(x=>x.id===r.itemId);if(!item)return alert('الصنف غير موجود.');
+ const current=stockQty(item);if(Math.abs(current-Number(r.bookQty))>.0005)return alert('تغير الرصيد بعد العد؛ أعد الجرد قبل الترحيل.');
+ const diff=Number(r.countedQty)-current,value=Math.abs(diff)*Number(item.cost||0);if(!diff||!Number.isFinite(value)||value<=0)return alert('لا توجد قيمة تكلفة صالحة للتسوية.');
+ const c=db.stocktakePostingConfig||{},inv=account(c.inventoryCode),offset=account(diff>0?c.gainCode:c.lossCode);
+ const nature=(a,n)=>a&&(Number(a.natureCode)===n||a.nature===(n===1?'مدين':'دائن'));
+ if(!inv||!offset||!leafAccounts().some(a=>a.code===c.inventoryCode)||!leafAccounts().some(a=>a.code=== (diff>0?c.gainCode:c.lossCode))||!nature(inv,1)||!nature(offset,diff>0?2:1))return alert('إعدادات حسابات الجرد أو طبيعتها غير صحيحة.');
+ const no='ST-'+r.code;if(db.journals.some(x=>x.no===no))return alert('قيد سابق موجود لهذا المحضر.');
+ const lines=diff>0?[{code:c.inventoryCode,memo:'زيادة مخزون '+r.code,dr:value,cr:0},{code:c.gainCode,memo:'مكاسب جرد '+r.code,dr:0,cr:value}]:[{code:c.lossCode,memo:'عجز مخزون '+r.code,dr:value,cr:0},{code:c.inventoryCode,memo:'تخفيض مخزون '+r.code,dr:0,cr:value}];
+ const j={id:'jstk_'+r.id,no,date:r.date,memo:'تسوية جرد '+item.name,lines,total:value,posted:true,sourceType:'stocktake',sourceId:r.id};
+ const err=validateJournalData(j);if(err)return alert('تعذر ترحيل الجرد: '+err);
+ db.stockMoves.push({id:'mov_stk_'+r.id,itemId:item.id,kind:diff>0?'in':'out',qty:Math.abs(diff),date:r.date,memo:'تسوية جرد '+r.code,sourceType:'stocktake',sourceId:r.id});
+ db.journals.push(j);r.posted=true;r.status='مرحّل';r.journalId=j.id;r.postedAt=new Date().toISOString();save();storesPage();alert('تم ترحيل تسوية الجرد محاسبياً ومخزنياً.');
+}
+function stocktakePanel(){
+ const rows=db.inventoryAdjustments||[];
+ return '<div class="panel"><div class="panel-title">محاضر الجرد والتسويات</div><div class="panel-body"><div class="actions no-print"><button class="primary" onclick="stocktakeModal()">＋ محضر جرد</button><button onclick="stocktakeConfigPage()">إعداد حسابات التسوية</button></div><div class="tablewrap"><table><thead><tr><th>المحضر</th><th>الصنف</th><th>التاريخ</th><th>دفتري</th><th>فعلي</th><th>الفرق</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+esc(x.code)+'</td><td>'+esc(db.inventoryItems.find(a=>a.id===x.itemId)?.name||'')+'</td><td>'+esc(x.date)+'</td><td>'+money(x.bookQty)+'</td><td>'+money(x.countedQty)+'</td><td>'+money(x.difference)+'</td><td>'+(x.posted?'مرحّل':'مسودة')+'</td><td>'+(x.posted?'—':'<button class="success" onclick="postStocktake(&quot;'+esc(x.id)+'&quot;)">ترحيل</button>')+'</td></tr>').join('')||'<tr><td colspan="8">لا توجد محاضر جرد.</td></tr>'+'</tbody></table></div></div></div>';
+}
+
 function storesPage(){
  inventoryInit();
  const rows=db.inventoryItems.map(x=>({...x,qty:stockQty(x)}));
  document.getElementById('view').innerHTML=`<div class="cards"><div class="metric"><small>عدد الأصناف</small><strong>${rows.length}</strong></div><div class="metric"><small>إجمالي الكميات المتاحة</small><strong>${money(rows.reduce((n,x)=>n+x.qty,0))}</strong></div><div class="metric"><small>حركات المخزون</small><strong>${db.stockMoves.length}</strong></div><div class="metric"><small>أصناف وصلت حد إعادة الطلب</small><strong>${rows.filter(x=>x.qty<=Number(x.reorder||0)).length}</strong></div></div>
  <div class="panel"><div class="panel-title">إدارة المخزون والأصناف</div><div class="panel-body"><div class="actions no-print"><button class="primary" onclick="inventoryItemModal()">＋ إضافة صنف</button><button onclick="stockMoveModal()">＋ حركة مخزنية</button><button onclick="inventoryExport()">تصدير CSV</button></div><div class="tablewrap"><table><thead><tr><th>الرمز</th><th>اسم الصنف</th><th>الوحدة</th><th>حد الطلب</th><th>الرصيد الحالي</th><th>التكلفة</th><th>الإجراءات</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.code)}</td><td>${esc(x.name)}</td><td>${esc(x.unit)}</td><td class="num">${money(x.reorder)}</td><td class="num"><b>${money(x.qty)}</b></td><td class="num">${money(x.cost)}</td><td><button onclick="inventoryItemModal('${esc(x.id)}')">تعديل</button> <button onclick="stockHistory('${esc(x.id)}')">الحركة</button></td></tr>`).join('')||'<tr><td colspan="7" class="empty">لا توجد أصناف. أضف أول صنف للبدء.</td></tr>'}</tbody></table></div></div></div>
  <div class="panel"><div class="panel-title">آخر حركات المخزون</div><div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>الصنف</th><th>نوع الحركة</th><th>الكمية</th><th>البيان</th></tr></thead><tbody>${db.stockMoves.slice(-8).reverse().map(m=>{let x=db.inventoryItems.find(a=>a.id===m.itemId);return `<tr><td>${esc(m.date)}</td><td>${esc(x?.name||'صنف محذوف')}</td><td>${m.kind==='in'?'وارد':'صادر'}</td><td class="num">${money(m.qty)}</td><td>${esc(m.memo||'')}</td></tr>`}).join('')||'<tr><td colspan="5" class="empty">لا توجد حركات مخزنية</td></tr>'}</tbody></table></div></div>`;
+ document.getElementById('view').innerHTML+=stocktakePanel();
 }
 function inventoryItemModal(id=''){
  inventoryInit();const x=db.inventoryItems.find(a=>a.id===id)||{code:'',name:'',unit:'قطعة',opening:0,reorder:0,cost:0};
