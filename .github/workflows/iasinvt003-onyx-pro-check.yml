@@ -1,6 +1,12 @@
 name: IASINVT003 Onyx Pro UI Check
 
 on:
+  push:
+    branches:
+      - "main"
+    paths:
+      - "index.html"
+      - ".github/workflows/iasinvt003-onyx-pro-check.yml"
   pull_request:
     paths:
       - "index.html"
