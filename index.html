@@ -213,7 +213,7 @@ function leafAccounts(){return db.accounts.filter(a=>!db.accounts.some(x=>x.pare
 function opts(selected=''){return db.accounts.map(a=>`<option value="${esc(a.code)}" ${a.code===selected?'selected':''}>${esc(a.code)} — ${esc(a.name)}</option>`).join('')}
 
 function inventoryInit(){db.inventoryItems=db.inventoryItems||[];db.stockMoves=db.stockMoves||[]}
-function inventoryBalance(id){return db.inventoryItems.find(x=>x.id===id)?.opening||0 + 0}
+function inventoryBalance(id){const item=db.inventoryItems.find(x=>x.id===id);return item?Number(item.opening||0):0}
 function stockQty(item){return Number(item.opening||0)+db.stockMoves.filter(m=>m.itemId===item.id).reduce((n,m)=>n+(m.kind==='in'?1:-1)*Number(m.qty),0)}
 
 
@@ -250,6 +250,7 @@ function stocktakeShowBook(){const x=db.inventoryItems.find(a=>a.id===val('stIte
 function saveStocktake(){
  const item=db.inventoryItems.find(x=>x.id===val('stItem')),date=val('stDate'),bookQty=Number(val('stBook')),countedQty=Number(val('stCount')),reason=val('stReason').trim();
  if(!item||!date||!Number.isFinite(countedQty)||countedQty<0||!reason)return alert('بيانات الجرد غير صحيحة.');
+ const lastMove=(db.stockMoves||[]).filter(m=>m.itemId===item.id).reduce((latest,m)=>m.date>latest?m.date:latest,'');if(lastMove&&date<lastMove)return alert('لا يمكن تسجيل محضر جرد بتاريخ يسبق آخر حركة للصنف؛ الرصيد الدفتري المعروض هو الرصيد الحالي.');
  if(Math.abs(bookQty-countedQty)<.0005)return alert('لا توجد فروقات.');
  db.inventoryAdjustments=db.inventoryAdjustments||[];db.inventoryAdjustments.push({id:'stk_'+Date.now(),code:'ST-'+String(db.inventoryAdjustments.length+1).padStart(5,'0'),itemId:item.id,date,bookQty,countedQty,difference:countedQty-bookQty,reason,posted:false,status:'مسودة'});
  save();closeModal();storesPage();
@@ -275,13 +276,22 @@ function stocktakePanel(){
  return '<div class="panel"><div class="panel-title">محاضر الجرد والتسويات</div><div class="panel-body"><div class="actions no-print"><button class="primary" onclick="stocktakeModal()">＋ محضر جرد</button><button onclick="stocktakeConfigPage()">إعداد حسابات التسوية</button></div><div class="tablewrap"><table><thead><tr><th>المحضر</th><th>الصنف</th><th>التاريخ</th><th>دفتري</th><th>فعلي</th><th>الفرق</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+esc(x.code)+'</td><td>'+esc(db.inventoryItems.find(a=>a.id===x.itemId)?.name||'')+'</td><td>'+esc(x.date)+'</td><td>'+money(x.bookQty)+'</td><td>'+money(x.countedQty)+'</td><td>'+money(x.difference)+'</td><td>'+(x.posted?'مرحّل':'مسودة')+'</td><td>'+(x.posted?'—':'<button class="success" onclick="postStocktake(&quot;'+esc(x.id)+'&quot;)">ترحيل</button>')+'</td></tr>').join('')||'<tr><td colspan="8">لا توجد محاضر جرد.</td></tr>'+'</tbody></table></div></div></div>';
 }
 
+function inventoryValuationPanel(){
+ const rows=(db.inventoryItems||[]).map(item=>({item,qty:stockQty(item),cost:Number(item.cost||0)})).filter(x=>x.qty!==0);
+ const total=rows.reduce((n,x)=>n+x.qty*x.cost,0);
+ return '<div class="panel"><div class="panel-title">تقرير تقييم المخزون — تكلفة متوسطة حالية</div><div class="panel-body"><div class="cards"><div class="metric"><small>عدد الأصناف ذات الرصيد</small><strong>'+rows.length+'</strong></div><div class="metric"><small>إجمالي قيمة المخزون</small><strong>'+money(total)+'</strong></div><div class="metric"><small>أصناف بأرصدة سالبة</small><strong>'+rows.filter(x=>x.qty<-.0005).length+'</strong></div></div><div class="tablewrap"><table><thead><tr><th>الصنف</th><th>الكمية</th><th>متوسط التكلفة</th><th>القيمة الدفترية التقديرية</th><th>حالة الرصيد</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+esc(x.item.code+' — '+x.item.name)+'</td><td class="num">'+money(x.qty)+'</td><td class="num">'+money(x.cost)+'</td><td class="num">'+money(x.qty*x.cost)+'</td><td>'+(x.qty<-.0005?'رصيد سالب — يتطلب مراجعة':'طبيعي')+'</td></tr>').join('')||'<tr><td colspan="5" class="empty">لا توجد أرصدة مخزنية</td></tr>'+'</tbody><tfoot><tr><th colspan="3">الإجمالي</th><th class="num">'+money(total)+'</th><th></th></tr></tfoot></table></div><div class="notice">هذا تقييم إرشادي مبني على متوسط تكلفة الوحدة الحالي؛ لا يدعم بعد تقييم المخزون بتاريخ سابق أو طبقات FIFO أو مستودعات متعددة.</div></div></div>';
+}
+function inventoryReorderPanel(){
+ const rows=(db.inventoryItems||[]).map(item=>({item,qty:stockQty(item)})).filter(x=>x.qty<=Number(x.item.reorder||0));
+ return '<div class="panel"><div class="panel-title">تنبيهات إعادة الطلب</div><div class="panel-body"><div class="tablewrap"><table><thead><tr><th>الصنف</th><th>الرصيد المتاح</th><th>حد إعادة الطلب</th><th>الكمية المقترحة للوصول للحد</th><th>الحالة</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+esc(x.item.code+' — '+x.item.name)+'</td><td class="num">'+money(x.qty)+'</td><td class="num">'+money(x.item.reorder)+'</td><td class="num">'+money(Math.max(0,Number(x.item.reorder||0)-x.qty))+'</td><td>يحتاج مراجعة شراء</td></tr>').join('')||'<tr><td colspan="5" class="empty">لا توجد أصناف تحت حد إعادة الطلب</td></tr>'+'</tbody></table></div><div class="notice">الكمية المقترحة توصل الرصيد إلى حد إعادة الطلب فقط؛ لا تمثل توقع طلب أو كمية شراء معتمدة.</div></div></div>';
+}
 function storesPage(){
  inventoryInit();
  const rows=db.inventoryItems.map(x=>({...x,qty:stockQty(x)}));
  document.getElementById('view').innerHTML=`<div class="cards"><div class="metric"><small>عدد الأصناف</small><strong>${rows.length}</strong></div><div class="metric"><small>إجمالي الكميات المتاحة</small><strong>${money(rows.reduce((n,x)=>n+x.qty,0))}</strong></div><div class="metric"><small>حركات المخزون</small><strong>${db.stockMoves.length}</strong></div><div class="metric"><small>أصناف وصلت حد إعادة الطلب</small><strong>${rows.filter(x=>x.qty<=Number(x.reorder||0)).length}</strong></div></div>
  <div class="panel"><div class="panel-title">إدارة المخزون والأصناف</div><div class="panel-body"><div class="actions no-print"><button class="primary" onclick="inventoryItemModal()">＋ إضافة صنف</button><button onclick="inventoryOpeningConfigPage()">إعداد الرصيد الافتتاحي</button><button onclick="alert('الحركات المخزنية اليدوية موقوفة مؤقتاً لمنع تغيير الرصيد دون مستند مالي؛ استخدم فاتورة مشتريات أو مبيعات أو محضر جرد.')">حركة مخزنية يدوية — موقوفة</button><button onclick="inventoryExport()">تصدير CSV</button></div><div class="tablewrap"><table><thead><tr><th>الرمز</th><th>اسم الصنف</th><th>الوحدة</th><th>حد الطلب</th><th>الرصيد الحالي</th><th>التكلفة</th><th>الإجراءات</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.code)}</td><td>${esc(x.name)}</td><td>${esc(x.unit)}</td><td class="num">${money(x.reorder)}</td><td class="num"><b>${money(x.qty)}</b></td><td class="num">${money(x.cost)}</td><td><button onclick="inventoryItemModal('${esc(x.id)}')">تعديل</button> <button onclick="stockHistory('${esc(x.id)}')">الحركة</button></td></tr>`).join('')||'<tr><td colspan="7" class="empty">لا توجد أصناف. أضف أول صنف للبدء.</td></tr>'}</tbody></table></div></div></div>
  <div class="panel"><div class="panel-title">آخر حركات المخزون</div><div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>الصنف</th><th>نوع الحركة</th><th>الكمية</th><th>البيان</th></tr></thead><tbody>${db.stockMoves.slice(-8).reverse().map(m=>{let x=db.inventoryItems.find(a=>a.id===m.itemId);return `<tr><td>${esc(m.date)}</td><td>${esc(x?.name||'صنف محذوف')}</td><td>${m.kind==='in'?'وارد':'صادر'}</td><td class="num">${money(m.qty)}</td><td>${esc(m.memo||'')}</td></tr>`}).join('')||'<tr><td colspan="5" class="empty">لا توجد حركات مخزنية</td></tr>'}</tbody></table></div></div>`;
- document.getElementById('view').innerHTML+=stocktakePanel();
+ document.getElementById('view').innerHTML+=stocktakePanel()+inventoryValuationPanel()+inventoryReorderPanel();
 }
 function inventoryItemModal(id=''){
  inventoryInit();const x=db.inventoryItems.find(a=>a.id===id)||{code:'',name:'',unit:'قطعة',opening:0,reorder:0,cost:0};
@@ -556,9 +566,10 @@ function executePurchaseInvoicePosting(id){
  if(paid>0)lines.push({code:cfg.cashCode,memo:'المسدد للمورد '+supplier.name,dr:0,cr:paid});
  const journal={id:'jpi_'+row.id,no:journalNo,date:row.date,memo:'ترحيل فاتورة مشتريات '+row.code+' — '+supplier.name,lines,total:amount,posted:true,sourceType:'purchaseInvoice',sourceId:row.id};
  const error=validateJournalData(journal);if(error)return alert('تعذر إنشاء القيد: '+error);
- const moves=[];
- row.items.forEach(line=>{const item=db.inventoryItems.find(x=>x.id===line.itemId),oldQty=Math.max(0,stockQty(item)),newQty=oldQty+Number(line.qty);moves.push({item,line,oldQty,newQty,newCost:newQty>0?((oldQty*Number(item.cost||0))+(Number(line.qty)*Number(line.unitCost)))/newQty:Number(line.unitCost)});});
- moves.forEach(x=>{x.item.cost=x.newCost;db.stockMoves.push({id:'mov_pi_'+row.id+'_'+x.line.itemId+'_'+db.stockMoves.length,itemId:x.line.itemId,kind:'in',qty:Number(x.line.qty),date:row.date,memo:'استلام فاتورة مشتريات '+row.code,sourceType:'purchaseInvoice',sourceId:row.id});});
+ const grouped=new Map();row.items.forEach(line=>{const item=db.inventoryItems.find(x=>x.id===line.itemId);if(!grouped.has(item.id))grouped.set(item.id,{item,qty:0,value:0});const g=grouped.get(item.id);g.qty+=Number(line.qty);g.value+=Number(line.qty)*Number(line.unitCost)});
+ const moves=[...grouped.values()].map(g=>{const oldQty=Math.max(0,stockQty(g.item)),oldValue=oldQty*Number(g.item.cost||0),newQty=oldQty+g.qty;return {...g,oldQty,newQty,newCost:newQty>0?(oldValue+g.value)/newQty:0}});
+ moves.forEach(x=>{x.item.cost=x.newCost});
+ row.items.forEach(line=>db.stockMoves.push({id:'mov_pi_'+row.id+'_'+line.itemId+'_'+db.stockMoves.length,itemId:line.itemId,kind:'in',qty:Number(line.qty),date:row.date,memo:'استلام فاتورة مشتريات '+row.code,sourceType:'purchaseInvoice',sourceId:row.id}));
  db.journals.push(journal);
  if(paid>0)db.cash.push({type:'payment',no:'PI-PAY-'+row.code,date:row.date,party:supplier.name,cashCode:cfg.cashCode,amount:paid,memo:'دفعة فاتورة مشتريات '+row.code,journalId:journal.id,sourceType:'purchaseInvoice',sourceId:row.id});
  row.posted=true;row.status='مرحّل';row.journalId=journal.id;row.postedAt=new Date().toISOString();row.postingAccounts={inventoryCode:cfg.inventoryCode,supplierCode:cfg.supplierCode,cashCode:paid?cfg.cashCode:null};
