@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useList } from "@refinedev/core";
 import { authProvider, getCurrentAccess, type OfuqAccess } from "./authProvider";
+import EmailPanel from "./EmailPanel";
 import { supabase } from "./supabase";
 
 type ModuleRow = { module_key: string; updated_at: string; payload: unknown };
@@ -105,6 +106,7 @@ function Dashboard({ state, onLogout }: { state: AccessState; onLogout: () => vo
                 {!modules.length && <tr><td colSpan={4}>لا توجد وحدات متاحة لهذا الحساب.</td></tr>}
               </tbody></table></div>
           )}
+          {state.access.role === "admin" && <EmailPanel />}
           <p className="footnote">النسخة الحالية لا تنشئ أو تعدّل أو تحذف أي سجل. لم يتم تغيير جداول قاعدة البيانات أو صلاحياتها.</p>
         </section>
       </div>
