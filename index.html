@@ -1208,7 +1208,7 @@ function postReturnSettlement(kind,id){
  const lines=sales?
   [{code:partyCode,dr:amount,cr:0,memo:'تسوية رصيد دائن للعميل — '+row.code},{code:cashCode,dr:0,cr:amount,memo:'رد نقدي للعميل — '+row.code}]:
   [{code:cashCode,dr:amount,cr:0,memo:'استلام مبلغ مسترد من المورد — '+row.code},{code:partyCode,dr:0,cr:amount,memo:'تسوية رصيد مدين للمورد — '+row.code}];
- const sourceInvoice=(db[sales?'salesInvoices':'purchaseInvoices']||[]).find(x=>x.id===row.sourceInvoiceId);if(sourceInvoice?.costCenterCode)lines.forEach(line=>line.costCenterCode=sourceInvoice.costCenterCode);
+ const sourceInvoice=(db[sales?'salesInvoices':'purchaseInvoices']||[]).find(x=>x.id===row.sourceInvoiceId);if(sourceInvoice){const centerError=invoiceCostCenterError(sourceInvoice);if(centerError)return alert(centerError);if(sourceInvoice.costCenterCode)lines.forEach(line=>line.costCenterCode=sourceInvoice.costCenterCode);}
  const journal={id:'jrs_'+crypto.randomUUID(),no,date,memo:val('rsMemo'),lines,total:amount,posted:true,postedAt:new Date().toISOString(),sourceType:'returnSettlement',sourceId:row.id};
  const error=validateJournalData(journal);if(error)return alert('تعذر ترحيل التسوية: '+error);
  const settlement={id:'rs_'+crypto.randomUUID(),kind,returnId:row.id,returnCode:row.code,party:row[sales?'customer':'supplier'],voucherNo:no,date,amount,localAmount:amount,currencyCode:currency.code,cashCode,cashName:setup.name,cashSetupKind:cashKind,cashSetupCode:setupCode,journalId:journal.id,posted:true,postedAt:new Date().toISOString()};
