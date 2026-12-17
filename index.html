@@ -2255,11 +2255,11 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
   const v=document.getElementById('glCenterCodeType');if(v)v.value=glSetupData().ledger.costCenterCodeType||'numeric';
   const title=document.getElementById('pageTitle');if(title)title.innerHTML='متغيرات الأستاذ العام <small class="gl-classic-screen-id">IASGLS001</small>';
   const p=document.querySelector('#view .panel .panel-body');if(p&&!p.querySelector('.gl-classic-toolbar'))p.insertAdjacentHTML('afterbegin','<div class="gl-classic-toolbar no-print"><button class="primary" onclick="saveGlSetupVars()">حفظ المتغيرات</button><button onclick="glSetupPage()">تراجع</button><button onclick="showShortcutHelp()">تعليمات F9 / F10</button></div>');
-  const foot=document.querySelector('#view .panel .panel-body');if(foot&&!foot.querySelector('.gl-classic-meta'))foot.insertAdjacentHTML('beforeend',metaHTML(null,'IASGLS001'));
+  const foot=document.querySelector('#view .panel .panel-body');if(foot&&!foot.querySelector('.gl-classic-meta'))foot.insertAdjacentHTML('beforeend',metaHTML(glSetupData().ledger,'IASGLS001'));
  };
  window.glSetupPage=glSetupPage;
  const oldSaveVars=saveGlSetupVars;
- saveGlSetupVars=function(){const v=document.getElementById('glCenterCodeType')?.value||'numeric';oldSaveVars();glSetupData().ledger.costCenterCodeType=v;save();};
+ saveGlSetupVars=function(){const v=document.getElementById('glCenterCodeType')?.value||'numeric';oldSaveVars();const l=glSetupData().ledger,now=new Date().toISOString();if(!l.createdAt){l.createdAt=now;l.createdBy=userLabel()}l.updatedAt=now;l.updatedBy=userLabel();l.costCenterCodeType=v;save();glSetupPage();};
  window.saveGlSetupVars=saveGlSetupVars;
  function cashEditor(key,id,tab){
   const d=glSetupData(),isBank=key==='banks',rows=list(key),old=id?rows.find(x=>x.id===id):null;
