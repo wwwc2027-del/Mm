@@ -2174,4 +2174,150 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(err => console.warn('PWA offline setup:', err)));
 }
 </script>
+
+<style>
+.gl-classic-meta{display:flex;flex-wrap:wrap;gap:0;border:1px solid #9eabb7;background:#e1e7ec;color:#243746;font-size:11px;margin-top:10px}
+.gl-classic-meta span{padding:6px 9px;border-left:1px solid #b5c0c9}
+.gl-classic-toolbar{display:flex;flex-wrap:wrap;gap:4px;padding:7px;background:linear-gradient(#f2f5f7,#dce4ea);border:1px solid #aab6c0;margin:0 0 10px}
+.gl-classic-toolbar button{min-width:66px;padding:5px 7px;border-radius:2px;font-size:12px}
+.gl-classic-toolbar button:disabled{opacity:.45;cursor:not-allowed}
+.gl-classic-screen-id{display:inline-block;margin-right:8px;color:#526879;font-size:11px;font-weight:normal;direction:ltr}
+.gl-row-selected{outline:2px solid #2688b8!important;background:#e2f3ff!important}
+.gl-tabs{display:flex;gap:3px;border-bottom:2px solid #237ea6;margin:10px 0}
+.gl-tabs button{border-radius:3px 3px 0 0}.gl-tabs button.active{background:#1d789d;color:#fff}
+.gl-tab-body{padding:12px;border:1px solid #b3c0ca;border-top:0;background:#fff}
+@media(max-width:700px){.gl-classic-toolbar button{flex:1 1 28%}.gl-classic-meta span{flex:1 1 45%}}
+</style>
+<script>
+/* طبقة الشاشات الكلاسيكية للأستاذ العام — تخزين محلي مترابط */
+(function(){
+ const titles=GL_LISTS,ids={accountTypes:'IASGLS002',currencies:'IASGLS003',accountGroups:'IASGLS005',intermediaryAccounts:'IASGLS013',cashboxes:'IASGLS014',banks:'IASGLS015'};
+ const screenNames={accountTypes:'أنواع الحسابات',reportTypes:'أنواع تقارير الحسابات',accountGroups:'مجموعات الحسابات',costCenterTypes:'أنواع مراكز التكلفة',costCenterGroups:'مجموعة مراكز التكلفة',currencies:'تهيئة العملات',fiscalPeriods:'إعداد فترات النظام',voucherTypes:'أنواع الوثائق',intermediaryAccounts:'الحسابات الوسيطة',cashboxes:'تهيئة الصناديق',banks:'تهيئة البنوك',guaranteeTypes:'أنواع الضمان',guaranteeProcedures:'أنواع إجراءات الضمان',guaranteeExtensions:'أنواع تمديد الضمان',costCenters:'دليل مراكز التكلفة'};
+ let activeKey='',activeIndex=-1,activeCashCode='',activeCashTab='main',cashDraft=null;
+ const today=()=>new Date().toLocaleDateString('ar-YE');
+ const userLabel=()=>currentUser?.email||currentUser?.id||'المدير الحالي';
+ const list=key=>glSetupData()[key]||[];
+ const safe=(v)=>esc(v??'');
+ function metaHTML(record,id){return '<div class="gl-classic-meta"><span>تاريخ الإدخال: '+safe(record?.createdAt||'—')+'</span><span>مدخل السجل: '+safe(record?.createdBy||'—')+'</span><span>تاريخ آخر تعديل: '+safe(record?.updatedAt||'—')+'</span><span>معدل السجل: '+safe(record?.updatedBy||'—')+'</span><span>رقم الشاشة: '+safe(id||'—')+'</span></div>'}
+ function toolbar(key){return '<div class="gl-classic-toolbar no-print"><button class="primary" onclick="glClassicAdd()">＋ إضافة</button><button onclick="glClassicEdit()">✎ تعديل</button><button class="danger" onclick="glClassicDelete()">حذف</button><button onclick="glClassicSave()">حفظ</button><button onclick="glClassicFind()">بحث F9</button><button onclick="glClassicMove(0)">الأول |◀</button><button onclick="glClassicMove(-1)">السابق ◀</button><button onclick="glClassicMove(1)">التالي ▶</button><button onclick="glClassicMove(2)">الأخير ▶|</button><button onclick="glClassicUndo()">تراجع ↶</button></div>'}
+ function decorate(key,query){
+  activeKey=key;const panel=document.querySelector('#view .panel');if(!panel)return;
+  const body=panel.querySelector('.panel-body');if(!body)return;
+  body.insertAdjacentHTML('afterbegin',toolbar(key));
+  const rows=list(key).filter(x=>!query||JSON.stringify(x).toLowerCase().includes(String(query).toLowerCase()));
+  const trs=Array.from(body.querySelectorAll('tbody tr'));
+  trs.forEach((tr,i)=>{if(rows[i]){tr.dataset.glId=rows[i].id;tr.tabIndex=0;tr.addEventListener('click',()=>glClassicSelect(i));}});
+  activeIndex=rows.length?Math.min(activeIndex<0?0:activeIndex,rows.length-1):-1;
+  if(activeIndex>=0)glClassicSelect(activeIndex,false);
+  body.insertAdjacentHTML('beforeend',metaHTML(rows[activeIndex]||null,ids[key]));
+  const title=document.querySelector('#pageTitle');if(title&&!title.querySelector('.gl-classic-screen-id'))title.insertAdjacentHTML('beforeend','<small class="gl-classic-screen-id">'+safe(ids[key]||'تهيئة')+'</small>');
+ }
+ const oldList=glSetupList;
+ glSetupList=function(key,query){activeKey=key;activeIndex=-1;oldList(key,query||'');decorate(key,query||'')};
+ window.glSetupList=glSetupList;
+ function select(i,rerender){const rows=list(activeKey);if(!rows.length)return;activeIndex=Math.max(0,Math.min(rows.length-1,i));const rec=rows[activeIndex];document.querySelectorAll('#view tbody tr[data-gl-id]').forEach(tr=>tr.classList.toggle('gl-row-selected',tr.dataset.glId===rec.id));const meta=document.querySelector('#view .gl-classic-meta');if(meta)meta.outerHTML=metaHTML(rec,ids[activeKey]);}
+ window.glClassicSelect=select;
+ window.glClassicAdd=function(){if(activeKey==='cashboxes'||activeKey==='banks'){cashDraft=null;cashEditor(activeKey,'');return}glSetupAdd(activeKey)};
+ window.glClassicEdit=function(){const rec=list(activeKey)[activeIndex];if(!rec)return alert('حدد سجلاً أولاً.');if(activeKey==='cashboxes'||activeKey==='banks'){cashEditor(activeKey,rec.id);return}glSetupAdd(activeKey,rec.id)};
+ window.glClassicDelete=function(){const rec=list(activeKey)[activeIndex];if(!rec)return alert('حدد سجلاً أولاً.');if(activeKey==='cashboxes'||activeKey==='banks'){glSetupDelete(activeKey,rec.id);return}glSetupDelete(activeKey,rec.id)};
+ window.glClassicMove=function(step){const rows=list(activeKey);if(!rows.length)return;if(step===0)select(0);else if(step===2)select(rows.length-1);else select(activeIndex+step)};
+ window.glClassicUndo=function(){if(document.getElementById('modal')?.classList.contains('show'))closeModal();else if(activeKey==='cashboxes'||activeKey==='banks')glSetupList(activeKey);else glSetupPage()};
+ window.glClassicSave=function(){const modal=document.getElementById('modal');if(modal?.classList.contains('show')){const btn=modal.querySelector('.modalfoot button.primary')||modal.querySelector('.modalfoot button:last-child');if(btn)btn.click();else alert('لا يوجد نموذج مفتوح للحفظ.')}else alert('افتح سجل إضافة أو تعديل ثم نفّذ الحفظ.')};
+ window.glClassicFind=function(){
+  const key=activeKey,rows=list(key);
+  const html='<div class="gridform"><div class="field wide"><label>Find — رقم السجل أو الاسم أو جزء منه (%)</label><input id="glClassicQuery" autofocus placeholder="اكتب رمزاً أو جزءاً من الاسم" onkeydown="if(event.key===\\'Enter\\')glClassicFindApply()"></div></div><div class="tablewrap"><table><thead><tr><th>الرقم</th><th>الاسم</th></tr></thead><tbody id="glClassicFindRows">'+rows.map((x,i)=>'<tr onclick="glClassicFindChoose('+i+')" data-i="'+i+'"><td>'+safe(x.code)+'</td><td>'+safe(x.name)+'</td></tr>').join('')+'</tbody></table></div><div class="muted">Find لتصفية النتائج، OK لاختيار السجل، Cancel للإلغاء.</div>';
+  document.getElementById('modalTitle').textContent='بحث — '+(screenNames[key]||key);
+  document.getElementById('modalBody').innerHTML=html;
+  document.getElementById('modalFoot').innerHTML='<button class="primary" onclick="glClassicFindApply()">Find</button><button onclick="glClassicFindOK()">OK</button><button onclick="closeModal()">Cancel</button>';
+  document.getElementById('modal').classList.add('show');window.__glFindIndex=0;window.__glFindKey=key;
+ };
+ window.glClassicFindApply=function(){const q=(document.getElementById('glClassicQuery')?.value||'').replace(/%/g,'').toLowerCase();const rows=list(window.__glFindKey);const hits=rows.map((x,i)=>({x,i})).filter(o=>!q||String(o.x.code||'').toLowerCase().includes(q)||String(o.x.name||'').toLowerCase().includes(q));document.getElementById('glClassicFindRows').innerHTML=hits.map(o=>'<tr onclick="glClassicFindChoose('+o.i+')" data-i="'+o.i+'"><td>'+safe(o.x.code)+'</td><td>'+safe(o.x.name)+'</td></tr>').join('')||'<tr><td colspan="2">لا توجد نتائج</td></tr>';window.__glFindHits=hits.map(o=>o.i);window.__glFindIndex=hits.length?hits[0].i:-1};
+ window.glClassicFindChoose=function(i){window.__glFindIndex=i;document.querySelectorAll('#glClassicFindRows tr').forEach(tr=>tr.classList.toggle('gl-row-selected',Number(tr.dataset.i)===i))};
+ window.glClassicFindOK=function(){const i=window.__glFindIndex;if(i<0)return alert('اختر سجلاً من نتائج البحث.');closeModal();activeIndex=i;select(i);};
+ const oldAdd=glSetupAdd;
+ glSetupAdd=function(key,id){window.__glEditing={key:key,id:id||null};oldAdd(key,id)};
+ window.glSetupAdd=glSetupAdd;
+ const oldSave=save;
+ save=function(){
+  const e=window.__glEditing;
+  if(e&&window.currentPage==='glSetup'){
+   const rows=list(e.key),rec=e.id?rows.find(x=>x.id===e.id):rows[rows.length-1];
+   if(rec){const now=new Date().toISOString();if(!rec.createdAt){rec.createdAt=now;rec.createdBy=userLabel()}rec.updatedAt=now;rec.updatedBy=userLabel();}
+  }
+  const result=oldSave();return result;
+ };
+ window.save=save;
+ const oldVars=glSetupPage;
+ glSetupPage=function(){
+  oldVars();
+  const grid=document.querySelector('#view .panel .gridform');
+  if(grid&&!document.getElementById('glCenterCodeType'))grid.insertAdjacentHTML('beforeend','<div class="field"><label>نوع رقم مركز التكلفة</label><select id="glCenterCodeType"><option value="numeric">رقمي</option><option value="alphanumeric">رقمي - حرفي</option></select></div>');
+  const v=document.getElementById('glCenterCodeType');if(v)v.value=glSetupData().ledger.costCenterCodeType||'numeric';
+  const title=document.getElementById('pageTitle');if(title)title.innerHTML='متغيرات الأستاذ العام <small class="gl-classic-screen-id">IASGLS001</small>';
+  const p=document.querySelector('#view .panel .panel-body');if(p&&!p.querySelector('.gl-classic-toolbar'))p.insertAdjacentHTML('afterbegin','<div class="gl-classic-toolbar no-print"><button class="primary" onclick="saveGlSetupVars()">حفظ المتغيرات</button><button onclick="glSetupPage()">تراجع</button><button onclick="showShortcutHelp()">تعليمات F9 / F10</button></div>');
+  const foot=document.querySelector('#view .panel .panel-body');if(foot&&!foot.querySelector('.gl-classic-meta'))foot.insertAdjacentHTML('beforeend',metaHTML(null,'IASGLS001'));
+ };
+ window.glSetupPage=glSetupPage;
+ const oldSaveVars=saveGlSetupVars;
+ saveGlSetupVars=function(){const v=document.getElementById('glCenterCodeType')?.value||'numeric';oldSaveVars();glSetupData().ledger.costCenterCodeType=v;save();};
+ window.saveGlSetupVars=saveGlSetupVars;
+ function cashEditor(key,id,tab){
+  const d=glSetupData(),isBank=key==='banks',rows=list(key),old=id?rows.find(x=>x.id===id):null;
+  activeCashCode=id||'';activeCashTab=tab||'main';cashDraft=old?JSON.parse(JSON.stringify(old)):{id:'',code:'',name:'',accountCode:'',sequenceBook:'1',usage:'قبض وصرف',currencyCode:d.currencies.find(x=>x.isLocal)?.code||'',allowSupply:false,stopped:false,permissions:[],bankName:'',branch:'',bankAccountNo:'',iban:'',swift:'',address:'',phone:''};
+  document.getElementById('pageTitle').textContent=isBank?'تهيئة البنوك':'تهيئة الصناديق';
+  let tabbar='<div class="gl-tabs"><button class="'+(activeCashTab==='main'?'active':'')+'" onclick="glCashTab(\\'main\\')">البيانات الرئيسية</button>';
+  if(!isBank)tabbar+='<button class="'+(activeCashTab==='permissions'?'active':'')+'" onclick="glCashTab(\\'permissions\\')">الصلاحيات</button><button class="'+(activeCashTab==='operations'?'active':'')+'" onclick="glCashTab(\\'operations\\')">العمليات</button>';
+  tabbar+='</div>';
+  let content='';
+  if(activeCashTab==='main'){
+   content='<div class="gridform"><div class="field"><label>رقم '+(isBank?'البنك':'الصندوق')+'</label><input id="cxCode" value="'+safe(cashDraft.code)+'"></div><div class="field wide"><label>اسم '+(isBank?'البنك':'الصندوق')+'</label><input id="cxName" value="'+safe(cashDraft.name)+'"></div><div class="field"><label>رقم الحساب في الدليل</label><select id="cxAccount"><option value="">— اختر حساباً تحليلياً —</option>'+leafAccounts().map(a=>'<option value="'+safe(a.code)+'" '+(a.code===cashDraft.accountCode?'selected':'')+'>'+safe(a.code+' — '+a.name)+'</option>').join('')+'</select></div><div class="field"><label>رقم دفتر التسلسل</label><input id="cxBook" value="'+safe(cashDraft.sequenceBook||'1')+'"></div><div class="field"><label>العملة</label><select id="cxCurrency">'+d.currencies.map(c=>'<option value="'+safe(c.code)+'" '+(c.code===cashDraft.currencyCode?'selected':'')+'>'+safe(c.code+' — '+c.name)+'</option>').join('')+'</select></div>';
+   if(!isBank)content+='<div class="field"><label>نوع الاستخدام</label><select id="cxUsage"><option '+(cashDraft.usage==='قبض'?'selected':'')+'>قبض</option><option '+(cashDraft.usage==='صرف'?'selected':'')+'>صرف</option><option '+(!['قبض','صرف'].includes(cashDraft.usage)?'selected':'')+'>قبض وصرف</option></select></div><label class="field"><span><input type="checkbox" id="cxSupply" '+(cashDraft.allowSupply?'checked':'')+'> استخدام إذن التوريد النقدي</span></label>';
+   else content+='<div class="field"><label>اسم البنك بالإنجليزية</label><input id="cxBankName" value="'+safe(cashDraft.bankName)+'"></div><div class="field"><label>الفرع</label><input id="cxBranch" value="'+safe(cashDraft.branch)+'"></div><div class="field"><label>رقم الحساب البنكي</label><input id="cxBankNo" value="'+safe(cashDraft.bankAccountNo)+'"></div><div class="field"><label>IBAN</label><input id="cxIban" dir="ltr" value="'+safe(cashDraft.iban)+'"></div><div class="field"><label>SWIFT</label><input id="cxSwift" dir="ltr" value="'+safe(cashDraft.swift)+'"></div><div class="field"><label>العنوان</label><input id="cxAddress" value="'+safe(cashDraft.address)+'"></div><div class="field"><label>الهاتف</label><input id="cxPhone" value="'+safe(cashDraft.phone)+'"></div>';
+   content+='<div class="field"><label><input type="checkbox" id="cxStopped" '+(cashDraft.stopped?'checked':'')+'> توقيف '+(isBank?'البنك':'الصندوق')+'</label></div></div>';
+  }else if(activeCashTab==='permissions'){
+   const perms=glSetupData().cashboxPermissions?.[cashDraft.code]||cashDraft.permissions||[];
+   content='<div class="notice">تُحفظ هذه الإعدادات محلياً في هذا الجهاز. لا تُعد بديلاً عن عزل الصلاحيات على مستوى قاعدة البيانات؛ بيانات المحاسبة ما زالت محجوبة عن المستخدم العادي حتى تنفيذ الفصل الخادمي.</div><div class="actions"><button onclick="glCashAddPermission()">إضافة مستخدم</button></div><div class="tablewrap"><table><thead><tr><th>البريد / معرف المستخدم</th><th>إضافة</th><th>عرض التقارير</th><th>إزالة</th></tr></thead><tbody id="cxPermRows">'+perms.map((p,i)=>'<tr><td><input class="cxPermUser" value="'+safe(p.user)+'"></td><td><input type="checkbox" class="cxPermAdd" '+(p.add?'checked':'')+'></td><td><input type="checkbox" class="cxPermView" '+(p.view?'checked':'')+'></td><td><button class="danger" onclick="this.closest(\\'tr\\').remove()">حذف</button></td></tr>').join('')+'</tbody></table></div>';
+  }else{
+   const acct=cashDraft.accountCode;
+   const lines=[];(db.journals||[]).filter(j=>j.posted).forEach(j=>(j.lines||[]).forEach(l=>{if(l.code===acct)lines.push({date:j.date,no:j.no,memo:l.memo||j.memo||'',dr:l.dr,cr:l.cr,source:'قيد يومية'})}));
+   (db.cash||[]).filter(x=>x.cashSetupCode===cashDraft.code||x.cashCode===acct).forEach(x=>lines.push({date:x.date,no:x.no,memo:x.memo||'',dr:x.type==='receipt'?x.amount:0,cr:x.type==='payment'?x.amount:0,source:'سند'}));
+   lines.sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+   content='<div class="notice">كشف الحركات الفعلية المرتبطة بالحساب التحليلي المحدد، ويشمل القيود المرحلة والسندات المحفوظة في بيانات هذا الجهاز.</div><div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>رقم الوثيقة</th><th>البيان</th><th>المصدر</th><th>مدين</th><th>دائن</th></tr></thead><tbody>'+lines.map(x=>'<tr><td>'+safe(x.date)+'</td><td>'+safe(x.no)+'</td><td>'+safe(x.memo)+'</td><td>'+safe(x.source)+'</td><td class="num">'+money(x.dr)+'</td><td class="num">'+money(x.cr)+'</td></tr>').join('')+(lines.length?'':'<tr><td colspan="6" class="empty">لا توجد حركات مرتبطة بهذا الصندوق.</td></tr>')+'</tbody></table></div>';
+  }
+  document.getElementById('view').innerHTML='<div class="panel"><div class="panel-title">'+(isBank?'تهيئة البنوك':'تهيئة الصناديق')+' — '+safe(cashDraft.name||'سجل جديد')+' <small class="gl-classic-screen-id">'+(isBank?'IASGLS015':'IASGLS014')+'</small></div><div class="panel-body">'+toolbar(key)+tabbar+'<div class="gl-tab-body">'+content+'</div><div class="actions" style="margin-top:12px"><button class="primary" onclick="glCashSave(\\''+key+'\\')">حفظ</button><button onclick="glSetupList(\\''+key+'\\')">قائمة السجلات</button><button onclick="glCashTab(\\'main\\')">تراجع</button></div>'+metaHTML(old||null,isBank?'IASGLS015':'IASGLS014')+'</div></div>';
+ }
+ window.glCashTab=function(tab){const key=activeCashTab;const k=document.getElementById('pageTitle')?.textContent.includes('البنوك')?'banks':'cashboxes';cashEditor(k,activeCashCode,tab)};
+ window.glCashAddPermission=function(){const b=document.getElementById('cxPermRows');if(!b)return;const tr=document.createElement('tr');tr.innerHTML='<td><input class="cxPermUser" placeholder="email@example.com أو UUID"></td><td><input type="checkbox" class="cxPermAdd"></td><td><input type="checkbox" class="cxPermView"></td><td><button class="danger" onclick="this.closest(\\'tr\\').remove()">حذف</button></td>';b.appendChild(tr)};
+ window.glCashSave=function(key){
+  if(activeCashTab==='permissions'){
+   const code=cashDraft.code;if(!code)return alert('احفظ البيانات الرئيسية أولاً ثم أضف الصلاحيات.');
+   const perms=Array.from(document.querySelectorAll('#cxPermRows tr')).map(tr=>({user:tr.querySelector('.cxPermUser')?.value.trim()||'',add:!!tr.querySelector('.cxPermAdd')?.checked,view:!!tr.querySelector('.cxPermView')?.checked})).filter(x=>x.user);
+   glSetupData().cashboxPermissions=glSetupData().cashboxPermissions||{};glSetupData().cashboxPermissions[code]=perms;cashDraft.permissions=perms;save();cashEditor(key,cashDraft.id,'permissions');return;
+  }
+  if(activeCashTab!=='main')return alert('انتقل إلى البيانات الرئيسية للحفظ.');
+  const isBank=key==='banks',code=document.getElementById('cxCode').value.trim(),name=document.getElementById('cxName').value.trim(),accountCode=document.getElementById('cxAccount').value,currencyCode=document.getElementById('cxCurrency').value;
+  if(!code||!name||!accountCode||!currencyCode)return alert('أكمل الرقم والاسم والحساب التحليلي والعملة.');
+  if(list(key).some(x=>x.code===code&&x.id!==cashDraft.id))return alert('الرمز مستخدم مسبقاً.');
+  if(!leafAccounts().some(x=>x.code===accountCode))return alert('يجب ربط الصندوق أو البنك بحساب تحليلي في الدليل.');
+  const old=cashDraft||{},x={...old,id:old.id||'gl_'+Date.now(),code,name,accountCode,currencyCode,sequenceBook:document.getElementById('cxBook').value.trim()||'1',stopped:document.getElementById('cxStopped').checked,createdAt:old.createdAt||new Date().toISOString(),createdBy:old.createdBy||userLabel(),updatedAt:new Date().toISOString(),updatedBy:userLabel()};
+  if(isBank){Object.assign(x,{bankName:document.getElementById('cxBankName').value.trim(),branch:document.getElementById('cxBranch').value.trim(),bankAccountNo:document.getElementById('cxBankNo').value.trim(),iban:document.getElementById('cxIban').value.trim(),swift:document.getElementById('cxSwift').value.trim(),address:document.getElementById('cxAddress').value.trim(),phone:document.getElementById('cxPhone').value.trim()})}
+  else{ x.usage=document.getElementById('cxUsage').value;x.allowSupply=document.getElementById('cxSupply').checked; }
+  const d=glSetupData();if(old.id){const i=d[key].findIndex(y=>y.id===old.id);d[key][i]=x}else d[key].push(x);cashDraft=x;activeCashCode=x.id;save();alert('تم حفظ بيانات '+(isBank?'البنك':'الصندوق')+' محلياً.');cashEditor(key,x.id,'main');
+ };
+ const oldDelete=glSetupDelete;
+ glSetupDelete=function(key,id){oldDelete(key,id);if(key==='cashboxes'||key==='banks')glSetupList(key)};
+ window.glSetupDelete=glSetupDelete;
+ const oldSetupPage=glSetupPage;
+ const oldGlSetupList=glSetupList;
+ glSetupList=function(key,query){if(key==='cashboxes'||key==='banks'){activeKey=key;const rows=list(key);const q=String(query||'').toLowerCase();const filtered=rows.filter(x=>!q||JSON.stringify(x).toLowerCase().includes(q));document.getElementById('pageTitle').textContent=key==='banks'?'تهيئة البنوك':'تهيئة الصناديق';document.getElementById('view').innerHTML='<div class="panel"><div class="panel-title">'+screenNames[key]+' <small class="gl-classic-screen-id">'+ids[key]+'</small></div><div class="panel-body">'+toolbar(key)+'<div class="field"><label>بحث F9 — رقم أو اسم أو حساب</label><input id="glListSearch" oninput="glSetupList(\\''+key+'\\',this.value)" value="'+safe(query||'')+'"></div><div class="tablewrap"><table><thead><tr><th>الرقم</th><th>الاسم</th><th>الحساب التحليلي</th><th>العملة</th><th>الاستخدام / البنك</th><th>الحالة</th></tr></thead><tbody>'+filtered.map((x,i)=>'<tr data-gl-id="'+safe(x.id)+'" onclick="glClassicSelect('+i+')"><td>'+safe(x.code)+'</td><td>'+safe(x.name)+'</td><td>'+safe(x.accountCode)+'</td><td>'+safe(x.currencyCode)+'</td><td>'+safe(x.usage||x.branch||'—')+'</td><td>'+(x.stopped?'موقوف':'نشط')+'</td></tr>').join('')+(filtered.length?'':'<tr><td colspan="6" class="empty">لا توجد سجلات</td></tr>')+'</tbody></table></div>'+metaHTML(filtered[0]||null,ids[key])+'</div></div>';activeIndex=filtered.length?0:-1;return;}oldGlSetupList(key,query||'')};
+ window.glSetupList=glSetupList;
+ window.glCashEditor=cashEditor;
+ document.addEventListener('keydown',function(e){if(!document.body.classList.contains('authenticated')&&!document.body.classList.contains('auth'))return;if(e.key==='F9'&&window.currentPage==='glSetup'){e.preventDefault();glClassicFind()}if(e.key==='F10'&&window.currentPage==='glSetup'){e.preventDefault();glClassicSave()}if(e.key==='Escape'&&document.getElementById('modal')?.classList.contains('show'))closeModal()});
+ const oldInit=glSetupData;
+ const d=oldInit();d.cashboxPermissions=d.cashboxPermissions||{};
+ if(!d.ledger.costCenterCodeType)d.ledger.costCenterCodeType='numeric';
+ if(!d.ledger.cashboxPermissionModel)d.ledger.cashboxPermissionModel='local-pending-server-isolation';
+})();
+</script>
+
 </body></html>
