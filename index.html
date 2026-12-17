@@ -144,12 +144,13 @@ db.accounts=db.accounts||[];
 db.returnSettlements=db.returnSettlements||[];
 db.payrollPayments=db.payrollPayments||[];
 db.invoiceSettlements=db.invoiceSettlements||[];
+db.bankReconciliations=db.bankReconciliations||[];
 db.billOfMaterials=db.billOfMaterials||[];
 db.workOrders=db.workOrders||[];
 db.generalLedgerSetup=db.generalLedgerSetup||{general:{documentLength:9,documentSequence:'auto-editable',postingMethod:'approval',dateMode:'auto-editable',backupReminderDays:30,costCenterMode:'optional',vatEnabled:false,fixedDate:false},ledger:{accountLength:9,accountCodeType:'numeric',currencyDifferenceMode:'single',decimalPlaces:2,costCenterLength:4},accountTypes:[],reportTypes:[],accountGroups:[],costCenterTypes:[],costCenterGroups:[],currencies:[{id:'cur_yer',code:'YER',name:'ريال يمني',symbol:'ر.ي',decimals:2,isLocal:true,rate:1}],fiscalPeriods:[],voucherTypes:[],intermediaryAccounts:[],costCenters:[],cashboxes:[],banks:[]};
 let cloudReady=false,cloudSyncTimer=null,cloudSyncChain=Promise.resolve();
 const CLOUD_MODULES={
- accounting:['accounts','accountMetadata','journals','cash','opening','company','chartVersion','returnSettlements','payrollPayments','invoiceSettlements'],
+ accounting:['accounts','accountMetadata','journals','cash','opening','company','chartVersion','returnSettlements','payrollPayments','invoiceSettlements','bankReconciliations'],
  stores:['inventoryItems','stockMoves','inventoryAdjustments','stocktakePostingConfig','inventoryOpeningConfig'],
  purchases:['suppliers','purchaseOrders','purchaseInvoices','purchaseReturns','purchasePostingConfig'],
  sales:['customers','salesOrders','salesInvoices','salesReturns','salesPostingConfig'],
@@ -277,6 +278,76 @@ function postStocktake(id){
 function stocktakePanel(){
  const rows=db.inventoryAdjustments||[];
  return '<div class="panel"><div class="panel-title">محاضر الجرد والتسويات</div><div class="panel-body"><div class="actions no-print"><button class="primary" onclick="stocktakeModal()">＋ محضر جرد</button><button onclick="stocktakeConfigPage()">إعداد حسابات التسوية</button></div><div class="tablewrap"><table><thead><tr><th>المحضر</th><th>الصنف</th><th>التاريخ</th><th>دفتري</th><th>فعلي</th><th>الفرق</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+esc(x.code)+'</td><td>'+esc(db.inventoryItems.find(a=>a.id===x.itemId)?.name||'')+'</td><td>'+esc(x.date)+'</td><td>'+money(x.bookQty)+'</td><td>'+money(x.countedQty)+'</td><td>'+money(x.difference)+'</td><td>'+(x.posted?'مرحّل':'مسودة')+'</td><td>'+(x.posted?'—':'<button class="success" onclick="postStocktake(&quot;'+esc(x.id)+'&quot;)">ترحيل</button>')+'</td></tr>').join('')||'<tr><td colspan="8">لا توجد محاضر جرد.</td></tr>'+'</tbody></table></div></div></div>';
+}
+
+
+function bankReconciliationPage(){
+ db.bankReconciliations=db.bankReconciliations||[];
+ const banks=(glSetupData().banks||[]).filter(x=>!x.stopped&&leafAccounts().some(a=>a.code===x.accountCode));
+ const options=banks.map(x=>'<option value="'+esc(x.code)+'">'+esc(x.code+' — '+x.name+' ('+x.accountCode+')')+'</option>').join('');
+ document.getElementById('view').innerHTML='<div class="panel"><div class="panel-title">المطابقة البنكية — كشف البنك مقابل دفتر الأستاذ</div><div class="panel-body"><div class="notice">أدخل بيانات كشف البنك يدويًا، ثم اربط كل حركة بسطر قيد مرحّل على حساب البنك. لا يتم إنشاء قيود أو تغيير أرصدة الأستاذ أثناء المطابقة. راجع تاريخ الفترة ورصيد كشف البنك قبل اعتماد النتيجة.</div><div class="gridform"><div class="field wide"><label>الحساب البنكي</label><select id="brBank" onchange="renderBankReconciliation()">'+options+'</select></div><div class="field"><label>رصيد أول كشف البنك</label><input id="brOpening" type="number" step="0.01" value="0" oninput="renderBankReconciliation()"></div><div class="field"><label>رصيد آخر كشف البنك</label><input id="brClosing" type="number" step="0.01" value="0" oninput="renderBankReconciliation()"></div><div class="field"><label>تاريخ الحركة</label><input id="brDate" type="date" value="'+new Date().toISOString().slice(0,10)+'"></div><div class="field"><label>نوع الحركة</label><select id="brType"><option value="credit">إيداع / دائن البنك</option><option value="debit">سحب / مدين البنك</option></select></div><div class="field"><label>المبلغ</label><input id="brAmount" type="number" min="0.01" step="0.01"></div><div class="field"><label>رقم المرجع</label><input id="brRef" maxlength="80"></div><div class="field wide"><label>البيان كما ورد في كشف البنك</label><input id="brMemo" maxlength="180"></div></div><p><button class="primary" onclick="addBankStatementLine()">إضافة حركة كشف البنك</button> <button onclick="showPage(\'reports\')">العودة للتقارير</button></p><div id="brResult"></div></div></div>';
+ if(!banks.length){document.getElementById('brResult').innerHTML='<div class="notice">لا يوجد حساب بنكي نشط مرتبط بحساب تحليلي. عرّف البنك في تهيئة الأستاذ العام أولاً.</div>';return}
+ renderBankReconciliation();
+}
+function selectedBankReconciliation(){
+ const bank=(glSetupData().banks||[]).find(x=>x.code===val('brBank'));
+ if(!bank)return null;
+ let row=db.bankReconciliations.find(x=>x.bankCode===bank.code);
+ if(!row){row={id:'br_'+bank.code,bankCode:bank.code,openingBalance:0,closingBalance:0,lines:[]};db.bankReconciliations.push(row)}
+ if(!Array.isArray(row.lines))row.lines=[];
+ return row;
+}
+function renderBankReconciliation(){
+ const bank=selectedBankReconciliation(),target=document.getElementById('brResult');if(!target)return;
+ if(!bank){target.innerHTML='<div class="notice">اختر حساباً بنكياً صالحاً.</div>';return}
+ const opening=Number(val('brOpening')||bank.openingBalance||0),closing=Number(val('brClosing')||bank.closingBalance||0);
+ bank.openingBalance=opening;bank.closingBalance=closing;
+ const accountCode=(glSetupData().banks||[]).find(x=>x.code===bank.bankCode)?.accountCode;
+ const ledger=[];
+ (db.journals||[]).filter(j=>j.posted).forEach(j=>(j.lines||[]).forEach((l,index)=>{if(l.code===accountCode)ledger.push({journalId:j.id,lineIndex:index,no:j.no,date:j.date,memo:l.memo||j.memo,dr:Number(l.dr)||0,cr:Number(l.cr)||0})}));
+ const matched=new Set(bank.lines.filter(x=>x.match).map(x=>x.match.journalId+':'+x.match.lineIndex));
+ const unmatchedLedger=ledger.filter(x=>!matched.has(x.journalId+':'+x.lineIndex));
+ const statementNet=bank.lines.reduce((n,x)=>n+(x.type==='credit'?1:-1)*Number(x.amount||0),0);
+ const bookNet=ledger.reduce((n,x)=>n+x.dr-x.cr,0);
+ const stmtBalance=opening+statementNet,bookBalance=Number((db.opening||[]).filter(x=>x.code===accountCode).reduce((n,x)=>n+Number(x.dr||0)-Number(x.cr||0),0))+bookNet;
+ const tolerance=.01;
+ target.innerHTML='<div class="cards"><div class="metric"><small>رصيد كشف البنك المحسوب</small><strong>'+money(stmtBalance)+'</strong></div><div class="metric"><small>رصيد دفتر الأستاذ</small><strong>'+money(bookBalance)+'</strong></div><div class="metric"><small>فرق الرصيد</small><strong>'+money(stmtBalance-bookBalance)+'</strong></div><div class="metric"><small>حركات كشف غير مطابقة</small><strong>'+bank.lines.filter(x=>!x.match).length+'</strong></div></div><div class="notice">رصيد الكشف المدخل: '+money(closing)+' — الفرق بين الرصيد المحسوب والرصيد المدخل: '+money(stmtBalance-closing)+'. '+(Math.abs(stmtBalance-closing)<=tolerance?'رصيد الكشف متطابق حسابيًا.':'راجع حركات الكشف ورصيد البداية والنهاية.')+'</div><h3>حركات كشف البنك</h3><div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>المرجع</th><th>البيان</th><th>النوع</th><th>المبلغ</th><th>الربط مع قيد الأستاذ</th><th>الإجراء</th></tr></thead><tbody>'+bank.lines.map(x=>{const opts=unmatchedLedger.filter(l=>Math.abs((x.type==='credit'?l.cr:l.dr)-Number(x.amount))<=tolerance).map(l=>'<option value="'+esc(l.journalId+'|'+l.lineIndex)+'">'+esc(l.date+' — '+l.no+' — '+l.memo+' — '+money(x.type==='credit'?l.cr:l.dr))+'</option>').join('');return '<tr><td>'+esc(x.date)+'</td><td>'+esc(x.ref||'—')+'</td><td>'+esc(x.memo||'—')+'</td><td>'+(x.type==='credit'?'إيداع':'سحب')+'</td><td class="num">'+money(x.amount)+'</td><td>'+(x.match?'مطابقة: '+esc(x.match.no):'<select id="brMatch_'+esc(x.id)+'"><option value="">— اختر حركة دفتر مطابقة —</option>'+opts+'</select>')+'</td><td>'+(x.match?'تمت المطابقة':'<button onclick="matchBankStatementLine(\''+esc(x.id)+'\')">مطابقة</button> <button onclick="deleteBankStatementLine(\''+esc(x.id)+'\')">حذف</button>')+'</td></tr>'}).join('')||'<tr><td colspan="7" class="empty">لم تتم إضافة حركات كشف البنك بعد.</td></tr>'+'</tbody></table></div><h3>حركات دفتر الأستاذ غير الموجودة في كشف البنك</h3><div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>رقم القيد</th><th>البيان</th><th>مدين</th><th>دائن</th></tr></thead><tbody>'+unmatchedLedger.map(x=>'<tr><td>'+esc(x.date)+'</td><td>'+esc(x.no)+'</td><td>'+esc(x.memo)+'</td><td class="num">'+money(x.dr)+'</td><td class="num">'+money(x.cr)+'</td></tr>').join('')||'<tr><td colspan="5" class="empty">لا توجد حركات دفتر غير مطابقة.</td></tr>'+'</tbody></table></div><p><button class="primary" onclick="saveBankReconciliation()">حفظ المطابقة</button></p>';
+}
+function addBankStatementLine(){
+ const bank=selectedBankReconciliation(),amount=Number(val('brAmount')),date=val('brDate'),type=val('brType');
+ if(!bank||!date||!Number.isFinite(amount)||amount<=0)return alert('حدد الحساب والتاريخ ومبلغًا موجبًا.');
+ bank.lines.push({id:crypto.randomUUID(),date,type,amount,ref:val('brRef').trim(),memo:val('brMemo').trim(),match:null});
+ save();renderBankReconciliation();
+}
+function matchBankStatementLine(id){
+ const bank=selectedBankReconciliation(),line=bank?.lines.find(x=>x.id===id);if(!line)return;
+ const selection=val('brMatch_'+id);if(!selection)return alert('اختر حركة من دفتر الأستاذ أولاً.');
+ const [journalId,indexText]=selection.split('|'),lineIndex=Number(indexText),journal=db.journals.find(x=>x.id===journalId&&x.posted),ledgerLine=journal?.lines?.[lineIndex];
+ if(!ledgerLine)return alert('حركة دفتر الأستاذ غير موجودة أو غير مرحلة.');
+ const bankAccount=(glSetupData().banks||[]).find(x=>x.code===bank.bankCode)?.accountCode;
+ if(ledgerLine.code!==bankAccount)return alert('الحركة المحددة لا تخص الحساب البنكي المختار.');
+ const amount=line.type==='credit'?Number(ledgerLine.cr):Number(ledgerLine.dr);
+ if(Math.abs(amount-Number(line.amount))>.01)return alert('مبلغ حركة كشف البنك لا يطابق حركة الأستاذ.');
+ if(bank.lines.some(x=>x.id!==id&&x.match?.journalId===journalId&&x.match?.lineIndex===lineIndex))return alert('حركة الأستاذ مرتبطة بسطر كشف آخر بالفعل.');
+ line.match={journalId,lineIndex,no:journal.no};save();renderBankReconciliation();
+}
+function deleteBankStatementLine(id){
+ const bank=selectedBankReconciliation();if(!bank)return;
+ const line=bank.lines.find(x=>x.id===id);if(line?.match)return alert('ألغِ المطابقة أولاً قبل حذف حركة كشف البنك.');
+ bank.lines=bank.lines.filter(x=>x.id!==id);save();renderBankReconciliation();
+}
+function saveBankReconciliation(){
+ const bank=selectedBankReconciliation();if(!bank)return;
+ const unmatched=bank.lines.filter(x=>!x.match).length;
+ if(unmatched)return alert('لا يمكن اعتماد المطابقة: توجد '+unmatched+' حركة كشف غير مرتبطة بقيد.');
+ const ledger=[];const code=(glSetupData().banks||[]).find(x=>x.code===bank.bankCode)?.accountCode;
+ (db.journals||[]).filter(j=>j.posted).forEach(j=>(j.lines||[]).forEach((l,index)=>{if(l.code===code)ledger.push({journalId:j.id,lineIndex:index,dr:Number(l.dr)||0,cr:Number(l.cr)||0})}));
+ const matched=new Set(bank.lines.map(x=>x.match.journalId+':'+x.match.lineIndex));
+ const outstanding=ledger.filter(x=>!matched.has(x.journalId+':'+x.lineIndex));
+ if(outstanding.length)return alert('توجد '+outstanding.length+' حركة في دفتر الأستاذ غير ظاهرة في كشف البنك. راجعها قبل الاعتماد.');
+ const opening=Number(bank.openingBalance||0),closing=Number(bank.closingBalance||0),movement=bank.lines.reduce((n,x)=>n+(x.type==='credit'?1:-1)*Number(x.amount),0);
+ if(Math.abs(opening+movement-closing)>.01)return alert('رصيد آخر كشف البنك لا يساوي رصيد البداية مضافًا إليه صافي الحركات.');
+ bank.reconciledAt=new Date().toISOString();bank.status='matched';save();alert('تم حفظ المطابقة البنكية بعد تطابق الحركات والأرصدة.');renderBankReconciliation();
 }
 
 function inventoryValuationPanel(){
@@ -1589,7 +1660,7 @@ function cashBankReportPanel(){
   const acc=account(x.accountCode),currency=(glSetupData().currencies||[]).find(c=>c.code===x.currencyCode);
   return {...x,opening,dr,cr,balance:opening+dr-cr,count,accountValid:!!acc&&leafAccounts().some(a=>a.code===x.accountCode),currencyName:currency?.name||x.currencyCode||'—'};
  });
- return '<div class="panel"><div class="panel-title">أرصدة الصناديق والبنوك — دفتر الأستاذ</div><div class="panel-body"><div class="tablewrap"><table><thead><tr><th>النوع</th><th>الرمز والاسم</th><th>الحساب المرتبط</th><th>العملة</th><th>الرصيد الافتتاحي</th><th>مدين الحركات</th><th>دائن الحركات</th><th>الرصيد الدفتري</th><th>الحالة</th></tr></thead><tbody>'+(rows.map(x=>'<tr><td>'+x.kind+'</td><td>'+esc(x.code+' — '+x.name)+'</td><td>'+esc(x.accountCode||'')+'</td><td>'+esc(x.currencyName)+'</td><td class="num">'+money(x.opening)+'</td><td class="num">'+money(x.dr)+'</td><td class="num">'+money(x.cr)+'</td><td class="num">'+money(x.balance)+'</td><td>'+(x.stopped?'موقوف':x.accountValid?'نشط':'حساب غير صالح')+'</td></tr>').join('')||'<tr><td colspan="9" class="empty">لا توجد صناديق أو بنوك معرفة</td></tr>')+'</tbody></table></div><div class="notice">الأرصدة محسوبة من الأرصدة الافتتاحية والقيود المرحلة على الحساب المرتبط، ومقومة بالعملة المحلية. هذا التقرير لا يمثل مطابقة كشف البنك؛ المطابقة البنكية مع كشف خارجي ما زالت غير منفذة.</div></div></div>';
+ return '<div class="panel"><div class="panel-title">أرصدة الصناديق والبنوك — دفتر الأستاذ</div><div class="panel-body"><div class="actions no-print"><button class="primary" onclick="bankReconciliationPage()">فتح المطابقة البنكية</button></div><div class="tablewrap"><table><thead><tr><th>النوع</th><th>الرمز والاسم</th><th>الحساب المرتبط</th><th>العملة</th><th>الرصيد الافتتاحي</th><th>مدين الحركات</th><th>دائن الحركات</th><th>الرصيد الدفتري</th><th>الحالة</th></tr></thead><tbody>'+(rows.map(x=>'<tr><td>'+x.kind+'</td><td>'+esc(x.code+' — '+x.name)+'</td><td>'+esc(x.accountCode||'')+'</td><td>'+esc(x.currencyName)+'</td><td class="num">'+money(x.opening)+'</td><td class="num">'+money(x.dr)+'</td><td class="num">'+money(x.cr)+'</td><td class="num">'+money(x.balance)+'</td><td>'+(x.stopped?'موقوف':x.accountValid?'نشط':'حساب غير صالح')+'</td></tr>').join('')||'<tr><td colspan="9" class="empty">لا توجد صناديق أو بنوك معرفة</td></tr>')+'</tbody></table></div><div class="notice">الأرصدة محسوبة من الأرصدة الافتتاحية والقيود المرحلة على الحساب المرتبط، ومقومة بالعملة المحلية. هذا التقرير لا يمثل مطابقة كشف البنك؛ المطابقة البنكية مع كشف خارجي ما زالت غير منفذة.</div></div></div>';
 }
 function inventoryValuationPanel(){
  const rows=(db.inventoryItems||[]).map(x=>{const qty=stockQty(x),cost=Number(x.cost||0);return {...x,qty,cost,value:qty*cost}}).sort((a,b)=>String(a.code).localeCompare(String(b.code)));
