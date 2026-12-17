@@ -817,6 +817,7 @@ function saveSalesInvoice(id=''){
  const items=[...document.querySelectorAll('#siLines tr')].map(r=>({itemId:r.querySelector('.siItem').value,qty:Number(r.querySelector('.siQty').value),unitPrice:Number(r.querySelector('.siPrice').value)}));
  if(!code||!date||!customer)return alert('أدخل رقم الفاتورة والتاريخ والعميل.');
  if(costCenterCode&&(!center||!project||center.status==='موقوف'||project.status==='موقوف'||project.status==='ملغي'))return alert('اختر مركز تكلفة تابعاً لمشروع نشط.');
+ if(costCenterCode){const centerError=invoiceCostCenterError({costCenterCode});if(centerError)return alert(centerError)}
  if((db.salesInvoices||[]).some(x=>x.code===code&&x.id!==id))return alert('رقم فاتورة المبيعات مستخدم مسبقاً.');
  if(!db.customers.some(x=>x.code===customer))return alert('العميل المحدد غير موجود.');
  if(!items.length||items.some(x=>!db.inventoryItems.some(i=>i.id===x.itemId)||!Number.isFinite(x.qty)||x.qty<=0||!Number.isFinite(x.unitPrice)||x.unitPrice<0))return alert('أدخل صنفاً واحداً على الأقل وكميات وأسعاراً صحيحة.');
