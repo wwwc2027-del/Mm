@@ -16,7 +16,7 @@ begin
   if (select auth.uid()) is null then
     raise exception 'AUTH_REQUIRED' using errcode = '28000';
   end if;
-  if p_workspace_id is null or p_module_key is null or jsonb_typeof(p_payload) <> 'object' then
+  if p_workspace_id is null or p_module_key not in ('accounting','stores','purchases','sales','hr','assets','projects','manufacturing','settings','generalLedgerSetup') or jsonb_typeof(p_payload) <> 'object' then
     raise exception 'INVALID_MODULE_PAYLOAD' using errcode = '22023';
   end if;
   if p_expected_updated_at is null then
