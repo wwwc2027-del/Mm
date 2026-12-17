@@ -1161,6 +1161,7 @@ function postReturn(kind,id){
  }
  if(Math.abs(amount-Number(row.amount))>.01)return alert('إجمالي المرتجع لا يطابق تفاصيله.');
  const cfg=sales?(db.salesPostingConfig||{}):(db.purchasePostingConfig||{}),lines=[];
+ const returnCurrencyError=invoicePostingCurrencyError(sales?[cfg.customerCode,cfg.revenueCode,cfg.inventoryCode,cfg.cogsCode]:[cfg.supplierCode,cfg.inventoryCode]);if(returnCurrencyError)return alert(returnCurrencyError);
  if(sales){
   const codes=[cfg.customerCode,cfg.revenueCode,cfg.inventoryCode,cfg.cogsCode];if(codes.some(c=>!leafAccounts().some(a=>a.code===c)))return alert('إعداد حسابات المبيعات غير مكتمل.');
   const nature=(c,n)=>{const a=account(c);return a&&(Number(a.natureCode)===n||a.nature===(n===1?'مدين':'دائن'))};
