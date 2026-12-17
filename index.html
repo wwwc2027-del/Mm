@@ -650,16 +650,18 @@ function operationalModulePage(page){
 }
 
 function invoiceCostCenterOptions(selected=''){
- const rows=(db.projectCostCenters||[]).filter(c=>{const p=(db.projects||[]).find(x=>x.code===c.projectCode);return p&&p.status!=='موقوف'&&p.status!=='ملغي'&&c.status!=='موقوف'});
+ const ledgerCenters=glSetupData().costCenters||[];
+ const rows=(db.projectCostCenters||[]).filter(c=>{const p=(db.projects||[]).find(x=>x.code===c.projectCode),lc=ledgerCenters.find(x=>x.code===c.code&&!x.stopped);return p&&p.status!=='موقوف'&&p.status!=='ملغي'&&c.status!=='موقوف'&&!!lc});
  const chosen=(db.projectCostCenters||[]).find(c=>c.code===selected);
  const options=rows.map(c=>{const p=(db.projects||[]).find(x=>x.code===c.projectCode);return '<option value="'+esc(c.code)+'" '+(c.code===selected?'selected':'')+'>'+esc(c.code+' — '+c.name+' / '+p.name)+'</option>'}).join('');
- const legacy=chosen&&!rows.some(c=>c.code===selected)?'<option value="'+esc(chosen.code)+'" selected disabled>'+esc(chosen.code+' — '+chosen.name+' (مركز موقوف أو مشروع غير نشط؛ اختر بديلاً)')+'</option>':'';
+ const legacy=chosen&&!rows.some(c=>c.code===selected)?'<option value="'+esc(chosen.code)+'" selected disabled>'+esc(chosen.code+' — '+chosen.name+' (المركز غير مربوط بمركز أستاذ عام نشط أو أن المشروع موقوف؛ اختر بديلاً)')+'</option>':'';
  return '<option value="">— بدون مركز تكلفة —</option>'+legacy+options;
 }
 function invoiceCostCenterError(row){
  if(!row.costCenterCode)return '';
- const center=(db.projectCostCenters||[]).find(x=>x.code===row.costCenterCode),project=center&&(db.projects||[]).find(x=>x.code===center.projectCode);
+ const center=(db.projectCostCenters||[]).find(x=>x.code===row.costCenterCode),project=center&&(db.projects||[]).find(x=>x.code===center.projectCode),ledgerCenter=(glSetupData().costCenters||[]).find(x=>x.code===row.costCenterCode&&!x.stopped);
  if(!center||!project||project.status==='موقوف'||project.status==='ملغي'||center.status==='موقوف')return 'مركز التكلفة أو المشروع غير موجود أو موقوف؛ اختر مركزاً نشطاً قبل الترحيل.';
+ if(!ledgerCenter)return 'رمز مركز المشروع غير مربوط بمركز تكلفة نشط في تهيئة الأستاذ العام؛ أنشئ المركز بالرمز نفسه في تهيئة الأستاذ العام ثم أعد المحاولة.';
  if(row.projectCode&&row.projectCode!==project.code)return 'المشروع المرتبط بمركز التكلفة لا يطابق المستند.';
  return '';
 }
