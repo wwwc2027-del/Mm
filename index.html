@@ -126,10 +126,10 @@ const SUPABASE_URL="https://yxmgswnywqimaekfsbhe.supabase.co";
 const SUPABASE_KEY="sb_publishable_Ri3ogHxD3VaA8ZQzMc-htg_aiMfGPyj";
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
 let currentUser=null,currentAccess=null;
-const PAGE_PERMISSION={home:"dashboard",accounts:"accounting",banks:"accounting",opening:"accounting",journal:"accounting",receipts:"accounting",payments:"accounting",ledger:"accounting",reports:"reports",audit:"audit",backup:"backup",users:"users",settings:"settings",glSetup:"accounting",hr:"hr",assets:"assets",stores:"stores",purchases:"purchases",sales:"sales",projects:"projects",manufacturing:"manufacturing",cheques:"accounting"};
-const MODULES=[["dashboard","لوحة التحكم"],["accounting","النظام المالي — للمدير فقط مؤقتاً"],["reports","التقارير"],["stores","المخازن"],["purchases","المشتريات"],["sales","المبيعات"],["hr","الموارد البشرية"],["assets","الأصول"],["projects","المشاريع"],["manufacturing","المعامل والورش"],["audit","التدقيق"],["backup","النسخ الاحتياطي"],["settings","الإعدادات"],["users","إدارة المستخدمين"]];
+const PAGE_PERMISSION={home:"dashboard",accounts:"accounting",banks:"accounting",opening:"accounting",journal:"accounting",receipts:"accounting",payments:"accounting",ledger:"accounting",reports:"accounting",audit:"audit",backup:"backup",users:"accounting",settings:"settings",glSetup:"accounting",hr:"hr",assets:"assets",stores:"stores",purchases:"purchases",sales:"sales",projects:"projects",manufacturing:"manufacturing",cheques:"accounting"};
+const MODULES=[["dashboard","لوحة التحكم"],["accounting","النظام المالي — للمدير فقط مؤقتاً"],["reports","التقارير المالية — للمدير فقط مؤقتاً"],["stores","المخازن"],["purchases","المشتريات"],["sales","المبيعات"],["hr","الموارد البشرية"],["assets","الأصول"],["projects","المشاريع"],["manufacturing","المعامل والورش"],["audit","التدقيق"],["backup","النسخ الاحتياطي"],["settings","الإعدادات"],["users","إدارة المستخدمين — المدير فقط"]];
 function isAdmin(){return currentAccess?.role==="admin"}
-function hasPermission(key){return isAdmin()||(key!=="accounting"&&currentAccess?.permissions?.[key]===true)}
+function hasPermission(key){return isAdmin()&&true||(!["accounting","reports","users"].includes(key)&&currentAccess?.permissions?.[key]===true)}
 function applyPermissions(){document.querySelectorAll("#nav button[data-page]").forEach(b=>{const k=PAGE_PERMISSION[b.dataset.page];b.hidden=!!k&&!hasPermission(k)});document.querySelectorAll("#nav details").forEach(d=>{d.hidden=!Array.from(d.querySelectorAll("button[data-page]")).some(b=>!b.hidden)});}
 let KEY='ofuq_erp_v2';
 const seedAccounts=[
@@ -161,7 +161,7 @@ const CLOUD_MODULES={
  settings:['companySettings'],generalLedgerSetup:['generalLedgerSetup']
 };
 function modulePayload(key){const out={};(CLOUD_MODULES[key]||[]).forEach(k=>{if(Object.prototype.hasOwnProperty.call(db,k))out[k]=db[k]});return out}
-function canSyncModule(key){return isAdmin()||(key!=="accounting"&&currentAccess?.permissions?.[key]===true)}
+function canSyncModule(key){return isAdmin()||(!["accounting","reports","users"].includes(key)&&currentAccess?.permissions?.[key]===true)}
 async function syncCloudData(){
  if(!cloudReady||!currentUser||!currentAccess?.workspace_id)return;
  for(const key of Object.keys(CLOUD_MODULES)){
@@ -2129,7 +2129,7 @@ async function usersPage(){
  const {data,error}=await sb.functions.invoke('erp-admin-users',{body:{action:'list_users'}});
  if(error){document.getElementById('view').innerHTML='<div class="notice">تعذر تحميل المستخدمين: '+esc(error.message)+'</div>';return}
  const users=data?.users||[];
- const moduleChecks=MODULES.map(([k,label])=>{const locked=k==='accounting';return '<label style="display:inline-flex;gap:6px;align-items:center;margin:6px 12px 6px 0"><input type="checkbox" class="perm" value="'+k+'" '+(locked?'disabled title="مقيدة للمدير حتى فصل بيانات الصناديق"':'')+'> '+esc(label)+(locked?' — لا تُمنح للمستخدمين حالياً':'')+'</label>'}).join('');
+ const moduleChecks=MODULES.map(([k,label])=>{const locked=['accounting','reports','users'].includes(k);return '<label style="display:inline-flex;gap:6px;align-items:center;margin:6px 12px 6px 0"><input type="checkbox" class="perm" value="'+k+'" '+(locked?'disabled title="هذه الصلاحية مقيدة للمدير حالياً"':'')+'> '+esc(label)+(locked?' — لا تُمنح للمستخدمين حالياً':'')+'</label>'}).join('');
  document.getElementById('view').innerHTML=`<div class="panel"><div class="panel-title">إنشاء مستخدم جديد ومنحه الصلاحيات</div><div class="panel-body"><div class="gridform"><div class="field"><label>البريد الإلكتروني</label><input id="newUserEmail" type="email" dir="ltr" placeholder="name@example.com" autocomplete="email"></div><div class="field"><label>كلمة مرور قوية (12 حرفاً على الأقل)</label><input id="newUserPassword" type="password" autocomplete="new-password"></div></div><p><b>الصلاحيات الممنوحة لهذا المستخدم فقط</b></p><div>${moduleChecks}</div><p><button class="primary" onclick="createManagedUser()">إنشاء المستخدم وحفظ صلاحياته</button></p><div class="notice">لا يوجد تسجيل مفتوح. المدير وحده ينشئ الحسابات ويمنح الصلاحيات. لا تُرسل كلمة المرور عبر الرسائل.</div><div class="notice"><b>قيد أمني مطبق:</b> بيانات المحاسبة القديمة محجوبة عن المستخدمين العاديين على مستوى قاعدة البيانات، وصلاحية النظام المالي متاحة للمدير فقط مؤقتاً. لن تُفتح للمستخدمين إلا بعد فصل الصناديق والشيكات والقيود المرتبطة بها بصلاحيات مستقلة واختبارها.</div></div></div><div class="panel"><div class="panel-title">المستخدمون المسجلون</div><div class="tablewrap"><table><thead><tr><th>معرّف المستخدم</th><th>الدور</th><th>الصلاحيات</th><th>تاريخ الإضافة</th></tr></thead><tbody>${users.map(u=>'<tr><td dir="ltr">'+esc(u.user_id)+'</td><td>'+esc(u.role)+'</td><td>'+MODULES.filter(m=>u.permissions?.[m[0]]===true).map(m=>esc(m[1])).join('، ')+'</td><td>'+esc(u.created_at||'')+'</td><td><button onclick="loadUserPermissions(\''+esc(u.user_id)+'\')">تعديل الصلاحيات</button></td></tr>').join('')||'<tr><td colspan="5" class="empty">لا يوجد مستخدمون بعد</td></tr>'}</tbody></table></div><div id="permissionsEditor" class="panel-body"></div></div>`;
 }
 async function loadUserPermissions(userId){
@@ -2137,19 +2137,19 @@ async function loadUserPermissions(userId){
  if(error||!data||data.role!=='user'){alert('تعذر تحميل صلاحيات المستخدم');return}
  const host=document.getElementById('permissionsEditor');
  host.dataset.userId=userId;
- host.innerHTML='<h3>تعديل صلاحيات المستخدم</h3>'+MODULES.map(([k,label])=>{const locked=k==='accounting';return '<label style="display:inline-flex;gap:6px;align-items:center;margin:6px 12px 6px 0"><input type="checkbox" class="editperm" value="'+k+'" '+(!locked&&data.permissions?.[k]===true?'checked':'')+' '+(locked?'disabled title="مقيدة للمدير حتى فصل بيانات الصناديق"':'')+'> '+esc(label)+(locked?' — لا تُمنح للمستخدمين حالياً':'')+'</label>'}).join('')+'<p><button class="primary" onclick="saveManagedPermissions()">حفظ الصلاحيات</button></p>';
+ host.innerHTML='<h3>تعديل صلاحيات المستخدم</h3>'+MODULES.map(([k,label])=>{const locked=['accounting','reports','users'].includes(k);return '<label style="display:inline-flex;gap:6px;align-items:center;margin:6px 12px 6px 0"><input type="checkbox" class="editperm" value="'+k+'" '+(!locked&&data.permissions?.[k]===true?'checked':'')+' '+(locked?'disabled title="هذه الصلاحية مقيدة للمدير حالياً"':'')+'> '+esc(label)+(locked?' — لا تُمنح للمستخدمين حالياً':'')+'</label>'}).join('')+'<p><button class="primary" onclick="saveManagedPermissions()">حفظ الصلاحيات</button></p>';
 }
 async function saveManagedPermissions(){
  const host=document.getElementById('permissionsEditor'),userId=host.dataset.userId;
  if(!userId)return;
- const permissions={dashboard:true};host.querySelectorAll('.editperm:checked').forEach(x=>{if(x.value!=='accounting')permissions[x.value]=true});
+ const permissions={dashboard:true};host.querySelectorAll('.editperm:checked').forEach(x=>{if(!['accounting','reports','users'].includes(x.value))permissions[x.value]=true});
  const {data,error}=await sb.functions.invoke('erp-admin-users',{body:{action:'set_permissions',user_id:userId,permissions}});
  if(error||data?.error){alert('تعذر تحديث الصلاحيات: '+(data?.error||error.message));return}
  alert('تم تحديث الصلاحيات وتسجيل العملية.');usersPage();
 }
 async function createManagedUser(){
  const email=val('newUserEmail').trim().toLowerCase(),password=val('newUserPassword');
- const permissions={dashboard:true};document.querySelectorAll('.perm:checked').forEach(x=>{if(x.value!=='accounting')permissions[x.value]=true});
+ const permissions={dashboard:true};document.querySelectorAll('.perm:checked').forEach(x=>{if(!['accounting','reports','users'].includes(x.value))permissions[x.value]=true});
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<12){alert('أدخل بريداً إلكترونياً صحيحاً وكلمة مرور لا تقل عن 12 حرفاً');return}
  const {data,error}=await sb.functions.invoke('erp-admin-users',{body:{action:'create_user',email,password,permissions}});
  if(error||data?.error){alert('تعذر إنشاء المستخدم: '+(data?.error||error.message));return}
