@@ -662,7 +662,7 @@ function inventoryIssueRenderEditor(mode='إدخال'){
  let body='<datalist id="iiItemCodes">'+itemOptions+'</datalist><section class="panel"><div class="panel-title">بيانات رأس المستند</div><div class="panel-body"><div class="gl-issue-form">'+
  '<label class="gl-issue-field"><span>نوع الصرف</span><select id="iiType"><option value="1" '+(d.issueType==='1'?'selected':'')+'>1 - أمر صرف مخزني</option></select></label>'+
  inventoryIssueField('رقم أمر الصرف','iiNo',d.issueNo)+inventoryIssueField('التاريخ','iiDate',d.date,'date')+
- '<label class="gl-issue-field"><span>مؤشر مرحّل</span><input id="iiPosted" type="checkbox" '+(d.posted?'checked':'')+'></label>'+
+ '<label class="gl-issue-field"><span>مؤشر مرحّل</span><input id="iiPosted" type="checkbox" '+(d.posted?'checked':'')+' disabled></label>'+
  inventoryIssueField('مرات الطباعة','iiPrintCount',d.printCount,'number','min="0" readonly')+
  inventoryIssueField('مركز التكلفة','iiCostCenter',d.costCenter)+inventoryIssueField('اسم المركز','iiCostCenterName',d.costCenterName)+
  inventoryIssueField('البيان','iiMemo',d.memo)+inventoryIssueField('رقم المرجع','iiReference',d.referenceNo)+inventoryIssueField('المستفيد','iiBeneficiary',d.beneficiary)+
