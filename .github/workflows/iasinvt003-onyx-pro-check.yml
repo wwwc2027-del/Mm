@@ -1,0 +1,45 @@
+name: IASINVT003 Onyx Pro UI Check
+
+on:
+  pull_request:
+    paths:
+      - "index.html"
+      - ".github/workflows/iasinvt003-onyx-pro-check.yml"
+  workflow_dispatch:
+
+jobs:
+  static-ui-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate IASINVT003 classic UI markup
+        run: |
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+
+          source = Path("index.html").read_text(encoding="utf-8")
+          required = [
+              'id="iasinvt003-onyx-pro-final"',
+              ".gl-inventory-issue .gl-classic-head",
+              ".gl-inventory-issue .gl-classic-side",
+              ".gl-inventory-issue .gl-classic-content",
+              "@media(max-width:650px)",
+          ]
+          missing = [item for item in required if item not in source]
+          if missing:
+              raise SystemExit("Missing expected Onyx Pro UI rules: " + ", ".join(missing))
+
+          class CheckParser(HTMLParser):
+              pass
+
+          CheckParser(convert_charrefs=True).feed(source)
+          style_start = source.rfind('<style id="iasinvt003-onyx-pro-final">')
+          style_end = source.find("</style>", style_start)
+          if style_start < 0 or style_end < 0:
+              raise SystemExit("Onyx Pro style block is incomplete")
+          css = source[style_start:style_end]
+          if css.count("{") != css.count("}"):
+              raise SystemExit("Unbalanced CSS braces in Onyx Pro style block")
+          print("IASINVT003 Onyx Pro UI static checks passed.")
+          PY
