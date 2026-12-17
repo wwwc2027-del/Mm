@@ -2191,7 +2191,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
 <script>
 /* طبقة الشاشات الكلاسيكية للأستاذ العام — تخزين محلي مترابط */
 (function(){
- const titles=GL_LISTS,ids={accountTypes:'IASGLS002',currencies:'IASGLS003',accountGroups:'IASGLS005',intermediaryAccounts:'IASGLS013',cashboxes:'IASGLS014',banks:'IASGLS015'};
+ const titles=GL_LISTS,ids={currencies:'IASGLS003',accountGroups:'IASGLS005',intermediaryAccounts:'IASGLS013',cashboxes:'IASGLS014',banks:'IASGLS015'};
  const screenNames={accountTypes:'أنواع الحسابات',reportTypes:'أنواع تقارير الحسابات',accountGroups:'مجموعات الحسابات',costCenterTypes:'أنواع مراكز التكلفة',costCenterGroups:'مجموعة مراكز التكلفة',currencies:'تهيئة العملات',fiscalPeriods:'إعداد فترات النظام',voucherTypes:'أنواع الوثائق',intermediaryAccounts:'الحسابات الوسيطة',cashboxes:'تهيئة الصناديق',banks:'تهيئة البنوك',guaranteeTypes:'أنواع الضمان',guaranteeProcedures:'أنواع إجراءات الضمان',guaranteeExtensions:'أنواع تمديد الضمان',costCenters:'دليل مراكز التكلفة'};
  let activeKey='',activeIndex=-1,activeCashCode='',activeCashTab='main',cashDraft=null;
  const today=()=>new Date().toLocaleDateString('ar-YE');
@@ -2235,7 +2235,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
  window.glClassicFindChoose=function(i){window.__glFindIndex=i;document.querySelectorAll('#glClassicFindRows tr').forEach(tr=>tr.classList.toggle('gl-row-selected',Number(tr.dataset.i)===i))};
  window.glClassicFindOK=function(){const i=window.__glFindIndex;if(i<0)return alert('اختر سجلاً من نتائج البحث.');closeModal();activeIndex=i;select(i);};
  const oldAdd=glSetupAdd;
- glSetupAdd=function(key,id){window.__glEditing={key:key,id:id||null};oldAdd(key,id)};
+ glSetupAdd=function(key,id){if(key==='fiscalPeriods'&&id){const fy=list(key).find(x=>x.id===id);const used=fy&&(db.journals||[]).some(j=>j.date>=fy.startDate&&j.date<=fy.endDate)||(db.opening||[]).some(o=>fy&&o.date>=fy.startDate&&o.date<=fy.endDate);if(used)return alert('لا يمكن تعديل تعريف السنة المالية بعد إدخال قيود أو أرصدة افتتاحية ضمنها.');}window.__glEditing={key:key,id:id||null};oldAdd(key,id)};
  window.glSetupAdd=glSetupAdd;
  const oldSave=save;
  save=function(){
@@ -2244,7 +2244,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
    const rows=list(e.key),rec=e.id?rows.find(x=>x.id===e.id):rows[rows.length-1];
    if(rec){const now=new Date().toISOString();if(!rec.createdAt){rec.createdAt=now;rec.createdBy=userLabel()}rec.updatedAt=now;rec.updatedBy=userLabel();}
   }
-  const result=oldSave();return result;
+  const result=oldSave();window.__glEditing=null;return result;
  };
  window.save=save;
  const oldVars=glSetupPage;
@@ -2309,8 +2309,39 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
  window.glSetupDelete=glSetupDelete;
  const oldSetupPage=glSetupPage;
  const oldGlSetupList=glSetupList;
- glSetupList=function(key,query){if(key==='cashboxes'||key==='banks'){activeKey=key;const rows=list(key);const q=String(query||'').toLowerCase();const filtered=rows.filter(x=>!q||JSON.stringify(x).toLowerCase().includes(q));document.getElementById('pageTitle').textContent=key==='banks'?'تهيئة البنوك':'تهيئة الصناديق';document.getElementById('view').innerHTML='<div class="panel"><div class="panel-title">'+screenNames[key]+' <small class="gl-classic-screen-id">'+ids[key]+'</small></div><div class="panel-body">'+toolbar(key)+'<div class="field"><label>بحث F9 — رقم أو اسم أو حساب</label><input id="glListSearch" oninput="glSetupList(\''+key+'\',this.value)" value="'+safe(query||'')+'"></div><div class="tablewrap"><table><thead><tr><th>الرقم</th><th>الاسم</th><th>الحساب التحليلي</th><th>العملة</th><th>الاستخدام / البنك</th><th>الحالة</th></tr></thead><tbody>'+filtered.map((x,i)=>'<tr data-gl-id="'+safe(x.id)+'" onclick="glClassicSelect('+i+')"><td>'+safe(x.code)+'</td><td>'+safe(x.name)+'</td><td>'+safe(x.accountCode)+'</td><td>'+safe(x.currencyCode)+'</td><td>'+safe(x.usage||x.branch||'—')+'</td><td>'+(x.stopped?'موقوف':'نشط')+'</td></tr>').join('')+(filtered.length?'':'<tr><td colspan="6" class="empty">لا توجد سجلات</td></tr>')+'</tbody></table></div>'+metaHTML(filtered[0]||null,ids[key])+'</div></div>';activeIndex=filtered.length?0:-1;return;}oldGlSetupList(key,query||'')};
+ glSetupList=function(key,query){if(key==='intermediaryAccounts'){activeKey=key;intermediaryPage();return;}if(key==='cashboxes'||key==='banks'){activeKey=key;const rows=list(key);const q=String(query||'').toLowerCase();const filtered=rows.filter(x=>!q||JSON.stringify(x).toLowerCase().includes(q));document.getElementById('pageTitle').textContent=key==='banks'?'تهيئة البنوك':'تهيئة الصناديق';document.getElementById('view').innerHTML='<div class="panel"><div class="panel-title">'+screenNames[key]+' <small class="gl-classic-screen-id">'+ids[key]+'</small></div><div class="panel-body">'+toolbar(key)+'<div class="field"><label>بحث F9 — رقم أو اسم أو حساب</label><input id="glListSearch" oninput="glSetupList(\''+key+'\',this.value)" value="'+safe(query||'')+'"></div><div class="tablewrap"><table><thead><tr><th>الرقم</th><th>الاسم</th><th>الحساب التحليلي</th><th>العملة</th><th>الاستخدام / البنك</th><th>الحالة</th></tr></thead><tbody>'+filtered.map((x,i)=>'<tr data-gl-id="'+safe(x.id)+'" onclick="glClassicSelect('+i+')"><td>'+safe(x.code)+'</td><td>'+safe(x.name)+'</td><td>'+safe(x.accountCode)+'</td><td>'+safe(x.currencyCode)+'</td><td>'+safe(x.usage||x.branch||'—')+'</td><td>'+(x.stopped?'موقوف':'نشط')+'</td></tr>').join('')+(filtered.length?'':'<tr><td colspan="6" class="empty">لا توجد سجلات</td></tr>')+'</tbody></table></div>'+metaHTML(filtered[0]||null,ids[key])+'</div></div>';activeIndex=filtered.length?0:-1;return;}oldGlSetupList(key,query||'')};
  window.glSetupList=glSetupList;
+
+ function intermediaryPage(){
+  const d=glSetupData(),purposes=['فروق العملة','الأصناف المفقودة','أوراق الدفع','أوراق القبض','فروق الاعتماد','ضريبة المبيعات','عمولات المندوبين'];
+  const accounts=leafAccounts(),local=d.currencies.find(c=>c.isLocal),foreign=d.currencies.filter(c=>c.isForeign);
+  let rows=d.intermediaryAccounts||[];
+  const tr=(purpose,currencyCode,existing)=>'<tr data-purpose="'+safe(purpose)+'" data-currency="'+safe(currencyCode||'')+'"><td>'+safe(purpose)+'</td><td><select class="intCurrency"><option value="">— غير مرتبط بعملة —</option>'+d.currencies.map(c=>'<option value="'+safe(c.code)+'" '+(c.code===(currencyCode||'')?'selected':'')+'>'+safe(c.code+' — '+c.name)+'</option>').join('')+'</select></td><td><select class="intAccount"><option value="">— اختر حساباً تحليلياً —</option>'+accounts.map(a=>'<option value="'+safe(a.code)+'" '+(a.code===(existing?.accountCode||'')?'selected':'')+'>'+safe(a.code+' — '+a.name)+'</option>').join('')+'</select></td></tr>';
+  let html='<div class="notice">هذه الشاشة تربط الحسابات التحليلية الوسيطة التي ينفذ النظام عليها قيوداً آلية. يجب إنشاء الحسابات أولاً في الدليل المحاسبي. عند اختيار نمط فروق العملة المتعددة يظهر سطر مستقل لكل عملة أجنبية.</div><div class="tablewrap"><table><thead><tr><th>الغرض</th><th>العملة</th><th>رقم الحساب التحليلي واسمه</th></tr></thead><tbody>';
+  purposes.forEach(p=>{
+   if(p==='فروق العملة'&&d.ledger.currencyDifferenceMode==='multiple'){
+    (foreign.length?foreign:[{code:''}]).forEach(c=>html+=tr(p,c.code,rows.find(x=>x.purpose===p&&x.currencyCode===c.code)));
+   }else{
+    const currency=p==='فروق العملة'?(local?.code||''):'';
+    html+=tr(p,currency,rows.find(x=>x.purpose===p&&(x.currencyCode||'')===currency)||rows.find(x=>x.purpose===p));
+   }
+  });
+  html+='</tbody></table></div><div class="actions" style="margin-top:12px"><button class="primary" onclick="glSaveIntermediary()">حفظ الحسابات الوسيطة</button><button onclick="glSetupPage()">تراجع</button></div>';
+  document.getElementById('pageTitle').innerHTML='الحسابات الوسيطة <small class="gl-classic-screen-id">IASGLS013</small>';
+  document.getElementById('view').innerHTML='<div class="panel"><div class="panel-title">الحسابات الوسيطة — تعريف الحسابات المرتبطة</div><div class="panel-body">'+toolbar('intermediaryAccounts')+html+metaHTML(rows[0]||null,'IASGLS013')+'</div></div>';
+ }
+ window.glSaveIntermediary=function(){
+  const d=glSetupData(),next=[];
+  document.querySelectorAll('#view tbody tr[data-purpose]').forEach((tr,i)=>{
+   const purpose=tr.dataset.purpose,currencyCode=tr.querySelector('.intCurrency')?.value||'',accountCode=tr.querySelector('.intAccount')?.value||'';
+   if(accountCode){if(!leafAccounts().some(a=>a.code===accountCode))return alert('الحساب الوسيط يجب أن يكون حساباً تحليلياً.');next.push({id:'int_'+purpose.replace(/\\s/g,'_')+'_'+(currencyCode||'local'),code:'INT-'+(i+1),name:purpose,accountCode,purpose,currencyCode,createdAt:new Date().toISOString(),createdBy:userLabel(),updatedAt:new Date().toISOString(),updatedBy:userLabel()});}
+  });
+  if(!next.length)return alert('أدخل حساباً وسيطاً واحداً على الأقل.');
+  if(next.some((x,i)=>next.slice(i+1).some(y=>x.purpose===y.purpose&&x.currencyCode===y.currencyCode)))return alert('يوجد تكرار للغرض والعملة.');
+  if(d.ledger.currencyDifferenceMode==='single'&&next.some(x=>x.purpose==='فروق العملة'&&x.currencyCode!==d.currencies.find(c=>c.isLocal)?.code))return alert('حساب فروق العملة يجب أن يكون بالعملة المحلية.');
+  d.intermediaryAccounts=next;save();alert('تم حفظ تعريفات الحسابات الوسيطة.');intermediaryPage();
+ };
+
  window.glCashEditor=cashEditor;
  document.addEventListener('keydown',function(e){if(!document.body.classList.contains('authenticated')&&!document.body.classList.contains('auth'))return;if(e.key==='F9'&&window.currentPage==='glSetup'){e.preventDefault();glClassicFind()}if(e.key==='F10'&&window.currentPage==='glSetup'){e.preventDefault();glClassicSave()}if(e.key==='Escape'&&document.getElementById('modal')?.classList.contains('show'))closeModal()});
  const oldInit=glSetupData;
