@@ -923,7 +923,7 @@ function postPayrollRecord(id){
  if(codes.some(code=>!leafAccounts().some(a=>a.code===code)))return alert('أحد حسابات الترحيل ليس حساباً تحليلياً صالحاً.');
  const nature=(code,n)=>{const a=account(code);return a&&(Number(a.natureCode)===n||a.nature===(n===1?'مدين':'دائن'))};
  if(!nature(cfg.expenseCode,1)||!nature(cfg.payableCode,2)||!nature(cfg.deductionCode,2))return alert('طبيعة حسابات الرواتب غير صحيحة.');
- const currencyError=invoicePostingCurrencyError(codes);if(currencyError)return alert(currencyError);
+ const currencyError=invoicePostingCurrencyError([cfg.expenseCode,net>0?cfg.payableCode:'',deductions>0?cfg.deductionCode:'']);if(currencyError)return alert(currencyError);
  const no='PR-'+row.code;if(db.journals.some(j=>j.no===no))return alert('يوجد قيد سابق لهذا المسير؛ راجع سجل التدقيق.');
  const lines=[{code:cfg.expenseCode,memo:'مصروف أجور '+row.code,dr:gross,cr:0}];
  if(net>0)lines.push({code:cfg.payableCode,memo:'صافي مستحق الموظف '+employee.name,dr:0,cr:net});
