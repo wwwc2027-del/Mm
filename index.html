@@ -547,7 +547,8 @@ function inventoryIssueField(label,id,value,type='text',extra=''){return '<label
 function inventoryIssueRenderEditor(mode='إدخال'){
  const d=inventoryIssueDraft;if(!d){inventoryIssueRenderList();return}
  const items=(d.items||[]).map((x,i)=>inventoryIssueItemRow(x,i)).join('');
- const itemOptions=(db.inventoryItems||[]).map(x=>'<option value="'+esc(x.code)+'">'+esc(x.name)+'</option>').join('');\n const body='<datalist id="iiItemCodes">'+itemOptions+'</datalist><section class="panel"><div class="panel-title">بيانات رأس المستند</div><div class="panel-body"><div class="gl-issue-form">'+
+ const itemOptions=(db.inventoryItems||[]).map(x=>'<option value="'+esc(x.code)+'">'+esc(x.name)+'</option>').join('');
+ const body='<datalist id="iiItemCodes">'+itemOptions+'</datalist><section class="panel"><div class="panel-title">بيانات رأس المستند</div><div class="panel-body"><div class="gl-issue-form">'+
  '<label class="gl-issue-field"><span>نوع الصرف</span><select id="iiType"><option value="1" '+(d.issueType==='1'?'selected':'')+'>1 - أمر صرف مخزني</option></select></label>'+
  inventoryIssueField('رقم أمر الصرف','iiNo',d.issueNo)+inventoryIssueField('التاريخ','iiDate',d.date,'date')+
  '<label class="gl-issue-field"><span>مؤشر مرحّل</span><input id="iiPosted" type="checkbox" '+(d.posted?'checked':'')+'></label>'+
