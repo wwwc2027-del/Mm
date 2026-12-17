@@ -692,6 +692,7 @@ function savePurchaseInvoice(id=''){
  const items=[...document.querySelectorAll('#piLines tr')].map(r=>({itemId:r.querySelector('.piItem').value,qty:Number(r.querySelector('.piQty').value),unitCost:Number(r.querySelector('.piCost').value)}));
  if(!code||!date||!supplier)return alert('أدخل رقم الفاتورة والتاريخ والمورد.');
  if(costCenterCode&&(!center||!project||center.status==='موقوف'||project.status==='موقوف'||project.status==='ملغي'))return alert('اختر مركز تكلفة تابعاً لمشروع نشط.');
+ if(costCenterCode){const centerError=invoiceCostCenterError({costCenterCode});if(centerError)return alert(centerError)}
  if((db.purchaseInvoices||[]).some(x=>x.code===code&&x.id!==id))return alert('رقم فاتورة النظام مستخدم مسبقاً.');
  if(!db.suppliers.some(x=>x.code===supplier))return alert('المورد المحدد غير موجود.');
  if(!items.length||items.some(x=>!db.inventoryItems.some(i=>i.id===x.itemId)||!Number.isFinite(x.qty)||x.qty<=0||!Number.isFinite(x.unitCost)||x.unitCost<0))return alert('أدخل صنفاً واحداً على الأقل وكميات وتكاليف صحيحة.');
