@@ -982,6 +982,7 @@ function operationalModuleClassicDecorate(title,screenId,page){
 }
 function operationalModulePage(page){
  const cfg=OP_MODULES[page];if(!cfg)return;
+ if(!hasPermission(page)){alert('ليس لديك صلاحية الوصول إلى هذه الوحدة.');showPage('home');return;}
  cfg.lists.forEach(x=>{if(!Array.isArray(db[x.key]))db[x.key]=[]});
  document.getElementById('pageTitle').textContent=cfg.title;
  const panels=cfg.lists.map(list=>{
