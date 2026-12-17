@@ -139,10 +139,11 @@ const seedAccounts=[
 function fresh(){return {accounts:seedAccounts.map(a=>({code:a[0],name:a[1],nature:a[2],type:a[3],parent:a[4]})),journals:[],cash:[],opening:[],company:'مؤسستك / شركتك'}}
 let db;try{db=JSON.parse(localStorage.getItem(KEY))||fresh()}catch(e){db=fresh()}db.inventoryItems=db.inventoryItems||[];db.stockMoves=db.stockMoves||[];
 db.accounts=db.accounts||[];
+db.returnSettlements=db.returnSettlements||[];
 db.generalLedgerSetup=db.generalLedgerSetup||{general:{documentLength:9,documentSequence:'auto-editable',postingMethod:'approval',dateMode:'auto-editable',backupReminderDays:30,costCenterMode:'optional',vatEnabled:false,fixedDate:false},ledger:{accountLength:9,accountCodeType:'numeric',currencyDifferenceMode:'single',decimalPlaces:2,costCenterLength:4},accountTypes:[],reportTypes:[],accountGroups:[],costCenterTypes:[],costCenterGroups:[],currencies:[{id:'cur_yer',code:'YER',name:'ريال يمني',symbol:'ر.ي',decimals:2,isLocal:true,rate:1}],fiscalPeriods:[],voucherTypes:[],intermediaryAccounts:[],costCenters:[],cashboxes:[],banks:[]};
 let cloudReady=false,cloudSyncTimer=null,cloudSyncChain=Promise.resolve();
 const CLOUD_MODULES={
- accounting:['accounts','accountMetadata','journals','cash','opening','company','chartVersion'],
+ accounting:['accounts','accountMetadata','journals','cash','opening','company','chartVersion','returnSettlements'],
  stores:['inventoryItems','stockMoves','inventoryAdjustments','stocktakePostingConfig','inventoryOpeningConfig'],
  purchases:['suppliers','purchaseOrders','purchaseInvoices','purchaseReturns','purchasePostingConfig'],
  sales:['customers','salesOrders','salesInvoices','salesReturns','salesPostingConfig'],
@@ -718,9 +719,63 @@ function postReturn(kind,id){
  moves.forEach(m=>{if(sales)db.stockMoves.push({id:'mov_sr_'+row.id+'_'+db.stockMoves.length,itemId:m.item.id,kind:'in',qty:m.qty,date:row.date,memo:'إعادة صنف من مرتجع مبيعات '+row.code,sourceType:'salesReturn',sourceId:row.id});else{const oldQty=stockQty(m.item),oldCost=Number(m.item.cost||0),newQty=oldQty-m.qty;if(newQty>0)m.item.cost=Math.max(0,(oldQty*oldCost-m.qty*m.price)/newQty);db.stockMoves.push({id:'mov_pr_'+row.id+'_'+db.stockMoves.length,itemId:m.item.id,kind:'out',qty:m.qty,date:row.date,memo:'إرجاع صنف للمورد '+row.code,sourceType:'purchaseReturn',sourceId:row.id})}});
  db.journals.push(journal);row.posted=true;row.status='مرحّل';row.journalId=journal.id;row.postedAt=new Date().toISOString();row.postingAccounts={...cfg};save();operationalModulePage(sales?'sales':'purchases');alert('تم ترحيل المرتجع والقيد وحركة المخزون.');
 }
+function returnSettlementBalance(kind,row){
+ const used=(db.returnSettlements||[]).filter(x=>x.kind===kind&&x.returnId===row.id&&x.posted).reduce((n,x)=>n+Number(x.localAmount||0),0);
+ return Math.max(0,Number(row.amount||0)-used);
+}
+function openReturnSettlement(kind,id){
+ const sales=kind==='sales',key=sales?'salesReturns':'purchaseReturns',row=(db[key]||[]).find(x=>x.id===id);
+ if(!row||!row.posted)return alert('يجب اختيار مرتجع مرحّل.');
+ if(!isAdmin()&&(!canSyncModule(sales?'sales':'purchases')||!canSyncModule('accounting')))return alert('يلزم صلاحيات المحاسبة ووحدة المرتجعات.');
+ const remaining=returnSettlementBalance(kind,row);
+ if(remaining<=0.000001)return alert('تمت تسوية كامل قيمة المرتجع بالفعل.');
+ const cashType=sales?'payment':'receipt',options=cashSetupOptions(cashType).filter(x=>{const c=(glSetupData().currencies||[]).find(y=>y.code===x.currencyCode);return c?.isLocal});
+ const voucherTypes=glSetupData().voucherTypes||[];
+ if(!options.length)return alert('لا يوجد صندوق أو بنك نشط بعملة محلية ومناسب لنوع الحركة.');
+ if(!voucherTypes.length)return alert('عرّف نوع وثيقة للسند في تهيئة الأستاذ العام.');
+ const cfg=(sales?db.salesPostingConfig:db.purchasePostingConfig)||{},partyCode=sales?cfg.customerCode:cfg.supplierCode;
+ if(!partyCode||!leafAccounts().some(a=>a.code===partyCode))return alert('حساب العميل/المورد المرتبط بالمرتجع غير مضبوط.');
+ const cashHtml=options.map(x=>'<option value="'+esc(x.kind+':'+x.setupCode)+'">'+esc((x.kind==='bank'?'بنك':'صندوق')+' — '+x.name+' ('+x.accountCode+')')+'</option>').join('');
+ const voucherHtml=voucherTypes.map(x=>'<option value="'+esc(x.code)+'">'+esc(x.code+' — '+x.name)+'</option>').join('');
+ const body='<div class="notice">'+(sales?'رد مبلغ للعميل مقابل مرتجع مبيعات':'استلام مبلغ مسترد من المورد مقابل مرتجع مشتريات')+' — المتبقي القابل للتسوية: <b>'+money(remaining)+'</b> بالعملة المحلية.</div><div class="gridform"><div class="field"><label>نوع الوثيقة</label><select id="rsVoucher">'+voucherHtml+'</select></div><div class="field"><label>رقم السند</label><input id="rsNo" readonly></div><div class="field wide"><label>الصندوق / البنك بعملة محلية</label><select id="rsCash">'+cashHtml+'</select></div><div class="field"><label>المبلغ المراد تسويته</label><input id="rsAmount" type="number" min="0.01" max="'+remaining.toFixed(2)+'" step="0.01" value="'+remaining.toFixed(2)+'"></div><div class="field"><label>التاريخ</label><input id="rsDate" type="date" value="'+new Date().toISOString().slice(0,10)+'"></div><div class="field wide"><label>البيان</label><input id="rsMemo" value="'+esc((sales?'رد للعميل عن المرتجع ':'مبلغ مسترد من المورد عن المرتجع ')+row.code)+'"></div></div><div class="notice">القيد '+(sales?'مدين حساب العميل، دائن الصندوق/البنك.':'مدين الصندوق/البنك، دائن حساب المورد.')+' ويرتبط السند بهذا المرتجع مباشرة. لا يمكن تجاوز المبلغ المتبقي.</div>';
+ openModal(sales?'رد مبلغ مرتجع مبيعات':'استرداد مبلغ مرتجع مشتريات',body,()=>postReturnSettlement(kind,id));
+ const syncNo=()=>{const v=(glSetupData().voucherTypes||[]).find(x=>x.code===val('rsVoucher'));const e=document.getElementById('rsNo');if(e)e.value=v?voucherNumberPreview(v):''};
+ document.getElementById('rsVoucher').addEventListener('change',syncNo);syncNo();
+}
+function postReturnSettlement(kind,id){
+ const sales=kind==='sales',key=sales?'salesReturns':'purchaseReturns',row=(db[key]||[]).find(x=>x.id===id);
+ if(!row||!row.posted)return alert('المرتجع غير موجود أو غير مرحّل.');
+ if(!isAdmin()&&(!canSyncModule(sales?'sales':'purchases')||!canSyncModule('accounting')))return alert('لا تملك صلاحيات ترحيل التسوية.');
+ const amount=Number(val('rsAmount')),date=val('rsDate'),selection=val('rsCash'),voucher=(glSetupData().voucherTypes||[]).find(x=>x.code===val('rsVoucher'));
+ if(!Number.isFinite(amount)||amount<=0||!date||!selection||!voucher)return alert('أكمل المبلغ والتاريخ والصندوق/البنك ونوع الوثيقة.');
+ const remaining=returnSettlementBalance(kind,row);
+ if(amount>remaining+0.000001)return alert('المبلغ يتجاوز الرصيد المتبقي القابل للتسوية لهذا المرتجع.');
+ const [cashKind,setupCode]=selection.split(':'),setup=(cashKind==='cashbox'?glSetupData().cashboxes:glSetupData().banks).find(x=>x.code===setupCode);
+ if(!setup||setup.stopped)return alert('الصندوق/البنك غير معرف أو موقوف.');
+ const currency=(glSetupData().currencies||[]).find(x=>x.code===setup.currencyCode);
+ if(!currency?.isLocal)return alert('يجب أن يكون الصندوق/البنك المختار بعملة المنشأة المحلية.');
+ if(cashKind==='cashbox'&&!(setup.usage==='قبض وصرف'||(sales?setup.usage==='صرف':setup.usage==='قبض')))return alert('استخدام الصندوق لا يسمح بنوع التسوية.');
+ const cashCode=setup.accountCode,cashAccount=account(cashCode),cfg=(sales?db.salesPostingConfig:db.purchasePostingConfig)||{},partyCode=sales?cfg.customerCode:cfg.supplierCode;
+ if(!cashAccount||!leafAccounts().some(a=>a.code===cashCode)||!leafAccounts().some(a=>a.code===partyCode)||cashCode===partyCode)return alert('حساب الصندوق/البنك أو العميل/المورد غير صالح.');
+ const no=val('rsNo').trim();
+ if(!no||no!==voucherNumberPreview(voucher))return alert('تسلسل رقم السند تغير؛ أعد فتح شاشة التسوية.');
+ if(db.journals.some(j=>j.no===no)||db.cash.some(c=>c.no===no))return alert('رقم السند مستخدم مسبقاً.');
+ if((db.returnSettlements||[]).some(x=>x.voucherNo===no))return alert('رقم التسوية مستخدم مسبقاً.');
+ const lines=sales?
+  [{code:partyCode,dr:amount,cr:0,memo:'تسوية رصيد دائن للعميل — '+row.code},{code:cashCode,dr:0,cr:amount,memo:'رد نقدي للعميل — '+row.code}]:
+  [{code:cashCode,dr:amount,cr:0,memo:'استلام مبلغ مسترد من المورد — '+row.code},{code:partyCode,dr:0,cr:amount,memo:'تسوية رصيد مدين للمورد — '+row.code}];
+ const journal={id:'jrs_'+crypto.randomUUID(),no,date,memo:val('rsMemo'),lines,total:amount,posted:true,postedAt:new Date().toISOString(),sourceType:'returnSettlement',sourceId:row.id};
+ const error=validateJournalData(journal);if(error)return alert('تعذر ترحيل التسوية: '+error);
+ const settlement={id:'rs_'+crypto.randomUUID(),kind,returnId:row.id,returnCode:row.code,party:row[sales?'customer':'supplier'],voucherNo:no,date,amount,localAmount:amount,currencyCode:currency.code,cashCode,cashName:setup.name,cashSetupKind:cashKind,cashSetupCode:setupCode,journalId:journal.id,posted:true,postedAt:new Date().toISOString()};
+ db.journals.push(journal);
+ db.cash.push({type:sales?'payment':'receipt',no,voucherTypeCode:voucher.code,date,party:settlement.party,cashCode,cashName:setup.name,cashSetupKind:cashKind,cashSetupCode:setupCode,currencyCode:currency.code,currencySymbol:currency.symbol,amount,exchangeRate:1,localAmount:amount,memo:journal.memo,journalId:journal.id,sourceType:'returnSettlement',sourceId:row.id,returnId:row.id});
+ db.returnSettlements=db.returnSettlements||[];db.returnSettlements.push(settlement);
+ if(voucher.sequenceMode==='موحد')glSetupData().voucherSequence=(Number(glSetupData().voucherSequence)||1)+1;else voucher.nextNumber=(Number(voucher.nextNumber)||1)+1;
+ save();closeModal();operationalModulePage(sales?'sales':'purchases');alert('تم ترحيل تسوية المرتجع وربطها بالسند والقيد. المتبقي بعد التسوية: '+money(returnSettlementBalance(kind,row)));
+}
 function returnManagementPanel(kind){
  const sales=kind==='sales',key=sales?'salesReturns':'purchaseReturns',rows=db[key]||[];
- return '<div class="panel"><div class="panel-title">'+(sales?'مرتجعات المبيعات':'مرتجعات المشتريات')+' — '+rows.length+'</div><div class="panel-body"><div class="actions no-print"><button class="primary" onclick="openReturnModal(&quot;'+kind+'&quot;)">＋ إنشاء مرتجع من فاتورة مرحلة</button></div><div class="tablewrap"><table><thead><tr><th>رقم المرتجع</th><th>الفاتورة الأصلية</th><th>الطرف</th><th>التاريخ</th><th>القيمة</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+esc(x.code)+'</td><td>'+esc((db[sales?'salesInvoices':'purchaseInvoices']||[]).find(y=>y.id===x.sourceInvoiceId)?.code||'')+'</td><td>'+esc(x[sales?'customer':'supplier'])+'</td><td>'+esc(x.date)+'</td><td>'+money(x.amount)+'</td><td>'+(x.posted?'مرحّل':'مسودة')+'</td><td>'+(x.posted?'—':'<button onclick="openReturnModal(&quot;'+kind+'&quot;,&quot;'+esc(x.id)+'&quot;)">تعديل</button> <button class="success" onclick="postReturn(&quot;'+kind+'&quot;,&quot;'+esc(x.id)+'&quot;)">اعتماد وترحيل</button>')+'</td></tr>').join('')||'<tr><td colspan="7" class="empty">لا توجد مرتجعات.</td></tr>'+'</tbody></table></div></div></div>';
+ return '<div class="panel"><div class="panel-title">'+(sales?'مرتجعات المبيعات':'مرتجعات المشتريات')+' — '+rows.length+'</div><div class="panel-body"><div class="actions no-print"><button class="primary" onclick="openReturnModal(&quot;'+kind+'&quot;)">＋ إنشاء مرتجع من فاتورة مرحلة</button></div><div class="tablewrap"><table><thead><tr><th>رقم المرتجع</th><th>الفاتورة الأصلية</th><th>الطرف</th><th>التاريخ</th><th>القيمة</th><th>المسدد/المسترد</th><th>المتبقي</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody>'+rows.map(x=>{const settled=Number(x.amount)-returnSettlementBalance(kind,x);return '<tr><td>'+esc(x.code)+'</td><td>'+esc((db[sales?'salesInvoices':'purchaseInvoices']||[]).find(y=>y.id===x.sourceInvoiceId)?.code||'')+'</td><td>'+esc(x[sales?'customer':'supplier'])+'</td><td>'+esc(x.date)+'</td><td>'+money(x.amount)+'</td><td>'+money(Math.max(0,settled))+'</td><td>'+money(returnSettlementBalance(kind,x))+'</td><td>'+(x.posted?'مرحّل':'مسودة')+'</td><td>'+(x.posted&&returnSettlementBalance(kind,x)>0.000001?'<button class="success" onclick="openReturnSettlement(&quot;'+kind+'&quot;,&quot;'+esc(x.id)+'&quot;)">'+(sales?'رد مبلغ للعميل':'استلام استرداد المورد')+'</button>':x.posted?'مكتمل':'<button onclick="openReturnModal(&quot;'+kind+'&quot;,&quot;'+esc(x.id)+'&quot;)">تعديل</button> <button class="success" onclick="postReturn(&quot;'+kind+'&quot;,&quot;'+esc(x.id)+'&quot;)">اعتماد وترحيل</button>')+'</td></tr>'}).join('')||'<tr><td colspan="9" class="empty">لا توجد مرتجعات.</td></tr>'+'</tbody></table></div><div class="notice">التسوية الجزئية أو الكاملة مرتبطة بالمرتجع المرحّل وتُنشئ سند قبض/صرف وقيداً محاسبياً. لا يدعم هذا الإصدار حتى الآن تخصيص الرصيد الدائن/المدين بين عدة فواتير أو منع التزامن بين أجهزة متعددة على مستوى قاعدة البيانات.</div></div></div>';
 }
 
 function operationalFieldControl(page,key,f,value){
