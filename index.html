@@ -191,6 +191,10 @@ function restorePostingSnapshot(snapshot){
  Object.assign(db,snapshot);
  try{localStorage.setItem(KEY,JSON.stringify(db));}catch(_){}
 }
+async function finalizeAtomicPosting(keys,snapshot,page){
+ try{await commitCloudModulesAtomic(keys);return true;}
+ catch(e){restorePostingSnapshot(snapshot);closeModal();if(page==='stores')storesPage();else if(page)operationalModulePage(page);alert('أُلغي الترحيل ولم يُحفظ أي جزء من العملية في Supabase: '+e.message);return false;}
+}
 async function syncCloudData(){
  if(!cloudReady||cloudSyncBlocked||!currentUser||!currentAccess?.workspace_id)return;
  for(const key of Object.keys(CLOUD_MODULES)){
@@ -302,8 +306,9 @@ function saveStocktake(){
  db.inventoryAdjustments=db.inventoryAdjustments||[];db.inventoryAdjustments.push({id:'stk_'+Date.now(),code:'ST-'+String(db.inventoryAdjustments.length+1).padStart(5,'0'),itemId:item.id,date,bookQty,countedQty,difference:countedQty-bookQty,reason,posted:false,status:'مسودة'});
  save();closeModal();storesPage();
 }
-function postStocktake(id){
+async function postStocktake(id){
  const r=(db.inventoryAdjustments||[]).find(x=>x.id===id);if(!r)return;if(r.posted)return alert('محضر الجرد مرحّل.');
+ const rollbackSnapshot=JSON.parse(JSON.stringify(db));
  if(!isAdmin()&&(!canSyncModule('stores')||!canSyncModule('accounting')))return alert('يلزم صلاحيات المخازن والمحاسبة.');
  const item=db.inventoryItems.find(x=>x.id===r.itemId);if(!item)return alert('الصنف غير موجود.');
  const current=stockQty(item);if(Math.abs(current-Number(r.bookQty))>.0005)return alert('تغير الرصيد بعد العد؛ أعد الجرد قبل الترحيل.');
@@ -317,7 +322,9 @@ function postStocktake(id){
  const j={id:'jstk_'+r.id,no,date:r.date,memo:'تسوية جرد '+item.name,lines,total:value,posted:true,sourceType:'stocktake',sourceId:r.id};
  const err=validateJournalData(j);if(err)return alert('تعذر ترحيل الجرد: '+err);
  db.stockMoves.push({id:'mov_stk_'+r.id,itemId:item.id,kind:diff>0?'in':'out',qty:Math.abs(diff),date:r.date,memo:'تسوية جرد '+r.code,sourceType:'stocktake',sourceId:r.id});
- db.journals.push(j);r.posted=true;r.status='مرحّل';r.journalId=j.id;r.postedAt=new Date().toISOString();save();storesPage();alert('تم ترحيل تسوية الجرد محاسبياً ومخزنياً.');
+ db.journals.push(j);r.posted=true;r.status='مرحّل';r.journalId=j.id;r.postedAt=new Date().toISOString();
+ if(!await finalizeAtomicPosting(['stores','accounting'],rollbackSnapshot,'stores'))return;
+ save();storesPage();alert('تم ترحيل تسوية الجرد وحفظها محاسبياً ومخزنياً في Supabase.');
 }
 function stocktakePanel(){
  const rows=db.inventoryAdjustments||[];
@@ -769,9 +776,10 @@ function productionConversionCost(order){
  return (db.workshopJobs||[]).filter(x=>x.workOrder===order.code&&x.posted).reduce((n,x)=>n+Number(x.cost||0),0);
 }
 function productionTotalCost(order){return Number(order.materialCost||0)+productionConversionCost(order)}
-function postWorkshopJob(id){
+async function postWorkshopJob(id){
  const job=(db.workshopJobs||[]).find(x=>x.id===id);if(!job)return;
  if(job.posted)return alert('تكلفة الورشة مرحلة مسبقاً.');
+ const rollbackSnapshot=JSON.parse(JSON.stringify(db));
  if(!isAdmin()&&(!canSyncModule('manufacturing')||!canSyncModule('accounting')))return alert('يلزم صلاحيات التصنيع والمحاسبة.');
  const order=(db.workOrders||[]).find(x=>x.code===job.workOrder);
  if(!order||!order.issued||order.completed)return alert('يجب ربط تكلفة الورشة بأمر إنتاج بدأ ولم يُستكمل بعد.');
@@ -784,7 +792,9 @@ function postWorkshopJob(id){
  const no='MFG-JOB-'+job.code;if((db.journals||[]).some(x=>x.no===no))return alert('يوجد قيد سابق لتكلفة الورشة.');
  const journal={id:'jmfg_job_'+job.id,no,date,memo:'تحميل تكلفة ورشة لأمر الإنتاج '+order.code+' — '+job.description,lines:[{code:cfg.wipCode,dr:amount,cr:0,memo:'تكلفة تحويل تحت التشغيل '+job.code},{code:cfg.payableCode,dr:0,cr:amount,memo:'استحقاق تكلفة ورشة '+job.code}],total:amount,posted:true,sourceType:'workshopJob',sourceId:job.id};
  const error=validateJournalData(journal);if(error)return alert('تعذر ترحيل تكلفة الورشة: '+error);
- db.journals.push(journal);job.posted=true;job.journalId=journal.id;job.postedAt=new Date().toISOString();job.postingAccounts={wipCode:cfg.wipCode,payableCode:cfg.payableCode};save();operationalModulePage('manufacturing');alert('تم تحميل تكلفة الورشة على إنتاج تحت التشغيل.');
+ db.journals.push(journal);job.posted=true;job.journalId=journal.id;job.postedAt=new Date().toISOString();job.postingAccounts={wipCode:cfg.wipCode,payableCode:cfg.payableCode};
+ if(!await finalizeAtomicPosting(['manufacturing','accounting'],rollbackSnapshot,'manufacturing'))return;
+ save();operationalModulePage('manufacturing');alert('تم تحميل تكلفة الورشة وحفظها مع القيد في Supabase.');
 }
 function addBomLine(itemId='',qty=1){
  const host=document.getElementById('bomLines');if(!host)return;
@@ -829,9 +839,10 @@ function saveProductionOrder(id=''){
  db.workOrders=db.workOrders||[];if(id){const ix=db.workOrders.findIndex(x=>x.id===id);if(ix<0)return;db.workOrders[ix]=row}else db.workOrders.push(row);
  save();closeModal();operationalModulePage('manufacturing');
 }
-function startProductionOrder(id){
+async function startProductionOrder(id){
  const order=(db.workOrders||[]).find(x=>x.id===id);if(!order)return;
  if(order.issued||order.completed)return alert('تم صرف مواد هذا الأمر أو إكماله مسبقاً.');
+ const rollbackSnapshot=JSON.parse(JSON.stringify(db));
  if(!isAdmin()&&(!canSyncModule('manufacturing')||!canSyncModule('stores')||!canSyncModule('accounting')))return alert('يلزم صلاحيات التصنيع والمخازن والمحاسبة.');
  const bom=(db.billOfMaterials||[]).find(x=>x.id===order.bomId&&x.active!==false),finished=(db.inventoryItems||[]).find(x=>x.id===order.finishedItemId);
  if(!bom||!finished||bom.finishedItemId!==finished.id)return alert('قائمة المواد أو الصنف التام غير صالح.');
@@ -848,7 +859,8 @@ function startProductionOrder(id){
  const error=validateJournalData(journal);if(error)return alert('تعذر ترحيل صرف المواد: '+error);
  materials.forEach(m=>db.stockMoves.push({id:'mfgout_'+crypto.randomUUID(),itemId:m.itemId,kind:'out',qty:m.qty,date:order.startDate,memo:'صرف لأمر الإنتاج '+order.code,sourceType:'productionIssue',sourceId:order.id}));
  db.journals.push(journal);order.issued=true;order.issuedAt=new Date().toISOString();order.issuedMaterials=materials;order.materialCost=total;order.status='قيد التنفيذ';order.issueJournalId=journal.id;order.postingAccounts={...cfg};
- save();operationalModulePage('manufacturing');alert('تم صرف المواد وترحيل تكلفة المواد المباشرة إلى إنتاج تحت التشغيل.');
+ if(!await finalizeAtomicPosting(['manufacturing','stores','accounting'],rollbackSnapshot,'manufacturing'))return;
+ save();operationalModulePage('manufacturing');alert('تم صرف المواد وحفظ التصنيع والمخزون والقيد معاً في Supabase.');
 }
 function completeProductionOrder(id){
  const order=(db.workOrders||[]).find(x=>x.id===id);if(!order)return;
@@ -859,8 +871,9 @@ function completeProductionOrder(id){
  const body='<div class="notice">الكمية المخططة: <b>'+money(order.quantity)+'</b> — إجمالي تكلفة الإنتاج المرحلة: <b>'+money(productionTotalCost(order))+'</b>. أدخل الكمية الجيدة المستلمة فعلياً. ستُحمّل إجمالي التكاليف المرحلة على الكمية الجيدة؛ الهالك والتكاليف الصناعية غير المباشرة غير المسجلة في الورش تحتاج معالجة مستقلة.</div><div class="gridform"><div class="field"><label>الكمية الجيدة المستلمة</label><input id="mfgActualQty" type="number" min="0.001" max="'+Number(order.quantity)+'" step="0.001" value="'+Number(order.quantity)+'"></div><div class="field"><label>تاريخ الاستلام</label><input id="mfgReceiptDate" type="date" value="'+(order.endDate||new Date().toISOString().slice(0,10))+'"></div></div>';
  openModal('استلام الإنتاج التام — '+order.code,body,()=>postProductionReceipt(id));
 }
-function postProductionReceipt(id){
+async function postProductionReceipt(id){
  const order=(db.workOrders||[]).find(x=>x.id===id);if(!order||!order.issued||order.completed)return alert('أمر الإنتاج غير صالح أو تم استلامه مسبقاً.');
+ const rollbackSnapshot=JSON.parse(JSON.stringify(db));
  if(!isAdmin()&&(!canSyncModule('manufacturing')||!canSyncModule('stores')||!canSyncModule('accounting')))return alert('يلزم صلاحيات التصنيع والمخازن والمحاسبة.');
  const finished=(db.inventoryItems||[]).find(x=>x.id===order.finishedItemId),cfg=order.postingAccounts||db.manufacturingConfig||{},inv=account(cfg.inventoryCode),wip=account(cfg.wipCode),amount=productionTotalCost(order),planned=Number(order.quantity),qty=Number(val('mfgActualQty')),date=val('mfgReceiptDate'),pendingJobs=(db.workshopJobs||[]).filter(x=>x.workOrder===order.code&&!x.posted);
  if(pendingJobs.length)return alert('توجد تكاليف ورشة غير مرحلة مرتبطة بأمر الإنتاج؛ رحّلها أو احذفها قبل استلام المنتج.');
@@ -874,7 +887,8 @@ function postProductionReceipt(id){
  const oldQty=stockQty(finished),oldCost=Number(finished.cost||0);if(oldQty+qty>0)finished.cost=(oldQty*oldCost+amount)/(oldQty+qty);
  db.stockMoves.push({id:'mfgin_'+crypto.randomUUID(),itemId:finished.id,kind:'in',qty,date,memo:'استلام إنتاج أمر '+order.code,sourceType:'productionReceipt',sourceId:order.id});
  db.journals.push(journal);order.completed=true;order.completedAt=new Date().toISOString();order.actualQty=qty;order.receiptDate=date;order.status='مكتمل';order.receiptJournalId=journal.id;order.actualUnitCost=amount/qty;order.totalProductionCost=amount;order.conversionCost=productionConversionCost(order);order.postingAccounts={...cfg};
- save();closeModal();operationalModulePage('manufacturing');alert('تم استلام الكمية الفعلية وترحيل تكلفة المواد المباشرة. تم تحميل تكلفة المواد المباشرة وتكاليف الورش المرحلة على الكمية الجيدة المستلمة؛ لم يُرحّل الهالك أو التكاليف الصناعية غير المباشرة غير المسجلة في الورش.');
+ if(!await finalizeAtomicPosting(['manufacturing','stores','accounting'],rollbackSnapshot,'manufacturing'))return;
+ save();closeModal();operationalModulePage('manufacturing');alert('تم استلام الإنتاج وحفظ التصنيع والمخزون والقيد معاً في Supabase. تم تحميل التكاليف المرحلة على الكمية الجيدة؛ الهالك والتكاليف الصناعية غير المباشرة غير المسجلة ما زالت خارج هذه المرحلة.');
 }
 function productionWipPanel(){
  const orders=(db.workOrders||[]).filter(x=>x.issued&&!x.completed);
