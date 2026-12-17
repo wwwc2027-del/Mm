@@ -143,7 +143,7 @@ db.generalLedgerSetup=db.generalLedgerSetup||{general:{documentLength:9,document
 let cloudReady=false,cloudSyncTimer=null,cloudSyncChain=Promise.resolve();
 const CLOUD_MODULES={
  accounting:['accounts','accountMetadata','journals','cash','opening','company'],
- stores:['inventoryItems','stockMoves','inventoryAdjustments','stocktakePostingConfig'],
+ stores:['inventoryItems','stockMoves','inventoryAdjustments','stocktakePostingConfig','inventoryOpeningConfig'],
  purchases:['suppliers','purchaseOrders','purchaseInvoices','purchaseReturns','purchasePostingConfig'],
  sales:['customers','salesOrders','salesInvoices','salesReturns'],
  hr:['employees','attendance','payroll'],
@@ -211,6 +211,20 @@ function inventoryInit(){db.inventoryItems=db.inventoryItems||[];db.stockMoves=d
 function inventoryBalance(id){return db.inventoryItems.find(x=>x.id===id)?.opening||0 + 0}
 function stockQty(item){return Number(item.opening||0)+db.stockMoves.filter(m=>m.itemId===item.id).reduce((n,m)=>n+(m.kind==='in'?1:-1)*Number(m.qty),0)}
 
+
+function inventoryOpeningConfigPage(){
+ const c=db.inventoryOpeningConfig||{},a=leafAccounts();
+ const opt=(k,l)=>'<div class="field"><label>'+l+'</label><select id="ioc_'+k+'"><option value="">اختر حساباً</option>'+a.map(x=>'<option value="'+esc(x.code)+'" '+(c[k]===x.code?'selected':'')+'>'+esc(x.code+' — '+x.name)+'</option>').join('')+'</select></div>';
+ document.getElementById('view').innerHTML='<div class="panel"><div class="panel-title">إعداد قيد الرصيد المخزني الافتتاحي</div><div class="panel-body"><div class="notice">عند إنشاء صنف برصيد افتتاحي، سيُثبت المخزون مديناً وحساب رصيد المخزون الافتتاحي دائناً بقيمة الكمية مضروبة في تكلفة الوحدة. لا يُسمح بتغيير الكمية الافتتاحية بعد حفظ الصنف.</div><div class="gridform">'+opt('inventoryCode','حساب المخزون')+opt('offsetCode','حساب رصيد المخزون الافتتاحي')+'</div><button class="primary" onclick="saveInventoryOpeningConfig()">حفظ الإعدادات</button></div></div>';
+}
+function saveInventoryOpeningConfig(){
+ const c={inventoryCode:val('ioc_inventoryCode'),offsetCode:val('ioc_offsetCode')};
+ if(!c.inventoryCode||!c.offsetCode||c.inventoryCode===c.offsetCode||![c.inventoryCode,c.offsetCode].every(x=>leafAccounts().some(a=>a.code===x)))return alert('اختر حسابين تحليليين مختلفين وصالحين.');
+ const inv=account(c.inventoryCode),off=account(c.offsetCode);
+ if(!(Number(inv.natureCode)===1||inv.nature==='مدين')||!(Number(off.natureCode)===2||off.nature==='دائن'))return alert('طبيعة حساب المخزون مدينة وحساب الرصيد الافتتاحي دائنة.');
+ db.inventoryOpeningConfig=c;save();alert('تم حفظ إعداد قيد المخزون الافتتاحي.');
+}
+
 function stocktakeConfigPage(){
  const c=db.stocktakePostingConfig||{},a=leafAccounts();
  const opt=(k,l)=>'<div class="field"><label>'+l+'</label><select id="stc_'+k+'"><option value="">اختر حساباً</option>'+a.map(x=>'<option value="'+esc(x.code)+'" '+(c[k]===x.code?'selected':'')+'>'+esc(x.code+' — '+x.name)+'</option>').join('')+'</select></div>';
@@ -260,7 +274,7 @@ function storesPage(){
  inventoryInit();
  const rows=db.inventoryItems.map(x=>({...x,qty:stockQty(x)}));
  document.getElementById('view').innerHTML=`<div class="cards"><div class="metric"><small>عدد الأصناف</small><strong>${rows.length}</strong></div><div class="metric"><small>إجمالي الكميات المتاحة</small><strong>${money(rows.reduce((n,x)=>n+x.qty,0))}</strong></div><div class="metric"><small>حركات المخزون</small><strong>${db.stockMoves.length}</strong></div><div class="metric"><small>أصناف وصلت حد إعادة الطلب</small><strong>${rows.filter(x=>x.qty<=Number(x.reorder||0)).length}</strong></div></div>
- <div class="panel"><div class="panel-title">إدارة المخزون والأصناف</div><div class="panel-body"><div class="actions no-print"><button class="primary" onclick="inventoryItemModal()">＋ إضافة صنف</button><button onclick="alert('الحركات المخزنية اليدوية موقوفة مؤقتاً لمنع تغيير الرصيد دون مستند مالي؛ استخدم فاتورة مشتريات أو مبيعات أو محضر جرد.')">حركة مخزنية يدوية — موقوفة</button><button onclick="inventoryExport()">تصدير CSV</button></div><div class="tablewrap"><table><thead><tr><th>الرمز</th><th>اسم الصنف</th><th>الوحدة</th><th>حد الطلب</th><th>الرصيد الحالي</th><th>التكلفة</th><th>الإجراءات</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.code)}</td><td>${esc(x.name)}</td><td>${esc(x.unit)}</td><td class="num">${money(x.reorder)}</td><td class="num"><b>${money(x.qty)}</b></td><td class="num">${money(x.cost)}</td><td><button onclick="inventoryItemModal('${esc(x.id)}')">تعديل</button> <button onclick="stockHistory('${esc(x.id)}')">الحركة</button></td></tr>`).join('')||'<tr><td colspan="7" class="empty">لا توجد أصناف. أضف أول صنف للبدء.</td></tr>'}</tbody></table></div></div></div>
+ <div class="panel"><div class="panel-title">إدارة المخزون والأصناف</div><div class="panel-body"><div class="actions no-print"><button class="primary" onclick="inventoryItemModal()">＋ إضافة صنف</button><button onclick="inventoryOpeningConfigPage()">إعداد الرصيد الافتتاحي</button><button onclick="alert('الحركات المخزنية اليدوية موقوفة مؤقتاً لمنع تغيير الرصيد دون مستند مالي؛ استخدم فاتورة مشتريات أو مبيعات أو محضر جرد.')">حركة مخزنية يدوية — موقوفة</button><button onclick="inventoryExport()">تصدير CSV</button></div><div class="tablewrap"><table><thead><tr><th>الرمز</th><th>اسم الصنف</th><th>الوحدة</th><th>حد الطلب</th><th>الرصيد الحالي</th><th>التكلفة</th><th>الإجراءات</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.code)}</td><td>${esc(x.name)}</td><td>${esc(x.unit)}</td><td class="num">${money(x.reorder)}</td><td class="num"><b>${money(x.qty)}</b></td><td class="num">${money(x.cost)}</td><td><button onclick="inventoryItemModal('${esc(x.id)}')">تعديل</button> <button onclick="stockHistory('${esc(x.id)}')">الحركة</button></td></tr>`).join('')||'<tr><td colspan="7" class="empty">لا توجد أصناف. أضف أول صنف للبدء.</td></tr>'}</tbody></table></div></div></div>
  <div class="panel"><div class="panel-title">آخر حركات المخزون</div><div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>الصنف</th><th>نوع الحركة</th><th>الكمية</th><th>البيان</th></tr></thead><tbody>${db.stockMoves.slice(-8).reverse().map(m=>{let x=db.inventoryItems.find(a=>a.id===m.itemId);return `<tr><td>${esc(m.date)}</td><td>${esc(x?.name||'صنف محذوف')}</td><td>${m.kind==='in'?'وارد':'صادر'}</td><td class="num">${money(m.qty)}</td><td>${esc(m.memo||'')}</td></tr>`}).join('')||'<tr><td colspan="5" class="empty">لا توجد حركات مخزنية</td></tr>'}</tbody></table></div></div>`;
  document.getElementById('view').innerHTML+=stocktakePanel();
 }
@@ -270,8 +284,20 @@ function inventoryItemModal(id=''){
  const code=val('itCode').trim(),name=val('itName').trim(),unit=val('itUnit').trim()||'قطعة',opening=Number(val('itOpening')),reorder=Number(val('itReorder')),cost=Number(val('itCost'));
  if(!code||!name||![opening,reorder,cost].every(Number.isFinite)||opening<0||reorder<0||cost<0){alert('أدخل الرمز والاسم وكميات وتكلفة صحيحة غير سالبة.');return}
  if(db.inventoryItems.some(a=>a.code===code&&a.id!==id)){alert('رمز الصنف مستخدم بالفعل.');return}
- if(id){let old=db.inventoryItems.find(a=>a.id===id);if(old.opening!==opening&&db.stockMoves.some(m=>m.itemId===id)){alert('لا يمكن تغيير الرصيد الافتتاحي بعد تسجيل حركات؛ استخدم حركة تسوية.');return}Object.assign(old,{code,name,unit,opening,reorder,cost})}
- else db.inventoryItems.push({id:'itm_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),code,name,unit,opening,reorder,cost});
+ if(id){let old=db.inventoryItems.find(a=>a.id===id);if(old.opening!==opening){alert('لا يمكن تغيير الرصيد الافتتاحي بعد إنشاء الصنف؛ استخدم محضر جرد وتسوية معتمداً.');return}Object.assign(old,{code,name,unit,opening,reorder,cost})}
+ else {
+  const item={id:'itm_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),code,name,unit,opening,reorder,cost};
+  if(opening>0){
+   const cfg=db.inventoryOpeningConfig||{},inv=account(cfg.inventoryCode),off=account(cfg.offsetCode),amount=opening*cost;
+   if(!inv||!off||![cfg.inventoryCode,cfg.offsetCode].every(c=>leafAccounts().some(a=>a.code===c))){alert('أدخل إعداد حساب المخزون الافتتاحي قبل إنشاء صنف له رصيد افتتاحي.');return}
+   if(!(Number(inv.natureCode)===1||inv.nature==='مدين')||!(Number(off.natureCode)===2||off.nature==='دائن')||!Number.isFinite(amount)||amount<=0){alert('حسابات أو تكلفة الرصيد الافتتاحي غير صحيحة.');return}
+   const no='IO-'+code;if(db.journals.some(j=>j.no===no)){alert('يوجد قيد افتتاحي سابق برقم الصنف.');return}
+   const journal={id:'jio_'+item.id,no,date:new Date().toISOString().slice(0,10),memo:'رصيد مخزني افتتاحي للصنف '+code,lines:[{code:cfg.inventoryCode,memo:'إثبات مخزون افتتاحي '+code,dr:amount,cr:0},{code:cfg.offsetCode,memo:'مقابل مخزون افتتاحي '+code,dr:0,cr:amount}],total:amount,posted:true,sourceType:'inventoryOpening',sourceId:item.id};
+   const error=validateJournalData(journal);if(error){alert('تعذر إثبات الرصيد الافتتاحي: '+error);return}
+   item.openingJournalId=journal.id;db.journals.push(journal);
+  }
+  db.inventoryItems.push(item);
+ }
  save();closeModal();storesPage();
  });
 }
