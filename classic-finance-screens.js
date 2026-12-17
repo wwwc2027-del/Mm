@@ -14,7 +14,7 @@
         '<button type="button" class="primary" onclick="classicFinanceSave()">حفظ</button>'+
         '<button type="button" onclick="window.print()">طباعة</button>'+
         '<button type="button" onclick="classicFinanceRefresh()">تحديث</button>'+
-        '<button type="button" onclick="document.querySelector(\\'#view input:not([type=hidden]),#view select\\')?.focus()">تركيز</button>'+
+        '<button type="button" onclick="document.querySelector(\'#view input:not([type=hidden]),#view select\')?.focus()">تركيز</button>'+
       '</div>'+
       '<div class="gl-classic-work">'+
         '<aside class="gl-classic-side">'+
@@ -22,7 +22,7 @@
           '<button type="button" class="primary" onclick="classicFinanceSave()">حفظ</button>'+
           '<button type="button" onclick="window.print()">طباعة</button>'+
           '<button type="button" onclick="classicFinanceRefresh()">تحديث</button>'+
-          '<button type="button" class="gl-classic-back" onclick="showPage(\\'home\\')">الرئيسية</button>'+
+          '<button type="button" class="gl-classic-back" onclick="showPage(\'home\')">الرئيسية</button>'+
         '</aside>'+
         '<main class="gl-classic-content"><div class="gl-classic-screen-label">'+title+' <b>'+code+'</b></div>'+inner+'</main>'+
       '</div>'+
