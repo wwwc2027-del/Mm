@@ -2,7 +2,7 @@ const integrations = [
   { name: "GitHub", status: "اتصال مؤكد", tone: "good", detail: "المستودع wwwc2027-del/Mm متاح بصلاحيات قراءة وكتابة وإدارة." },
   { name: "Render", status: "النشر حي", tone: "good", detail: "آخر نشر للنسخة التجريبية على ofuq-erp.onrender.com ناجح." },
   { name: "Supabase", status: "الخدمة نشطة", tone: "good", detail: "المشروع الحالي متصل، ووظيفة erp-send-email نشطة؛ لم يُختبر إرسال بريد فعلي." },
-  { name: "Zoho CRM", status: "غير مختبر وظيفياً", tone: "wait", detail: "الاتصال مسجل، لكن لم يكتمل اختبار قراءة سجل من CRM." },
+  { name: "Zoho CRM", status: "يحتاج إعادة تفويض", tone: "wait", detail: "اختبار قراءة الصفقات فشل بسبب OAUTH_SCOPE_MISMATCH؛ يلزم إعادة ربط Zoho بصلاحية قراءة Deals قبل اعتباره متصلاً وظيفياً." },
   { name: "Resend", status: "يحتاج إعداداً", tone: "wait", detail: "يلزم إضافة أسرار الخادم الجديدة والتحقق من عنوان المرسل ثم إرسال رسالة اختبار." },
   { name: "Nitrosend", status: "متصل — غير جاهز للإرسال", tone: "wait", detail: "الحساب متصل، لكن هوية المرسل والنطاق لم يتم التحقق منهما." },
   { name: "Excel / OneDrive", status: "لم يثبت الربط", tone: "muted", detail: "لا يوجد حتى الآن اختبار اتصال موثق." },
