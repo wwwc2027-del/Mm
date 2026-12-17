@@ -163,6 +163,31 @@ const CLOUD_MODULES={
 function modulePayload(key){const out={};(CLOUD_MODULES[key]||[]).forEach(k=>{if(Object.prototype.hasOwnProperty.call(db,k))out[k]=db[k]});return out}
 function cloudStableJson(value){if(Array.isArray(value))return '['+value.map(cloudStableJson).join(',')+']';if(value&&typeof value==='object')return '{'+Object.keys(value).sort().map(k=>JSON.stringify(k)+':'+cloudStableJson(value[k])).join(',')+'}';return JSON.stringify(value)}
 function canSyncModule(key){return isAdmin()||(!["accounting","reports","users"].includes(key)&&currentAccess?.permissions?.[key]===true)}
+async function commitCloudModulesAtomic(keys){
+ if(!cloudReady||cloudSyncBlocked||!currentUser||!currentAccess?.workspace_id)throw new Error('المزامنة السحابية غير جاهزة؛ لم يتم اعتماد الترحيل.');
+ const modules={},expected={};
+ for(const key of [...new Set(keys)]){
+  if(!CLOUD_MODULES[key]||!canSyncModule(key))throw new Error('لا توجد صلاحية سحابية لحفظ الوحدة '+key);
+  modules[key]=modulePayload(key);expected[key]=cloudModuleVersions[key]||null;
+ }
+ const {data,error}=await sb.rpc('save_erp_modules_atomic',{
+  p_workspace_id:currentAccess.workspace_id,p_modules:modules,p_expected_versions:expected
+ });
+ if(error){
+  if(error.code==='40001'||String(error.message||'').includes('ERP_MODULE_CONFLICT'))cloudSyncBlocked=true;
+  throw new Error(error.message||'فشل الحفظ الذري للوحدات المرتبطة.');
+ }
+ Object.entries(data||{}).forEach(([key,version])=>{
+  cloudModuleVersions[key]=version;
+  cloudModuleSnapshots[key]=cloudStableJson(modules[key]);
+ });
+ return true;
+}
+function restorePostingSnapshot(snapshot){
+ Object.keys(db).forEach(k=>delete db[k]);
+ Object.assign(db,snapshot);
+ try{localStorage.setItem(KEY,JSON.stringify(db));}catch(_){}
+}
 async function syncCloudData(){
  if(!cloudReady||cloudSyncBlocked||!currentUser||!currentAccess?.workspace_id)return;
  for(const key of Object.keys(CLOUD_MODULES)){
@@ -1040,8 +1065,9 @@ async function postPurchaseInvoice(id){
  if(!mappingValid){configurePurchasePostingAccounts(id);return}
  executePurchaseInvoicePosting(id);
 }
-function executePurchaseInvoicePosting(id){
+async function executePurchaseInvoicePosting(id){
  const row=(db.purchaseInvoices||[]).find(x=>x.id===id);if(!row||row.posted)return;
+ const rollbackSnapshot=JSON.parse(JSON.stringify(db));
  const supplier=db.suppliers.find(x=>x.code===row.supplier);if(!supplier)return alert('المورد المرتبط بالفاتورة غير موجود.');
  const cfg=db.purchasePostingConfig||{},inventory=account(cfg.inventoryCode),supplierAccount=account(cfg.supplierCode),cashAccount=account(cfg.cashCode);
  const amount=Number(row.amount),paid=Number(row.paid||0);
@@ -1066,7 +1092,8 @@ function executePurchaseInvoicePosting(id){
  db.journals.push(journal);
  if(paid>0)db.cash.push({type:'payment',no:'PI-PAY-'+row.code,date:row.date,party:supplier.name,cashCode:cfg.cashCode,amount:paid,memo:'دفعة فاتورة مشتريات '+row.code,journalId:journal.id,sourceType:'purchaseInvoice',sourceId:row.id});
  row.posted=true;row.status='مرحّل';row.journalId=journal.id;row.postedAt=new Date().toISOString();row.postingAccounts={inventoryCode:cfg.inventoryCode,supplierCode:cfg.supplierCode,cashCode:paid?cfg.cashCode:null};
- save();operationalModulePage('purchases');alert('تم ترحيل الفاتورة: أضيفت الكميات للمخزون وأُنشئ قيد اليومية باستخدام الحسابات المحددة من الدليل.');
+ try{await commitCloudModulesAtomic(['accounting','stores','purchases']);}catch(e){restorePostingSnapshot(rollbackSnapshot);operationalModulePage('purchases');alert('أُلغي الترحيل ولم يُحفظ أي جزء منه في الخادم بسبب فشل الحفظ الذري: '+e.message);return;}
+ save();operationalModulePage('purchases');alert('تم ترحيل الفاتورة وحفظ المشتريات والمخزون والقيد معاً في Supabase.');
 }
 
 
@@ -1124,6 +1151,7 @@ async function postSalesInvoice(id){
  try{await ensureOfficialChart()}catch(e){return alert('تعذر تحميل الدليل المحاسبي الرسمي: '+e.message)}
  const row=(db.salesInvoices||[]).find(x=>x.id===id);if(!row)return;
  if(row.posted)return alert('الفاتورة مرحلة مسبقاً.');
+ const rollbackSnapshot=JSON.parse(JSON.stringify(db));
  if(!isAdmin()&&(!canSyncModule('sales')||!canSyncModule('stores')||!canSyncModule('accounting')))return alert('يلزم صلاحيات المبيعات والمخازن والمحاسبة معاً.');
  const cfg=db.salesPostingConfig||{},required=['customerCode','revenueCode','inventoryCode','cogsCode','cashCode'];
  if(required.some(k=>!cfg[k]))return alert('أكمل إعداد حسابات ترحيل المبيعات أولاً.');
@@ -1159,7 +1187,8 @@ async function postSalesInvoice(id){
  db.journals.push(journal);
  if(paid>0)db.cash.push({type:'receipt',no:'SI-REC-'+row.code,date:row.date,party:customer.name,cashCode:cfg.cashCode,amount:paid,memo:'تحصيل فاتورة مبيعات '+row.code,journalId:journal.id,sourceType:'salesInvoice',sourceId:row.id});
  row.posted=true;row.status='مرحّل';row.journalId=journal.id;row.postedAt=new Date().toISOString();row.postingAccounts={...cfg};
- save();operationalModulePage('sales');alert('تم ترحيل فاتورة المبيعات: أُنشئ القيد المحاسبي وسُجلت حركة الصرف والتحصيل.');
+ try{await commitCloudModulesAtomic(['accounting','stores','sales']);}catch(e){restorePostingSnapshot(rollbackSnapshot);operationalModulePage('sales');alert('أُلغي الترحيل ولم يُحفظ أي جزء منه في الخادم بسبب فشل الحفظ الذري: '+e.message);return;}
+ save();operationalModulePage('sales');alert('تم ترحيل فاتورة المبيعات وحفظ المبيعات والمخزون والقيد معاً في Supabase.');
 }
 
 
