@@ -1,11 +1,9 @@
 import { createClient } from "@supabase/supabase-js";
 
-const url = import.meta.env.VITE_SUPABASE_URL;
-const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-
-if (!url || !publishableKey) {
-  throw new Error("يرجى إعداد VITE_SUPABASE_URL و VITE_SUPABASE_PUBLISHABLE_KEY في ملف .env.local");
-}
+// These are the same project URL and publishable (browser-safe) key already used
+// by the existing Ofuq ERP web client. Environment variables may override them.
+const url = import.meta.env.VITE_SUPABASE_URL || "https://yxmgswnywqimaekfsbhe.supabase.co";
+const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || "sb_publishable_Ri3ogHxD3VaA8ZQzMc-htg_aiMfGPyj";
 
 export const supabase = createClient(url, publishableKey, {
   auth: {
