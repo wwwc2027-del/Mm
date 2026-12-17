@@ -142,7 +142,7 @@ db.accounts=db.accounts||[];
 db.generalLedgerSetup=db.generalLedgerSetup||{general:{documentLength:9,documentSequence:'auto-editable',postingMethod:'approval',dateMode:'auto-editable',backupReminderDays:30,costCenterMode:'optional',vatEnabled:false,fixedDate:false},ledger:{accountLength:9,accountCodeType:'numeric',currencyDifferenceMode:'single',decimalPlaces:2,costCenterLength:4},accountTypes:[],reportTypes:[],accountGroups:[],costCenterTypes:[],costCenterGroups:[],currencies:[{id:'cur_yer',code:'YER',name:'ريال يمني',symbol:'ر.ي',decimals:2,isLocal:true,rate:1}],fiscalPeriods:[],voucherTypes:[],intermediaryAccounts:[],costCenters:[],cashboxes:[],banks:[]};
 let cloudReady=false,cloudSyncTimer=null,cloudSyncChain=Promise.resolve();
 const CLOUD_MODULES={
- accounting:['accounts','accountMetadata','journals','cash','opening','company'],
+ accounting:['accounts','accountMetadata','journals','cash','opening','company','chartVersion'],
  stores:['inventoryItems','stockMoves','inventoryAdjustments','stocktakePostingConfig','inventoryOpeningConfig'],
  purchases:['suppliers','purchaseOrders','purchaseInvoices','purchaseReturns','purchasePostingConfig'],
  sales:['customers','salesOrders','salesInvoices','salesReturns','salesPostingConfig'],
