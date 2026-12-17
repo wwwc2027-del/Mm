@@ -1575,6 +1575,14 @@ function glSetupDelete(key,id){
   const operationalUsed=referenceLists.some(k=>(db[k]||[]).some(r=>k==='projectCostCenters'?r.code===x.code:(r.costCenterCode===x.code||r.centerCode===x.code)));
   if(journalUsed||operationalUsed)return alert('لا يمكن حذف مركز التكلفة لأنه مرتبط بقيود أو مشاريع أو مستندات تشغيلية. أزل الارتباطات أو أوقف المركز بدلاً من حذفه.');
  }
+ if(key==='intermediaryAccounts'){
+  const code=x.accountCode;
+  const journalUsed=(db.journals||[]).some(j=>(j.lines||[]).some(l=>l.code===code));
+  const openingUsed=(db.opening||[]).some(o=>o.code===code);
+  const configKeys=['projectCostPostingConfig','salesPostingConfig','purchasePostingConfig','payrollPostingConfig','assetPostingConfig','stocktakePostingConfig','manufacturingConfig','inventoryOpeningConfig'];
+  const configUsed=configKeys.some(k=>Object.values(db[k]||{}).includes(code))||glSetupData().ledger.guaranteeAccount===code;
+  if(journalUsed||openingUsed||configUsed)return alert('لا يمكن حذف تعريف الحساب الوسيط لأن الحساب المرتبط مستخدم في قيود أو أرصدة افتتاحية أو إعدادات تشغيلية.');
+ }
  if(key==='costCenters'&&d.costCenters.some(y=>y.parentCode===x.code))return alert('لا يمكن حذف مركز له مراكز فرعية.');
  if(key==='costCenterTypes'&&d.costCenters.some(y=>y.typeCode===x.code))return alert('لا يمكن حذف نوع مرتبط بمراكز تكلفة.');
  if(key==='costCenterGroups'&&d.costCenters.some(y=>y.groupCode===x.code))return alert('لا يمكن حذف مجموعة مرتبطة بمراكز.');
