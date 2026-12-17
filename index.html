@@ -691,8 +691,10 @@ function inventoryIssueRenderEditor(mode='إدخال'){
  const locked=!!d.posted;
  const items=(d.items||[]).map((x,i)=>inventoryIssueItemRow(x,i)).join('');
  const itemOptions=(db.inventoryItems||[]).map(x=>'<option value="'+esc(x.code)+'">'+esc(x.name)+'</option>').join('');
- const postButton=d.id&&!locked?'<button class="success" onclick="inventoryIssuePost()">ترحيل مخزني ذري</button>':'';
- let body='<datalist id="iiItemCodes">'+itemOptions+'</datalist><section class="panel"><div class="panel-title">بيانات رأس المستند</div><div class="panel-body"><div class="gl-issue-form">'+
+ const postButton=d.id&&!locked?'<button class="success" onclick="inventoryIssuePost()">ترحيل مخزني</button>':'';
+ const stateLabel=locked?'مُرحّل ومقفل':(d.id?'محفوظ — غير مُرحّل':'مسودة جديدة — غير محفوظة');
+ const lineCount=(d.items||[]).length;
+ let body='<div class="ii-voucher-top"><div><div class="ii-voucher-kicker">IASINVT003 · مستند مخزني</div><h2>أمر الصرف المخزني</h2><div class="ii-voucher-meta"><span>رقم المستند: <b>'+esc(d.issueNo||'جديد')+'</b></span><span>التاريخ: <b>'+esc(d.date||'—')+'</b></span><span class="ii-state '+(locked?'posted':'draft')+'">'+stateLabel+'</span></div></div><div class="ii-voucher-actions no-print"><button class="primary" '+(locked?'disabled ':'')+'onclick="inventoryIssueSave()">حفظ المستند</button><button onclick="inventoryIssueFind()">بحث</button><button onclick="inventoryIssuePrint()">طباعة</button>'+(postButton||'<button class="success" disabled>الترحيل بعد الحفظ</button>')+'</div></div><div class="ii-voucher-stats"><div><span>عدد بنود الصرف</span><b>'+lineCount+'</b></div><div><span>إجمالي الكميات</span><b>'+inventoryIssueTotal(d.items)+'</b></div><div><span>حالة الترحيل</span><b>'+(locked?'مُرحّل':'غير مُرحّل')+'</b></div><div><span>حالة الحفظ</span><b>'+(d.id?'محفوظ':'مسودة')+'</b></div></div><datalist id="iiItemCodes">'+itemOptions+'</datalist><section class="panel"><div class="panel-title">بيانات رأس المستند</div><div class="panel-body"><div class="gl-issue-form">'+
  '<label class="gl-issue-field"><span>نوع الصرف</span><select id="iiType"><option value="1" '+(d.issueType==='1'?'selected':'')+'>1 - أمر صرف مخزني</option></select></label>'+
  inventoryIssueField('رقم أمر الصرف','iiNo',d.issueNo)+inventoryIssueField('التاريخ','iiDate',d.date,'date')+
  '<label class="gl-issue-field"><span>مؤشر مرحّل</span><input id="iiPosted" type="checkbox" '+(d.posted?'checked':'')+' disabled></label>'+
@@ -2986,5 +2988,22 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
 .ii-empty-state strong{font-size:16px;color:#284d72}.ii-empty-state span{font-size:12px}.ii-empty-state button{margin-top:5px}
 .ii-list-hint{padding:8px 11px;background:#e8eff6;border-top:1px solid #c1cfdd;color:#50677d;font-size:11px}
 @media(max-width:760px){.ii-summary-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.ii-list-head{align-items:stretch}.ii-list-actions{width:100%}.ii-list-actions button{flex:1 1 42%}.ii-register-bar>strong{width:100%}.ii-register-bar label{width:100%;flex-wrap:wrap}.ii-register-bar input{min-width:0;flex:1}.gl-inventory-issue .gl-classic-side{width:auto}}
+</style>
+
+<style id="iasinvt003-editor-polish">
+.ii-voucher-top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 16px;margin-bottom:12px;background:linear-gradient(#fbfdff,#d4e2ef);border:1px solid #91a9c1;box-shadow:inset 0 1px #fff}
+.ii-voucher-kicker{font-size:10px;color:#5b7188;font-weight:700;letter-spacing:.4px}.ii-voucher-top h2{margin:4px 0 8px;font-size:20px;color:#173f68}
+.ii-voucher-meta{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:12px;color:#435d77}
+.ii-voucher-actions{display:flex;gap:7px;flex-wrap:wrap}.ii-voucher-actions button{min-width:94px;min-height:36px;font-weight:700}
+.ii-voucher-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.ii-voucher-stats>div{padding:9px 12px;background:#f7fafd;border:1px solid #a3b6c9;border-top:3px solid #477da8}
+.ii-voucher-stats span{display:block;font-size:11px;color:#5a6f83}.ii-voucher-stats b{display:block;margin-top:5px;font-size:16px;color:#1e456b}
+.gl-inventory-issue .gl-issue-form{gap:10px 12px}.gl-inventory-issue .gl-issue-field>span{font-weight:700;color:#304e6c}
+.gl-inventory-issue .gl-issue-table th{white-space:nowrap;padding:9px 8px}.gl-inventory-issue .gl-issue-table td{padding:5px}
+.gl-inventory-issue .gl-issue-table input{min-width:82px;height:32px;padding:4px 6px}
+.gl-inventory-issue .gl-issue-table .ii-code{min-width:105px}.gl-inventory-issue .gl-issue-table .ii-name{min-width:150px}
+.gl-inventory-issue .gl-issue-total{display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap;padding:12px;background:#e8eff6;border:1px solid #b2c2d1;margin-top:10px}
+.gl-inventory-issue .gl-issue-total label{font-weight:700;color:#23486c}.gl-inventory-issue .gl-issue-total input{font-size:16px;font-weight:700;text-align:center}
+@media(max-width:760px){.ii-voucher-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.ii-voucher-top{align-items:stretch}.ii-voucher-actions{width:100%}.ii-voucher-actions button{flex:1 1 42%}.ii-voucher-meta{gap:8px}}
 </style>
 </body></html>
