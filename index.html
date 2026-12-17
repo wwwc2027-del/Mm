@@ -450,16 +450,25 @@ function completeProductionOrder(id){
  const order=(db.workOrders||[]).find(x=>x.id===id);if(!order)return;
  if(!order.issued||order.completed)return alert('يجب صرف المواد أولاً، ولا يجوز إكمال الأمر مرتين.');
  if(!isAdmin()&&(!canSyncModule('manufacturing')||!canSyncModule('stores')||!canSyncModule('accounting')))return alert('يلزم صلاحيات التصنيع والمخازن والمحاسبة.');
- const finished=(db.inventoryItems||[]).find(x=>x.id===order.finishedItemId),cfg=order.postingAccounts||db.manufacturingConfig||{},inv=account(cfg.inventoryCode),wip=account(cfg.wipCode),amount=Number(order.materialCost||0),qty=Number(order.quantity);
- if(!finished||!inv||!wip||!Number.isFinite(amount)||amount<=0||!Number.isFinite(qty)||qty<=0)return alert('بيانات استلام الإنتاج أو تكلفته غير صالحة.');
+ const finished=(db.inventoryItems||[]).find(x=>x.id===order.finishedItemId);
+ if(!finished)return alert('الصنف التام المرتبط بالأمر غير موجود.');
+ const body='<div class="notice">الكمية المخططة: <b>'+money(order.quantity)+'</b> — تكلفة المواد المباشرة المصروفة: <b>'+money(order.materialCost||0)+'</b>. أدخل الكمية الجيدة المستلمة فعلياً. ستُحمّل تكلفة المواد المصروفة بالكامل على الكمية الجيدة؛ الهالك والأجور والتكاليف الصناعية غير المباشرة تحتاج دورة مستقلة.</div><div class="gridform"><div class="field"><label>الكمية الجيدة المستلمة</label><input id="mfgActualQty" type="number" min="0.001" max="'+Number(order.quantity)+'" step="0.001" value="'+Number(order.quantity)+'"></div><div class="field"><label>تاريخ الاستلام</label><input id="mfgReceiptDate" type="date" value="'+(order.endDate||new Date().toISOString().slice(0,10))+'"></div></div>';
+ openModal('استلام الإنتاج التام — '+order.code,body,()=>postProductionReceipt(id));
+}
+function postProductionReceipt(id){
+ const order=(db.workOrders||[]).find(x=>x.id===id);if(!order||!order.issued||order.completed)return alert('أمر الإنتاج غير صالح أو تم استلامه مسبقاً.');
+ if(!isAdmin()&&(!canSyncModule('manufacturing')||!canSyncModule('stores')||!canSyncModule('accounting')))return alert('يلزم صلاحيات التصنيع والمخازن والمحاسبة.');
+ const finished=(db.inventoryItems||[]).find(x=>x.id===order.finishedItemId),cfg=order.postingAccounts||db.manufacturingConfig||{},inv=account(cfg.inventoryCode),wip=account(cfg.wipCode),amount=Number(order.materialCost||0),planned=Number(order.quantity),qty=Number(val('mfgActualQty')),date=val('mfgReceiptDate');
+ if(!finished||!inv||!wip||!Number.isFinite(amount)||amount<=0||!Number.isFinite(planned)||planned<=0||!Number.isFinite(qty)||qty<=0||qty>planned||!date)return alert('بيانات استلام الإنتاج أو الكمية الفعلية غير صالحة؛ يجب أن تكون الكمية أكبر من صفر ولا تتجاوز المخطط.');
+ if(date<order.startDate)return alert('تاريخ الاستلام لا يجوز أن يسبق تاريخ بدء الإنتاج.');
  const debit=a=>a&&(Number(a.natureCode)===1||a.nature==='مدين');if(!debit(inv)||!debit(wip)||cfg.inventoryCode===cfg.wipCode)return alert('إعداد حسابات التصنيع الأصلي غير صالح أو تغير؛ راجع إعدادات الأمر قبل الاستلام.');
  const no='MFG-RECEIPT-'+order.code;if(db.journals.some(x=>x.no===no))return alert('يوجد قيد استلام سابق لهذا الأمر.');
- const date=order.endDate||new Date().toISOString().slice(0,10),journal={id:'jmfg_receipt_'+order.id,no,date,memo:'استلام إنتاج تام لأمر '+order.code,lines:[{code:cfg.inventoryCode,dr:amount,cr:0,memo:'إضافة إنتاج تام '+finished.name},{code:cfg.wipCode,dr:0,cr:amount,memo:'إقفال تكلفة تحت التشغيل '+order.code}],total:amount,posted:true,sourceType:'productionReceipt',sourceId:order.id};
+ const journal={id:'jmfg_receipt_'+order.id,no,date,memo:'استلام إنتاج تام لأمر '+order.code,lines:[{code:cfg.inventoryCode,dr:amount,cr:0,memo:'إضافة إنتاج تام '+finished.name},{code:cfg.wipCode,dr:0,cr:amount,memo:'إقفال تكلفة تحت التشغيل '+order.code}],total:amount,posted:true,sourceType:'productionReceipt',sourceId:order.id};
  const error=validateJournalData(journal);if(error)return alert('تعذر ترحيل استلام الإنتاج: '+error);
  const oldQty=stockQty(finished),oldCost=Number(finished.cost||0);if(oldQty+qty>0)finished.cost=(oldQty*oldCost+amount)/(oldQty+qty);
  db.stockMoves.push({id:'mfgin_'+crypto.randomUUID(),itemId:finished.id,kind:'in',qty,date,memo:'استلام إنتاج أمر '+order.code,sourceType:'productionReceipt',sourceId:order.id});
- db.journals.push(journal);order.completed=true;order.completedAt=new Date().toISOString();order.status='مكتمل';order.receiptJournalId=journal.id;order.actualUnitCost=amount/qty;
- save();operationalModulePage('manufacturing');alert('تم استلام المنتج التام وإقفال تكلفة المواد المباشرة من إنتاج تحت التشغيل. الأجور والتكاليف الصناعية غير المباشرة غير محسوبة في هذه الدورة.');
+ db.journals.push(journal);order.completed=true;order.completedAt=new Date().toISOString();order.actualQty=qty;order.receiptDate=date;order.status='مكتمل';order.receiptJournalId=journal.id;order.actualUnitCost=amount/qty;order.postingAccounts={...cfg};
+ save();closeModal();operationalModulePage('manufacturing');alert('تم استلام الكمية الفعلية وترحيل تكلفة المواد المباشرة. تم تحميل كامل تكلفة المواد المصروفة على الكمية الجيدة المستلمة؛ لم يُرحّل الهالك أو الأجور أو التكاليف الصناعية غير المباشرة.');
 }
 function productionWipPanel(){
  const orders=(db.workOrders||[]).filter(x=>x.issued&&!x.completed);
