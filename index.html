@@ -2191,14 +2191,14 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
 <script>
 /* طبقة الشاشات الكلاسيكية للأستاذ العام — تخزين محلي مترابط */
 (function(){
- const titles=GL_LISTS,ids={currencies:'IASGLS003',accountGroups:'IASGLS005',intermediaryAccounts:'IASGLS013',cashboxes:'IASGLS014',banks:'IASGLS015'};
+ const titles=GL_LISTS,ids={general:'IASGLS001',fiscalPeriods:'IASGLS002',currencies:'IASGLS003',accountTypes:'IASGLS004',accountGroups:'IASGLS005',reportTypes:'IASGLS006',costCenterTypes:'IASGLS007',costCenterGroups:'IASGLS008',voucherTypes:'IASGLS009',guaranteeTypes:'IASGLS010',guaranteeProcedures:'IASGLS011',guaranteeExtensions:'IASGLS012',intermediaryAccounts:'IASGLS013',cashboxes:'IASGLS014',banks:'IASGLS015'};
  const screenNames={accountTypes:'أنواع الحسابات',reportTypes:'أنواع تقارير الحسابات',accountGroups:'مجموعات الحسابات',costCenterTypes:'أنواع مراكز التكلفة',costCenterGroups:'مجموعة مراكز التكلفة',currencies:'تهيئة العملات',fiscalPeriods:'إعداد فترات النظام',voucherTypes:'أنواع الوثائق',intermediaryAccounts:'الحسابات الوسيطة',cashboxes:'تهيئة الصناديق',banks:'تهيئة البنوك',guaranteeTypes:'أنواع الضمان',guaranteeProcedures:'أنواع إجراءات الضمان',guaranteeExtensions:'أنواع تمديد الضمان',costCenters:'دليل مراكز التكلفة'};
  let activeKey='',activeIndex=-1,activeCashCode='',activeCashTab='main',cashDraft=null;
  const today=()=>new Date().toLocaleDateString('ar-YE');
  const userLabel=()=>currentUser?.email||currentUser?.id||'المدير الحالي';
  const list=key=>glSetupData()[key]||[];
  const safe=(v)=>esc(v??'');
- function metaHTML(record,id){return '<div class="gl-classic-meta"><span>تاريخ الإدخال: '+safe(record?.createdAt||'—')+'</span><span>مدخل السجل: '+safe(record?.createdBy||'—')+'</span><span>تاريخ آخر تعديل: '+safe(record?.updatedAt||'—')+'</span><span>معدل السجل: '+safe(record?.updatedBy||'—')+'</span><span>رقم الشاشة: '+safe(id||'—')+'</span></div>'}
+ function metaHTML(record,id){const rows=list(activeKey),count=rows.length,pos=record?Math.max(0,rows.findIndex(x=>x.id===record.id))+1:0;return '<div class="gl-classic-meta"><span>تاريخ الإدخال: '+safe(record?.createdAt||'—')+'</span><span>مدخل السجل: '+safe(record?.createdBy||'—')+'</span><span>تاريخ آخر تعديل: '+safe(record?.updatedAt||'—')+'</span><span>معدل السجل: '+safe(record?.updatedBy||'—')+'</span><span>رقم الشاشة: '+safe(id||'—')+'</span><span>السجل: '+(pos||'—')+' / '+count+'</span><span>الحالة: '+(record?'سجل معروض':'لا يوجد سجل محدد')+'</span></div>'}
  function toolbar(key){return '<div class="gl-classic-toolbar no-print"><button class="primary" onclick="glClassicAdd()">＋ إضافة</button><button onclick="glClassicEdit()">✎ تعديل</button><button class="danger" onclick="glClassicDelete()">حذف</button><button onclick="glClassicSave()">حفظ</button><button onclick="glClassicFind()">بحث F9</button><button onclick="glClassicMove(0)">الأول |◀</button><button onclick="glClassicMove(-1)">السابق ◀</button><button onclick="glClassicMove(1)">التالي ▶</button><button onclick="glClassicMove(2)">الأخير ▶|</button><button onclick="glClassicUndo()">تراجع ↶</button></div>'}
  function decorate(key,query){
   activeKey=key;const panel=document.querySelector('#view .panel');if(!panel)return;
@@ -2253,9 +2253,9 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
   const grid=document.querySelector('#view .panel .gridform');
   if(grid&&!document.getElementById('glCenterCodeType'))grid.insertAdjacentHTML('beforeend','<div class="field"><label>نوع رقم مركز التكلفة</label><select id="glCenterCodeType"><option value="numeric">رقمي</option><option value="alphanumeric">رقمي - حرفي</option></select></div>');
   const v=document.getElementById('glCenterCodeType');if(v)v.value=glSetupData().ledger.costCenterCodeType||'numeric';
-  const title=document.getElementById('pageTitle');if(title)title.innerHTML='متغيرات الأستاذ العام <small class="gl-classic-screen-id">IASGLS001</small>';
+  const title=document.getElementById('pageTitle');if(title)title.innerHTML='متغيرات الأستاذ العام <small class="gl-classic-screen-id">'+ids.general+'</small>';
   const p=document.querySelector('#view .panel .panel-body');if(p&&!p.querySelector('.gl-classic-toolbar'))p.insertAdjacentHTML('afterbegin','<div class="gl-classic-toolbar no-print"><button class="primary" onclick="saveGlSetupVars()">حفظ المتغيرات</button><button onclick="glSetupPage()">تراجع</button><button onclick="showShortcutHelp()">تعليمات F9 / F10</button></div>');
-  const foot=document.querySelector('#view .panel .panel-body');if(foot&&!foot.querySelector('.gl-classic-meta'))foot.insertAdjacentHTML('beforeend',metaHTML(glSetupData().ledger,'IASGLS001'));
+  const foot=document.querySelector('#view .panel .panel-body');if(foot&&!foot.querySelector('.gl-classic-meta'))foot.insertAdjacentHTML('beforeend',metaHTML(glSetupData().ledger,ids.general));
  };
  window.glSetupPage=glSetupPage;
  const oldSaveVars=saveGlSetupVars;
@@ -2361,4 +2361,17 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
 })();
 </script>
 
+
+<style id="gl-classic-reference-layout">
+/* تخطيط قريب من واجهة الدليل: شريط أوامر عمودي وحالة سجل سفلية */
+#view .panel-body{position:relative;padding-right:76px!important;min-height:190px}
+#view .gl-classic-toolbar{position:absolute;right:8px;top:12px;bottom:12px;width:56px;display:flex;flex-direction:column;align-items:stretch;gap:4px;overflow-y:auto;padding:4px;background:#dce8f7;border:1px solid #8aa8d2;border-radius:4px;z-index:3}
+#view .gl-classic-toolbar button{width:100%;min-height:31px;padding:4px 2px;font-size:11px;white-space:normal;line-height:1.25;border-radius:3px}
+#view .gl-classic-toolbar button.primary{background:#245b9b}
+#view .gl-classic-meta{display:flex;flex-wrap:wrap;gap:0;margin-top:14px;border:1px solid #9eb4d1;background:#e8f0fa;color:#263c59;font-size:11px;line-height:1.5}
+#view .gl-classic-meta span{padding:5px 8px;border-left:1px solid #b6c7dc;border-bottom:1px solid #b6c7dc;flex:1 1 145px;min-width:0}
+#view .gl-classic-screen-id{display:inline-block;margin-inline-start:8px;padding:2px 7px;background:#e3edf9;border:1px solid #9eb4d1;color:#244b78;font-size:11px;font-weight:600}
+#view tr.gl-row-selected{background:#d8e9ff!important;outline:1px solid #6b93c5}
+@media(max-width:700px){#view .panel-body{padding-right:12px!important;padding-top:70px!important}#view .gl-classic-toolbar{position:absolute;top:8px;left:8px;right:8px;bottom:auto;width:auto;max-height:58px;flex-direction:row;overflow-x:auto;overflow-y:hidden}#view .gl-classic-toolbar button{min-width:62px;min-height:38px;font-size:10px}#view .gl-classic-meta span{flex-basis:100%}}
+</style>
 </body></html>
