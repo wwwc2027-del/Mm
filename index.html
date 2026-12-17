@@ -286,13 +286,41 @@ function inventoryReorderPanel(){
  const rows=(db.inventoryItems||[]).map(item=>({item,qty:stockQty(item)})).filter(x=>x.qty<=Number(x.item.reorder||0));
  return '<div class="panel"><div class="panel-title">تنبيهات إعادة الطلب</div><div class="panel-body"><div class="tablewrap"><table><thead><tr><th>الصنف</th><th>الرصيد المتاح</th><th>حد إعادة الطلب</th><th>الكمية المقترحة للوصول للحد</th><th>الحالة</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+esc(x.item.code+' — '+x.item.name)+'</td><td class="num">'+money(x.qty)+'</td><td class="num">'+money(x.item.reorder)+'</td><td class="num">'+money(Math.max(0,Number(x.item.reorder||0)-x.qty))+'</td><td>يحتاج مراجعة شراء</td></tr>').join('')||'<tr><td colspan="5" class="empty">لا توجد أصناف تحت حد إعادة الطلب</td></tr>'+'</tbody></table></div><div class="notice">الكمية المقترحة توصل الرصيد إلى حد إعادة الطلب فقط؛ لا تمثل توقع طلب أو كمية شراء معتمدة.</div></div></div>';
 }
+function inventoryIntegrityPanel(){
+ const items=db.inventoryItems||[],moves=db.stockMoves||[],journals=db.journals||[];
+ const issues=[];
+ items.forEach(item=>{
+  const qty=stockQty(item);
+  if(qty<-.0005)issues.push({item:item.name,problem:'رصيد سالب: '+money(qty)});
+  if(!Number.isFinite(Number(item.cost))||Number(item.cost)<0)issues.push({item:item.name,problem:'متوسط تكلفة غير صالح'});
+  if(!item.code||!item.name)issues.push({item:item.name||item.id,problem:'رمز أو اسم الصنف مفقود'});
+ });
+ moves.forEach(move=>{
+  const item=items.find(x=>x.id===move.itemId);
+  if(!item)issues.push({item:move.id,problem:'حركة مرتبطة بصنف غير موجود'});
+  if(!Number.isFinite(Number(move.qty))||Number(move.qty)<=0)issues.push({item:item?.name||move.id,problem:'كمية حركة غير صالحة'});
+  if(!['in','out'].includes(move.kind))issues.push({item:item?.name||move.id,problem:'نوع حركة غير معروف'});
+  if(move.sourceId&&move.sourceType){
+   const sourceMap={salesInvoice:db.salesInvoices,purchaseInvoice:db.purchaseInvoices,salesReturn:db.salesReturns,purchaseReturn:db.purchaseReturns,stocktake:db.inventoryAdjustments};
+   const source=(sourceMap[move.sourceType]||[]).find(x=>x.id===move.sourceId);
+   if(!source||!source.posted)issues.push({item:item?.name||move.id,problem:'حركة مرتبطة بمستند غير موجود أو غير مرحّل: '+move.sourceId});
+  }
+ });
+ const journalSources=new Set();
+ journals.filter(j=>j.posted&&j.sourceId).forEach(j=>{
+  const k=j.sourceType+':'+j.sourceId;
+  if(journalSources.has(k))issues.push({item:j.no,problem:'أكثر من قيد مرحّل للمصدر نفسه'});
+  journalSources.add(k);
+ });
+ return '<div class="panel"><div class="panel-title">رقابة سلامة المخزون والربط المحاسبي</div><div class="panel-body"><div class="cards"><div class="metric"><small>حركات مفحوصة</small><strong>'+moves.length+'</strong></div><div class="metric"><small>أرصدة سالبة</small><strong>'+items.filter(x=>stockQty(x)<-.0005).length+'</strong></div><div class="metric"><small>ملاحظات الرقابة</small><strong>'+issues.length+'</strong></div></div><div class="tablewrap"><table><thead><tr><th>الصنف / المستند</th><th>الملاحظة</th></tr></thead><tbody>'+(issues.map(x=>'<tr><td>'+esc(x.item)+'</td><td>'+esc(x.problem)+'</td></tr>').join('')||'<tr><td colspan="2" class="empty">لم تُكتشف مخالفات ضمن الفحوصات المحلية الحالية.</td></tr>')+'</tbody></table></div><div class="notice">الفحص يغطي البيانات الموجودة في هذا المتصفح/المؤسسة فقط؛ لا يغني عن مطابقة فعلية مع المستندات والفواتير والجرد، ولا يثبت صحة بيانات لم تُزامن إلى الخادم.</div></div></div>';
+}
 function storesPage(){
  inventoryInit();
  const rows=db.inventoryItems.map(x=>({...x,qty:stockQty(x)}));
  document.getElementById('view').innerHTML=`<div class="cards"><div class="metric"><small>عدد الأصناف</small><strong>${rows.length}</strong></div><div class="metric"><small>أصناف برصيد موجب</small><strong>${rows.filter(x=>x.qty>0).length}</strong></div><div class="metric"><small>حركات المخزون</small><strong>${db.stockMoves.length}</strong></div><div class="metric"><small>أصناف وصلت حد إعادة الطلب</small><strong>${rows.filter(x=>x.qty<=Number(x.reorder||0)).length}</strong></div></div>
  <div class="panel"><div class="panel-title">إدارة المخزون والأصناف</div><div class="panel-body"><div class="actions no-print"><button class="primary" onclick="inventoryItemModal()">＋ إضافة صنف</button><button onclick="inventoryOpeningConfigPage()">إعداد الرصيد الافتتاحي</button><button onclick="alert('الحركات المخزنية اليدوية موقوفة مؤقتاً لمنع تغيير الرصيد دون مستند مالي؛ استخدم فاتورة مشتريات أو مبيعات أو محضر جرد.')">حركة مخزنية يدوية — موقوفة</button><button onclick="inventoryExport()">تصدير CSV</button></div><div class="tablewrap"><table><thead><tr><th>الرمز</th><th>اسم الصنف</th><th>الوحدة</th><th>حد الطلب</th><th>الرصيد الحالي</th><th>التكلفة</th><th>الإجراءات</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.code)}</td><td>${esc(x.name)}</td><td>${esc(x.unit)}</td><td class="num">${money(x.reorder)}</td><td class="num"><b>${money(x.qty)}</b></td><td class="num">${money(x.cost)}</td><td><button onclick="inventoryItemModal('${esc(x.id)}')">تعديل</button> <button onclick="stockHistory('${esc(x.id)}')">الحركة</button></td></tr>`).join('')||'<tr><td colspan="7" class="empty">لا توجد أصناف. أضف أول صنف للبدء.</td></tr>'}</tbody></table></div></div></div>
  <div class="panel"><div class="panel-title">آخر حركات المخزون</div><div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>الصنف</th><th>نوع الحركة</th><th>الكمية</th><th>البيان</th></tr></thead><tbody>${db.stockMoves.slice(-8).reverse().map(m=>{let x=db.inventoryItems.find(a=>a.id===m.itemId);return `<tr><td>${esc(m.date)}</td><td>${esc(x?.name||'صنف محذوف')}</td><td>${m.kind==='in'?'وارد':'صادر'}</td><td class="num">${money(m.qty)}</td><td>${esc(m.memo||'')}</td></tr>`}).join('')||'<tr><td colspan="5" class="empty">لا توجد حركات مخزنية</td></tr>'}</tbody></table></div></div>`;
- document.getElementById('view').innerHTML+=stocktakePanel()+inventoryValuationPanel()+inventoryReorderPanel();
+ document.getElementById('view').innerHTML+=stocktakePanel()+inventoryValuationPanel()+inventoryReorderPanel()+inventoryIntegrityPanel();
 }
 function inventoryItemModal(id=''){
  inventoryInit();const x=db.inventoryItems.find(a=>a.id===id)||{code:'',name:'',unit:'قطعة',opening:0,reorder:0,cost:0};
