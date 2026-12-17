@@ -349,8 +349,10 @@ function parseBankCsvRows(textValue){
   if(/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(date)){const p=date.split('/');date=p[2]+'-'+p[1].padStart(2,'0')+'-'+p[0].padStart(2,'0')}
   else if(/^\d{4}\/\d{1,2}\/\d{1,2}$/.test(date)){const p=date.split('/');date=p[0]+'-'+p[1].padStart(2,'0')+'-'+p[2].padStart(2,'0')}
   const rawType=String(cells[typeIndex]||'').trim().toLowerCase(),type=/(credit|deposit|inflow|إيداع|دائن|ايداع)/i.test(rawType)?'credit':/(debit|withdraw|outflow|سحب|مدين|صرف)/i.test(rawType)?'debit':'';
-  const amount=Number(String(cells[amountIndex]||'').replace(/[ ,٬،]/g,'').replace(/[^\d.\-]/g,''));
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!type||!Number.isFinite(amount)||amount<=0){errors.push('السطر '+(i+1)+': تاريخ أو نوع حركة أو مبلغ غير صالح.');continue}
+  const amountText=String(cells[amountIndex]||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+  const amount=Number(amountText.replace(/[ ,٬،]/g,'').replace(/[^\d.\-]/g,''));
+  const parsedDate=new Date(date+'T00:00:00Z');
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||Number.isNaN(parsedDate.getTime())||parsedDate.toISOString().slice(0,10)!==date||!type||!Number.isFinite(amount)||amount<=0){errors.push('السطر '+(i+1)+': تاريخ أو نوع حركة أو مبلغ غير صالح.');continue}
   rows.push({date,type,amount,ref:refIndex>=0?String(cells[refIndex]||'').trim():'',memo:memoIndex>=0?String(cells[memoIndex]||'').trim():'',sourceLine:i+1});
  }
  const seen=new Set(),unique=rows.filter(x=>{const k=[x.date,x.type,x.amount,x.ref].join('|');if(seen.has(k)){errors.push('تكرار في الملف عند السطر '+x.sourceLine);return false}seen.add(k);return true});
@@ -364,13 +366,14 @@ function previewBankCsv(file){
   if(!bank){if(target)target.innerHTML='<div class="notice">حدد البنك وفترة المطابقة قبل استيراد الملف.</div>';return}
   const valid=parsed.rows.filter(x=>x.date>=bank.periodStartDate&&x.date<=bank.periodEndDate),outside=parsed.rows.length-valid.length;
   const existing=new Set(bank.lines.map(x=>[x.date,x.type,x.amount,x.ref||''].join('|'))),fresh=valid.filter(x=>!existing.has([x.date,x.type,x.amount,x.ref||''].join('|')));
-  pendingBankCsvRows=fresh;
+  pendingBankCsvRows=fresh;pendingBankCsvContext=[bank.bankCode,bank.periodStartDate,bank.periodEndDate].join('|');
   const errors=parsed.errors.concat(outside?['تم استبعاد '+outside+' حركة خارج فترة المطابقة.']:[],valid.length-fresh.length?['تم استبعاد '+(valid.length-fresh.length)+' حركة مكررة مسبقاً في المطابقة.']:[]);
   if(target)target.innerHTML='<div class="panel"><div class="panel-title">معاينة استيراد كشف البنك</div><div class="panel-body"><p>حركات صالحة جديدة: <b>'+fresh.length+'</b> — مستبعدة: <b>'+(parsed.rows.length-fresh.length)+'</b></p>'+(errors.length?'<div class="notice">'+errors.map(esc).join('؛ ')+'</div>':'')+'<div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>النوع</th><th>المبلغ</th><th>المرجع</th><th>البيان</th></tr></thead><tbody>'+fresh.slice(0,12).map(x=>'<tr><td>'+esc(x.date)+'</td><td>'+(x.type==='credit'?'إيداع':'سحب')+'</td><td>'+money(x.amount)+'</td><td>'+esc(x.ref||'—')+'</td><td>'+esc(x.memo||'—')+'</td></tr>').join('')+'</tbody></table></div><p><button class="primary" onclick="importBankCsvRows()" '+(!fresh.length?'disabled':'')+'>اعتماد استيراد '+fresh.length+' حركة</button> <button onclick="pendingBankCsvRows=[];document.getElementById(\'brCsvPreview\').innerHTML=\'\'">إلغاء المعاينة</button></p></div></div>';
  };reader.onerror=()=>{if(target)target.innerHTML='<div class="notice">تعذرت قراءة ملف CSV.</div>'};reader.readAsText(file,'UTF-8');
 }
 function importBankCsvRows(){
  const bank=selectedBankReconciliation();if(!bank)return alert('حدد البنك والفترة من جديد.');
+ if(pendingBankCsvContext!==[bank.bankCode,bank.periodStartDate,bank.periodEndDate].join('|'))return alert('تغير البنك أو فترة المطابقة بعد المعاينة؛ أعد اختيار الملف ومعاينته.');
  if(!pendingBankCsvRows.length)return alert('لا توجد حركات صالحة للاستيراد.');
  const keys=new Set(bank.lines.map(x=>[x.date,x.type,x.amount,x.ref||''].join('|'))),rows=pendingBankCsvRows.filter(x=>x.date>=bank.periodStartDate&&x.date<=bank.periodEndDate&&!keys.has([x.date,x.type,x.amount,x.ref||''].join('|')));
  rows.forEach(x=>bank.lines.push({id:crypto.randomUUID(),date:x.date,type:x.type,amount:x.amount,ref:x.ref,memo:x.memo,match:null}));
