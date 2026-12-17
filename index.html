@@ -409,8 +409,9 @@ function completeProductionOrder(id){
  const order=(db.workOrders||[]).find(x=>x.id===id);if(!order)return;
  if(!order.issued||order.completed)return alert('يجب صرف المواد أولاً، ولا يجوز إكمال الأمر مرتين.');
  if(!isAdmin()&&(!canSyncModule('manufacturing')||!canSyncModule('stores')||!canSyncModule('accounting')))return alert('يلزم صلاحيات التصنيع والمخازن والمحاسبة.');
- const finished=(db.inventoryItems||[]).find(x=>x.id===order.finishedItemId),cfg=db.manufacturingConfig||{},inv=account(cfg.inventoryCode),wip=account(cfg.wipCode),amount=Number(order.materialCost||0),qty=Number(order.quantity);
+ const finished=(db.inventoryItems||[]).find(x=>x.id===order.finishedItemId),cfg=order.postingAccounts||db.manufacturingConfig||{},inv=account(cfg.inventoryCode),wip=account(cfg.wipCode),amount=Number(order.materialCost||0),qty=Number(order.quantity);
  if(!finished||!inv||!wip||!Number.isFinite(amount)||amount<=0||!Number.isFinite(qty)||qty<=0)return alert('بيانات استلام الإنتاج أو تكلفته غير صالحة.');
+ const debit=a=>a&&(Number(a.natureCode)===1||a.nature==='مدين');if(!debit(inv)||!debit(wip)||cfg.inventoryCode===cfg.wipCode)return alert('إعداد حسابات التصنيع الأصلي غير صالح أو تغير؛ راجع إعدادات الأمر قبل الاستلام.');
  const no='MFG-RECEIPT-'+order.code;if(db.journals.some(x=>x.no===no))return alert('يوجد قيد استلام سابق لهذا الأمر.');
  const date=order.endDate||new Date().toISOString().slice(0,10),journal={id:'jmfg_receipt_'+order.id,no,date,memo:'استلام إنتاج تام لأمر '+order.code,lines:[{code:cfg.inventoryCode,dr:amount,cr:0,memo:'إضافة إنتاج تام '+finished.name},{code:cfg.wipCode,dr:0,cr:amount,memo:'إقفال تكلفة تحت التشغيل '+order.code}],total:amount,posted:true,sourceType:'productionReceipt',sourceId:order.id};
  const error=validateJournalData(journal);if(error)return alert('تعذر ترحيل استلام الإنتاج: '+error);
