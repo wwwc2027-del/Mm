@@ -372,15 +372,35 @@ const OP_MODULES={
 function manufacturingConfigPage(){
  const c=db.manufacturingConfig||{},leaves=leafAccounts();
  const opt=(k,label)=>'<div class="field"><label>'+label+'</label><select id="mfg_'+k+'"><option value="">— اختر حساباً تحليلياً —</option>'+leaves.map(a=>'<option value="'+esc(a.code)+'" '+(c[k]===a.code?'selected':'')+'>'+esc(a.code+' — '+a.name)+'</option>').join('')+'</select></div>';
- document.getElementById('view').innerHTML='<div class="panel"><div class="panel-title">إعداد حسابات التصنيع</div><div class="panel-body"><div class="notice">يُرحّل صرف المواد: مدين إنتاج تحت التشغيل ودائن المخزون. وعند استلام المنتج التام: مدين المخزون ودائن إنتاج تحت التشغيل. لا تشمل هذه المرحلة أجور العمالة أو التكاليف الصناعية غير المباشرة.</div><div class="gridform">'+opt('inventoryCode','حساب المخزون')+opt('wipCode','حساب إنتاج تحت التشغيل')+'</div><button class="primary" onclick="saveManufacturingConfig()">حفظ الإعدادات</button></div></div>';
+ document.getElementById('view').innerHTML='<div class="panel"><div class="panel-title">إعداد حسابات التصنيع</div><div class="panel-body"><div class="notice">يُرحّل صرف المواد: مدين إنتاج تحت التشغيل ودائن المخزون. وتُرحّل تكاليف الورش: مدين إنتاج تحت التشغيل ودائن التكاليف المستحقة. وعند الاستلام: مدين المخزون ودائن إنتاج تحت التشغيل. لا تشمل هذه المرحلة توزيع التكاليف غير المباشرة أو تقييم الهالك.</div><div class="gridform">'+opt('inventoryCode','حساب المخزون')+opt('wipCode','حساب إنتاج تحت التشغيل')+opt('payableCode','حساب أجور وتكاليف صناعية مستحقة')+'</div><button class="primary" onclick="saveManufacturingConfig()">حفظ الإعدادات</button></div></div>';
 }
 function saveManufacturingConfig(){
- const c={inventoryCode:val('mfg_inventoryCode'),wipCode:val('mfg_wipCode')};
- if(!c.inventoryCode||!c.wipCode||c.inventoryCode===c.wipCode)return alert('اختر حساب المخزون وحساب إنتاج تحت التشغيل بشكل صحيح.');
- if(![c.inventoryCode,c.wipCode].every(x=>leafAccounts().some(a=>a.code===x)))return alert('الحسابان يجب أن يكونا تحليليين.');
- const normalDebit=a=>a&&(Number(a.natureCode)===1||a.nature==='مدين');
- if(!normalDebit(account(c.inventoryCode))||!normalDebit(account(c.wipCode)))return alert('طبيعة حساب المخزون وحساب إنتاج تحت التشغيل يجب أن تكون مدينة.');
+ const c={inventoryCode:val('mfg_inventoryCode'),wipCode:val('mfg_wipCode'),payableCode:val('mfg_payableCode')};
+ if(!c.inventoryCode||!c.wipCode||!c.payableCode||new Set(Object.values(c)).size!==3)return alert('اختر حسابات المخزون وإنتاج تحت التشغيل والتكاليف المستحقة بشكل صحيح ومختلف.');
+ if(!Object.values(c).every(x=>leafAccounts().some(a=>a.code===x)))return alert('الحسابات يجب أن تكون تحليلية.');
+ const normalDebit=a=>a&&(Number(a.natureCode)===1||a.nature==='مدين'),normalCredit=a=>a&&(Number(a.natureCode)===2||a.nature==='دائن');
+ if(!normalDebit(account(c.inventoryCode))||!normalDebit(account(c.wipCode))||!normalCredit(account(c.payableCode)))return alert('طبيعة المخزون وإنتاج تحت التشغيل مدينة، وحساب التكاليف المستحقة دائن.');
  db.manufacturingConfig=c;save();alert('تم حفظ إعدادات حسابات التصنيع.');
+}
+function productionConversionCost(order){
+ return (db.workshopJobs||[]).filter(x=>x.workOrder===order.code&&x.posted).reduce((n,x)=>n+Number(x.cost||0),0);
+}
+function productionTotalCost(order){return Number(order.materialCost||0)+productionConversionCost(order)}
+function postWorkshopJob(id){
+ const job=(db.workshopJobs||[]).find(x=>x.id===id);if(!job)return;
+ if(job.posted)return alert('تكلفة الورشة مرحلة مسبقاً.');
+ if(!isAdmin()&&(!canSyncModule('manufacturing')||!canSyncModule('accounting')))return alert('يلزم صلاحيات التصنيع والمحاسبة.');
+ const order=(db.workOrders||[]).find(x=>x.code===job.workOrder);
+ if(!order||!order.issued||order.completed)return alert('يجب ربط تكلفة الورشة بأمر إنتاج بدأ ولم يُستكمل بعد.');
+ const amount=Number(job.cost),date=job.date,cfg=order.postingAccounts||db.manufacturingConfig||{},wip=account(cfg.wipCode),payable=account(cfg.payableCode);
+ if(!Number.isFinite(amount)||amount<=0||!date||date<order.startDate)return alert('قيمة تكلفة الورشة أو تاريخها غير صالح.');
+ if(!wip||!payable||cfg.wipCode===cfg.payableCode||!leafAccounts().some(x=>x.code===cfg.wipCode)||!leafAccounts().some(x=>x.code===cfg.payableCode))return alert('أكمل إعداد حساب إنتاج تحت التشغيل والتكاليف المستحقة.');
+ const debit=a=>a&&(Number(a.natureCode)===1||a.nature==='مدين'),credit=a=>a&&(Number(a.natureCode)===2||a.nature==='دائن');
+ if(!debit(wip)||!credit(payable))return alert('طبيعة حساب إنتاج تحت التشغيل مدينة وحساب التكاليف المستحقة دائنة.');
+ const no='MFG-JOB-'+job.code;if((db.journals||[]).some(x=>x.no===no))return alert('يوجد قيد سابق لتكلفة الورشة.');
+ const journal={id:'jmfg_job_'+job.id,no,date,memo:'تحميل تكلفة ورشة لأمر الإنتاج '+order.code+' — '+job.description,lines:[{code:cfg.wipCode,dr:amount,cr:0,memo:'تكلفة تحويل تحت التشغيل '+job.code},{code:cfg.payableCode,dr:0,cr:amount,memo:'استحقاق تكلفة ورشة '+job.code}],total:amount,posted:true,sourceType:'workshopJob',sourceId:job.id};
+ const error=validateJournalData(journal);if(error)return alert('تعذر ترحيل تكلفة الورشة: '+error);
+ db.journals.push(journal);job.posted=true;job.journalId=journal.id;job.postedAt=new Date().toISOString();job.postingAccounts={wipCode:cfg.wipCode,payableCode:cfg.payableCode};save();operationalModulePage('manufacturing');alert('تم تحميل تكلفة الورشة على إنتاج تحت التشغيل.');
 }
 function addBomLine(itemId='',qty=1){
  const host=document.getElementById('bomLines');if(!host)return;
@@ -458,7 +478,8 @@ function completeProductionOrder(id){
 function postProductionReceipt(id){
  const order=(db.workOrders||[]).find(x=>x.id===id);if(!order||!order.issued||order.completed)return alert('أمر الإنتاج غير صالح أو تم استلامه مسبقاً.');
  if(!isAdmin()&&(!canSyncModule('manufacturing')||!canSyncModule('stores')||!canSyncModule('accounting')))return alert('يلزم صلاحيات التصنيع والمخازن والمحاسبة.');
- const finished=(db.inventoryItems||[]).find(x=>x.id===order.finishedItemId),cfg=order.postingAccounts||db.manufacturingConfig||{},inv=account(cfg.inventoryCode),wip=account(cfg.wipCode),amount=Number(order.materialCost||0),planned=Number(order.quantity),qty=Number(val('mfgActualQty')),date=val('mfgReceiptDate');
+ const finished=(db.inventoryItems||[]).find(x=>x.id===order.finishedItemId),cfg=order.postingAccounts||db.manufacturingConfig||{},inv=account(cfg.inventoryCode),wip=account(cfg.wipCode),amount=productionTotalCost(order),planned=Number(order.quantity),qty=Number(val('mfgActualQty')),date=val('mfgReceiptDate'),pendingJobs=(db.workshopJobs||[]).filter(x=>x.workOrder===order.code&&!x.posted);
+ if(pendingJobs.length)return alert('توجد تكاليف ورشة غير مرحلة مرتبطة بأمر الإنتاج؛ رحّلها أو احذفها قبل استلام المنتج.');
  if(!finished||!inv||!wip||!Number.isFinite(amount)||amount<=0||!Number.isFinite(planned)||planned<=0||!Number.isFinite(qty)||qty<=0||qty>planned||!date)return alert('بيانات استلام الإنتاج أو الكمية الفعلية غير صالحة؛ يجب أن تكون الكمية أكبر من صفر ولا تتجاوز المخطط.');
  if(date<order.startDate)return alert('تاريخ الاستلام لا يجوز أن يسبق تاريخ بدء الإنتاج.');
  const debit=a=>a&&(Number(a.natureCode)===1||a.nature==='مدين');if(!debit(inv)||!debit(wip)||cfg.inventoryCode===cfg.wipCode)return alert('إعداد حسابات التصنيع الأصلي غير صالح أو تغير؛ راجع إعدادات الأمر قبل الاستلام.');
@@ -467,8 +488,8 @@ function postProductionReceipt(id){
  const error=validateJournalData(journal);if(error)return alert('تعذر ترحيل استلام الإنتاج: '+error);
  const oldQty=stockQty(finished),oldCost=Number(finished.cost||0);if(oldQty+qty>0)finished.cost=(oldQty*oldCost+amount)/(oldQty+qty);
  db.stockMoves.push({id:'mfgin_'+crypto.randomUUID(),itemId:finished.id,kind:'in',qty,date,memo:'استلام إنتاج أمر '+order.code,sourceType:'productionReceipt',sourceId:order.id});
- db.journals.push(journal);order.completed=true;order.completedAt=new Date().toISOString();order.actualQty=qty;order.receiptDate=date;order.status='مكتمل';order.receiptJournalId=journal.id;order.actualUnitCost=amount/qty;order.postingAccounts={...cfg};
- save();closeModal();operationalModulePage('manufacturing');alert('تم استلام الكمية الفعلية وترحيل تكلفة المواد المباشرة. تم تحميل كامل تكلفة المواد المصروفة على الكمية الجيدة المستلمة؛ لم يُرحّل الهالك أو الأجور أو التكاليف الصناعية غير المباشرة.');
+ db.journals.push(journal);order.completed=true;order.completedAt=new Date().toISOString();order.actualQty=qty;order.receiptDate=date;order.status='مكتمل';order.receiptJournalId=journal.id;order.actualUnitCost=amount/qty;order.totalProductionCost=amount;order.conversionCost=productionConversionCost(order);order.postingAccounts={...cfg};
+ save();closeModal();operationalModulePage('manufacturing');alert('تم استلام الكمية الفعلية وترحيل تكلفة المواد المباشرة. تم تحميل تكلفة المواد المباشرة وتكاليف الورش المرحلة على الكمية الجيدة المستلمة؛ لم يُرحّل الهالك أو التكاليف الصناعية غير المباشرة غير المسجلة في الورش.');
 }
 function productionWipPanel(){
  const orders=(db.workOrders||[]).filter(x=>x.issued&&!x.completed);
@@ -480,10 +501,11 @@ function productionWipPanel(){
  return '<div class="panel"><div class="panel-title">إنتاج تحت التشغيل — أوامر لم تُستكمل</div><div class="panel-body"><div class="cards"><div class="metric"><small>أوامر مفتوحة</small><strong>'+orders.length+'</strong></div><div class="metric"><small>قيمة المواد تحت التشغيل</small><strong>'+money(total)+'</strong></div></div><div class="tablewrap"><table><thead><tr><th>الأمر</th><th>الصنف التام</th><th>تاريخ الصرف</th><th>كمية الإنتاج</th><th>تكلفة المواد</th><th>الحالة</th></tr></thead><tbody>'+body+'</tbody></table></div><div class="notice">هذا الرصيد يمثل تكلفة المواد المباشرة المصروفة فقط. يجب استكمال تحميل العمالة والتكاليف الصناعية غير المباشرة والهالك قبل اعتماد تكلفة إنتاج شاملة.</div></div></div>';
 }
 function manufacturingPanel(){
- const boms=db.billOfMaterials||[],orders=db.workOrders||[];
+ const boms=db.billOfMaterials||[],orders=db.workOrders||[],jobs=db.workshopJobs||[];
  const bomRows=boms.map(x=>{const item=(db.inventoryItems||[]).find(i=>i.id===x.finishedItemId);return '<tr><td>'+esc(x.code)+'</td><td>'+esc((item?.code||'')+' — '+(item?.name||'غير معروف'))+'</td><td>'+esc(x.version)+'</td><td>'+((x.lines||[]).length)+'</td><td>'+(x.active?'نشطة':'موقوفة')+'</td><td>'+(orders.some(o=>o.bomId===x.id&&o.issued)?'مرتبطة بإنتاج بدأ':'<button onclick="bomModal(&quot;'+esc(x.id)+'&quot;)">تعديل</button>')+'</td></tr>'}).join('');
- const orderRows=orders.map(x=>{const item=(db.inventoryItems||[]).find(i=>i.id===x.finishedItemId);return '<tr><td>'+esc(x.code)+'</td><td>'+esc(item?.name||x.name||'')+'</td><td>'+money(x.quantity)+'</td><td>'+money(x.materialCost||0)+'</td><td>'+esc(x.status||'مخطط')+'</td><td>'+(x.completed?'مكتمل':x.issued?'<button class="success" onclick="completeProductionOrder(&quot;'+esc(x.id)+'&quot;)">استلام المنتج التام</button>':'<button class="success" onclick="startProductionOrder(&quot;'+esc(x.id)+'&quot;)">صرف المواد وبدء الإنتاج</button>')+'</td></tr>'}).join('');
- return '<div class="panel"><div class="panel-title">قوائم المواد (BOM)</div><div class="panel-body"><div class="actions no-print"><button class="primary" onclick="bomModal()">＋ قائمة مواد جديدة</button><button onclick="manufacturingConfigPage()">إعداد حسابات التصنيع</button></div><div class="tablewrap"><table><thead><tr><th>الرمز</th><th>الصنف التام</th><th>الإصدار</th><th>عدد المكونات</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody>'+(bomRows||'<tr><td colspan="6" class="empty">لا توجد قوائم مواد</td></tr>')+'</tbody></table></div></div></div><div class="panel"><div class="panel-title">أوامر الإنتاج — صرف المواد واستلام المنتج</div><div class="panel-body"><div class="tablewrap"><table><thead><tr><th>الأمر</th><th>الصنف التام</th><th>الكمية</th><th>تكلفة المواد</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody>'+(orderRows||'<tr><td colspan="6" class="empty">لا توجد أوامر إنتاج</td></tr>')+'</tbody></table></div><div class="notice">التكلفة الحالية تشمل المواد المباشرة وفق متوسط تكلفة الصنف فقط. لا تشمل الأجور والتكاليف الصناعية غير المباشرة أو الهالك أو التشغيل الجزئي.</div></div></div>';
+ const orderRows=orders.map(x=>{const item=(db.inventoryItems||[]).find(i=>i.id===x.finishedItemId);return '<tr><td>'+esc(x.code)+'</td><td>'+esc(item?.name||x.name||'')+'</td><td>'+money(x.quantity)+'</td><td>'+money(productionTotalCost(x))+'</td><td>'+esc(x.status||'مخطط')+'</td><td>'+(x.completed?'مكتمل':x.issued?'<button class="success" onclick="completeProductionOrder(&quot;'+esc(x.id)+'&quot;)">استلام المنتج التام</button>':'<button class="success" onclick="startProductionOrder(&quot;'+esc(x.id)+'&quot;)">صرف المواد وبدء الإنتاج</button>')+'</td></tr>'}).join('');
+ const jobRows=jobs.map(x=>'<tr><td>'+esc(x.code)+'</td><td>'+esc(x.workOrder)+'</td><td>'+esc(x.description)+'</td><td>'+esc(x.date)+'</td><td class="num">'+money(x.cost)+'</td><td>'+(x.posted?'مرحّل':'مسودة')+'</td><td>'+(x.posted?'—':'<button class="success" onclick="postWorkshopJob(&quot;'+esc(x.id)+'&quot;)">ترحيل تكلفة إلى تحت التشغيل</button>')+'</td></tr>').join('');
+ return '<div class="panel"><div class="panel-title">قوائم المواد (BOM)</div><div class="panel-body"><div class="actions no-print"><button class="primary" onclick="bomModal()">＋ قائمة مواد جديدة</button><button onclick="manufacturingConfigPage()">إعداد حسابات التصنيع</button></div><div class="tablewrap"><table><thead><tr><th>الرمز</th><th>الصنف التام</th><th>الإصدار</th><th>عدد المكونات</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody>'+(bomRows||'<tr><td colspan="6" class="empty">لا توجد قوائم مواد</td></tr>')+'</tbody></table></div></div></div><div class="panel"><div class="panel-title">تكاليف الورش والأجور المباشرة</div><div class="panel-body"><div class="notice">أضف سجل تكلفة ورشة من جدول تكاليف أعمال الورش، واربطه بأمر إنتاج بدأ بالفعل، ثم رحّل القيد إلى إنتاج تحت التشغيل قبل استلام المنتج التام.</div><div class="tablewrap"><table><thead><tr><th>المستند</th><th>أمر الإنتاج</th><th>الوصف</th><th>التاريخ</th><th>التكلفة</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody>'+(jobRows||'<tr><td colspan="7" class="empty">لا توجد تكاليف ورش</td></tr>')+'</tbody></table></div></div></div><div class="panel"><div class="panel-title">أوامر الإنتاج — صرف المواد واستلام المنتج</div><div class="panel-body"><div class="tablewrap"><table><thead><tr><th>الأمر</th><th>الصنف التام</th><th>الكمية</th><th>إجمالي التكلفة المرحلة</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody>'+(orderRows||'<tr><td colspan="6" class="empty">لا توجد أوامر إنتاج</td></tr>')+'</tbody></table></div><div class="notice">تتضمن التكلفة المواد المباشرة وتكاليف الورش المرحلة المرتبطة بالأمر. لا تشمل التكاليف الصناعية غير المباشرة أو تقييم الهالك؛ ويُحمّل إجمالي التكلفة المرحلة على الكمية الجيدة المستلمة.</div></div></div>';
 }
 function partyStatementEvents(kind,code){
  const sales=kind==='sales',events=[];
