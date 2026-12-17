@@ -864,7 +864,8 @@ function saveSalesInvoice(id=''){
  const amount=items.reduce((n,x)=>n+x.qty*x.unitPrice,0);
  if(!Number.isFinite(paid)||paid<0||paid>amount)return alert('المقبوض يجب أن يكون بين صفر وإجمالي الفاتورة.');
  const row={id:id||'si_'+Date.now()+'_'+Math.random().toString(36).slice(2,8),code,date,customer,notes,items,amount,paid,costCenterCode:costCenterCode||'',projectCode:project?.code||'',status:'مسودة',posted:false};
- if(id)Object.assign(db.salesInvoices.find(x=>x.id===id),row);else db.salesInvoices.push(row);
+ db.salesInvoices=db.salesInvoices||[];
+ if(id){const existing=db.salesInvoices.find(x=>x.id===id);if(!existing)return alert('فاتورة المبيعات المراد تعديلها غير موجودة.');Object.assign(existing,row)}else db.salesInvoices.push(row);
  save();closeModal();operationalModulePage('sales');
 }
 function salesPostingConfigPage(){
