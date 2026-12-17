@@ -31,6 +31,10 @@ jobs:
               ".gl-inventory-issue .gl-classic-side",
               ".gl-inventory-issue .gl-classic-content",
               "@media(max-width:650px)",
+              'function inventoryIssueNextNumber()',
+              "const editable=!locked&&(mode==='إدخال'||mode==='تعديل')",
+              'رقم أمر الصرف مستخدم مسبقاً في هذه المؤسسة',
+              "!['إدخال','تعديل'].includes(inventoryIssueEditorMode)",
           ]
           missing = [item for item in required if item not in source]
           if missing:
