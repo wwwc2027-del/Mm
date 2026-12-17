@@ -2332,10 +2332,16 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
   document.getElementById('view').innerHTML='<div class="panel"><div class="panel-title">الحسابات الوسيطة — تعريف الحسابات المرتبطة</div><div class="panel-body">'+toolbar('intermediaryAccounts')+html+metaHTML(rows[0]||null,'IASGLS013')+'</div></div>';activeIndex=rows.length?0:-1;
  }
  window.glSaveIntermediary=function(){
-  const d=glSetupData(),next=[];window.__glIntermediaryError='';
+  const d=glSetupData(),next=[],previous=d.intermediaryAccounts||[];window.__glIntermediaryError='';
+  const used=code=>(db.journals||[]).some(j=>(j.lines||[]).some(l=>l.code===code))||(db.opening||[]).some(o=>o.code===code);
   document.querySelectorAll('#view tbody tr[data-purpose]').forEach((tr,i)=>{
-   const purpose=tr.dataset.purpose,currencyCode=tr.querySelector('.intCurrency')?.value||'',accountCode=tr.querySelector('.intAccount')?.value||'';
-   if(accountCode){const linked=leafAccounts().find(a=>a.code===accountCode);if(!linked){window.__glIntermediaryError='الحساب الوسيط يجب أن يكون حساباً تحليلياً.';return;}if(purpose==='فروق العملة'&&!accountCurrency(linked)?.isLocal){window.__glIntermediaryError='حساب فروق العملة يجب أن يكون مرتبطاً بحساب تحليلي بالعملة المحلية.';return;}next.push({id:'int_'+purpose.replace(/\s/g,'_')+'_'+(currencyCode||'local'),code:'INT-'+(i+1),name:purpose,accountCode,purpose,currencyCode,createdAt:new Date().toISOString(),createdBy:userLabel(),updatedAt:new Date().toISOString(),updatedBy:userLabel()});}
+   const purpose=tr.dataset.purpose,currencyCode=tr.querySelector('.intCurrency')?.value||'',accountCode=tr.querySelector('.intAccount')?.value||'',prior=previous.find(x=>x.purpose===purpose&&(x.currencyCode||'')===currencyCode);
+   if(!accountCode){if(prior&&used(prior.accountCode))window.__glIntermediaryError='لا يمكن إلغاء ربط حساب وسيط مستخدم في قيود أو أرصدة افتتاحية؛ استخدم حساباً بديلاً بعد معالجة الحركات.';return;}
+   const linked=leafAccounts().find(a=>a.code===accountCode);
+   if(!linked){window.__glIntermediaryError='الحساب الوسيط يجب أن يكون حساباً تحليلياً.';return;}
+   if(purpose==='فروق العملة'&&!accountCurrency(linked)?.isLocal){window.__glIntermediaryError='حساب فروق العملة يجب أن يكون مرتبطاً بحساب تحليلي بالعملة المحلية.';return;}
+   if(prior&&prior.accountCode!==accountCode&&used(prior.accountCode)){window.__glIntermediaryError='لا يمكن تغيير حساب وسيط مستخدم في قيود أو أرصدة افتتاحية.';return;}
+   const now=new Date().toISOString();next.push({id:prior?.id||'int_'+purpose.replace(/\s/g,'_')+'_'+(currencyCode||'local'),code:prior?.code||'INT-'+(i+1),name:purpose,accountCode,purpose,currencyCode,createdAt:prior?.createdAt||now,createdBy:prior?.createdBy||userLabel(),updatedAt:now,updatedBy:userLabel()});
   });
   if(window.__glIntermediaryError)return alert(window.__glIntermediaryError);
   if(d.ledger.currencyDifferenceMode==='multiple'&&!d.currencies.some(c=>c.isForeign))return alert('أضف العملات الأجنبية أولاً قبل تعريف حسابات فروق العملة المتعددة.');
