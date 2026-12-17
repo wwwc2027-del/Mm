@@ -488,7 +488,7 @@ function deleteBankStatementLine(id){
  const line=bank.lines.find(x=>x.id===id);if(line?.match)return alert('ألغِ المطابقة أولاً قبل حذف حركة كشف البنك.');
  bank.lines=bank.lines.filter(x=>x.id!==id);markBankReconciliationDirty(bank);save();renderBankReconciliation();
 }
-function saveBankReconciliation(){
+async function saveBankReconciliation(){
  const bank=selectedBankReconciliation();if(!bank)return alert('حدد فترة مطابقة صحيحة.');
  const unmatched=bank.lines.filter(x=>!x.match).length;
  if(unmatched)return alert('لا يمكن اعتماد المطابقة: توجد '+unmatched+' حركة كشف غير مرتبطة بقيد.');
@@ -508,7 +508,7 @@ function saveBankReconciliation(){
  const outstanding=ledger.filter(x=>!matched.has(x.journalId+':'+x.lineIndex));
  const opening=Number(bank.openingBalance),closing=Number(bank.closingBalance),movement=bank.lines.reduce((n,x)=>n+(x.type==='credit'?1:-1)*Number(x.amount),0);
  if(Math.abs(opening+movement-closing)>.01)return alert('رصيد آخر كشف البنك لا يساوي رصيد البداية مضافًا إليه صافي الحركات.');
- bank.reconciledAt=new Date().toISOString();bank.status='matched';bank.outstandingLedgerCount=outstanding.length;save();alert('تم حفظ المطابقة البنكية: حركات كشف البنك مرتبطة، والأرصدة متطابقة حسابياً. حركات دفتر الأستاذ غير الظاهرة في الكشف: '+outstanding.length+' (تظل معلقة للمراجعة ولا تمنع الاعتماد تلقائياً).');renderBankReconciliation();
+ bank.reconciledAt=new Date().toISOString();bank.status='matched';bank.outstandingLedgerCount=outstanding.length;try{await commitCloudModulesAtomic(['accounting']);localStorage.setItem(KEY,JSON.stringify(db));alert('تم اعتماد المطابقة البنكية وحفظها في قاعدة بيانات المؤسسة. حركات دفتر الأستاذ غير الظاهرة في الكشف: '+outstanding.length+' (تظل معلقة للمراجعة ولا تمنع الاعتماد تلقائياً).');renderBankReconciliation();}catch(e){bank.status='draft';bank.reconciledAt=null;const status=document.getElementById('status');if(status)status.textContent='تعذر حفظ المطابقة البنكية سحابياً.';alert('فشل حفظ المطابقة البنكية في Supabase: '+(e.message||'خطأ غير معروف')+'. لم يتم إعلان الاعتماد.');}
 }
 
 function inventoryValuationPanel(){
