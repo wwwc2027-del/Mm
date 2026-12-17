@@ -1625,6 +1625,7 @@ function glSetupAdd(key,id){
   if(key==='costCenters'&&x.parentCode===x.code)return alert('لا يمكن أن يكون المركز أباً لنفسه.');
   if(['cashboxes','banks','intermediaryAccounts'].includes(key)){const a=db.accounts.find(y=>y.code===x.accountCode);if(!a||db.accounts.some(y=>y.parent===a.code))return alert('الحساب المرتبط غير موجود أو ليس حساباً تحليلياً في الدليل الرسمي.');}
   if(['cashboxes','banks'].includes(key)&&!d.currencies.some(y=>y.code===x.currencyCode))return alert('اختر عملة معرفة في شاشة العملات.');
+  const auditNow=new Date().toISOString();x.createdAt=x.createdAt||auditNow;x.createdBy=x.createdBy||userLabel();x.updatedAt=auditNow;x.updatedBy=userLabel();
   if(id)d[key][d[key].findIndex(y=>y.id===id)]=x;else d[key].push(x);
   save();closeModal();glSetupList(key);
  });
