@@ -286,15 +286,17 @@ function bankReconciliationPage(){
  db.bankReconciliations=db.bankReconciliations||[];
  const banks=(glSetupData().banks||[]).filter(x=>!x.stopped&&leafAccounts().some(a=>a.code===x.accountCode));
  const options=banks.map(x=>'<option value="'+esc(x.code)+'">'+esc(x.code+' — '+x.name+' ('+x.accountCode+')')+'</option>').join('');
- document.getElementById('view').innerHTML='<div class="panel"><div class="panel-title">المطابقة البنكية — كشف البنك مقابل دفتر الأستاذ</div><div class="panel-body"><div class="notice">أدخل بيانات كشف البنك يدويًا، ثم اربط كل حركة بسطر قيد مرحّل على حساب البنك. لا يتم إنشاء قيود أو تغيير أرصدة الأستاذ أثناء المطابقة. راجع تاريخ الفترة ورصيد كشف البنك قبل اعتماد النتيجة.</div><div class="gridform"><div class="field wide"><label>الحساب البنكي</label><select id="brBank" onchange="renderBankReconciliation()">'+options+'</select></div><div class="field"><label>رصيد أول كشف البنك</label><input id="brOpening" type="number" step="0.01" value="0" oninput="renderBankReconciliation()"></div><div class="field"><label>رصيد آخر كشف البنك</label><input id="brClosing" type="number" step="0.01" value="0" oninput="renderBankReconciliation()"></div><div class="field"><label>تاريخ الحركة</label><input id="brDate" type="date" value="'+new Date().toISOString().slice(0,10)+'"></div><div class="field"><label>نوع الحركة</label><select id="brType"><option value="credit">إيداع / دائن البنك</option><option value="debit">سحب / مدين البنك</option></select></div><div class="field"><label>المبلغ</label><input id="brAmount" type="number" min="0.01" step="0.01"></div><div class="field"><label>رقم المرجع</label><input id="brRef" maxlength="80"></div><div class="field wide"><label>البيان كما ورد في كشف البنك</label><input id="brMemo" maxlength="180"></div></div><p><button class="primary" onclick="addBankStatementLine()">إضافة حركة كشف البنك</button> <button onclick="showPage(\'reports\')">العودة للتقارير</button></p><div id="brResult"></div></div></div>';
+ document.getElementById('view').innerHTML='<div class="panel"><div class="panel-title">المطابقة البنكية — كشف البنك مقابل دفتر الأستاذ</div><div class="panel-body"><div class="notice">أدخل بيانات كشف البنك يدويًا، ثم اربط كل حركة بسطر قيد مرحّل على حساب البنك. لا يتم إنشاء قيود أو تغيير أرصدة الأستاذ أثناء المطابقة. راجع تاريخ الفترة ورصيد كشف البنك قبل اعتماد النتيجة.</div><div class="gridform"><div class="field wide"><label>الحساب البنكي</label><select id="brBank" onchange="renderBankReconciliation()">'+options+'</select></div><div class="field"><label>بداية فترة المطابقة</label><input id="brStart" type="date" value="'+new Date().toISOString().slice(0,7)+'-01" onchange="renderBankReconciliation()"></div><div class="field"><label>نهاية فترة المطابقة</label><input id="brEnd" type="date" value="'+new Date().toISOString().slice(0,10)+'" onchange="renderBankReconciliation()"></div><div class="field"><label>رصيد أول كشف البنك</label><input id="brOpening" type="number" step="0.01" value="0" oninput="renderBankReconciliation()"></div><div class="field"><label>رصيد آخر كشف البنك</label><input id="brClosing" type="number" step="0.01" value="0" oninput="renderBankReconciliation()"></div><div class="field"><label>تاريخ الحركة</label><input id="brDate" type="date" value="'+new Date().toISOString().slice(0,10)+'"></div><div class="field"><label>نوع الحركة</label><select id="brType"><option value="credit">إيداع / دائن البنك</option><option value="debit">سحب / مدين البنك</option></select></div><div class="field"><label>المبلغ</label><input id="brAmount" type="number" min="0.01" step="0.01"></div><div class="field"><label>رقم المرجع</label><input id="brRef" maxlength="80"></div><div class="field wide"><label>البيان كما ورد في كشف البنك</label><input id="brMemo" maxlength="180"></div></div><p><button class="primary" onclick="addBankStatementLine()">إضافة حركة كشف البنك</button> <button onclick="showPage(\'reports\')">العودة للتقارير</button></p><div id="brResult"></div></div></div>';
  if(!banks.length){document.getElementById('brResult').innerHTML='<div class="notice">لا يوجد حساب بنكي نشط مرتبط بحساب تحليلي. عرّف البنك في تهيئة الأستاذ العام أولاً.</div>';return}
  renderBankReconciliation();
 }
 function selectedBankReconciliation(){
  const bank=(glSetupData().banks||[]).find(x=>x.code===val('brBank'));
  if(!bank)return null;
- let row=db.bankReconciliations.find(x=>x.bankCode===bank.code);
- if(!row){row={id:'br_'+bank.code,bankCode:bank.code,openingBalance:0,closingBalance:0,lines:[]};db.bankReconciliations.push(row)}
+ const periodStartDate=val('brStart'),periodEndDate=val('brEnd');
+ if(!periodStartDate||!periodEndDate||periodStartDate>periodEndDate)return null;
+ let row=db.bankReconciliations.find(x=>x.bankCode===bank.code&&x.periodStartDate===periodStartDate&&x.periodEndDate===periodEndDate);
+ if(!row){row={id:'br_'+bank.code+'_'+periodStartDate+'_'+periodEndDate,bankCode:bank.code,periodStartDate,periodEndDate,openingBalance:0,closingBalance:0,lines:[]};db.bankReconciliations.push(row)}
  if(!Array.isArray(row.lines))row.lines=[];
  return row;
 }
@@ -303,20 +305,23 @@ function renderBankReconciliation(){
  if(!bank){target.innerHTML='<div class="notice">اختر حساباً بنكياً صالحاً.</div>';return}
  const opening=Number(val('brOpening')||bank.openingBalance||0),closing=Number(val('brClosing')||bank.closingBalance||0);
  bank.openingBalance=opening;bank.closingBalance=closing;
+ const startDate=bank.periodStartDate,endDate=bank.periodEndDate;
  const accountCode=(glSetupData().banks||[]).find(x=>x.code===bank.bankCode)?.accountCode;
  const ledger=[];
- (db.journals||[]).filter(j=>j.posted).forEach(j=>(j.lines||[]).forEach((l,index)=>{if(l.code===accountCode)ledger.push({journalId:j.id,lineIndex:index,no:j.no,date:j.date,memo:l.memo||j.memo,dr:Number(l.dr)||0,cr:Number(l.cr)||0})}));
+ (db.journals||[]).filter(j=>j.posted&&j.date>=startDate&&j.date<=endDate).forEach(j=>(j.lines||[]).forEach((l,index)=>{if(l.code===accountCode)ledger.push({journalId:j.id,lineIndex:index,no:j.no,date:j.date,memo:l.memo||j.memo,dr:Number(l.dr)||0,cr:Number(l.cr)||0})}));
  const matched=new Set(bank.lines.filter(x=>x.match).map(x=>x.match.journalId+':'+x.match.lineIndex));
  const unmatchedLedger=ledger.filter(x=>!matched.has(x.journalId+':'+x.lineIndex));
  const statementNet=bank.lines.reduce((n,x)=>n+(x.type==='credit'?1:-1)*Number(x.amount||0),0);
+ const bookOpening=Number((db.opening||[]).filter(x=>x.code===accountCode).reduce((n,x)=>n+Number(x.dr||0)-Number(x.cr||0),0))+(db.journals||[]).filter(j=>j.posted&&j.date<startDate).reduce((n,j)=>n+(j.lines||[]).filter(l=>l.code===accountCode).reduce((v,l)=>v+(Number(l.dr)||0)-(Number(l.cr)||0),0),0);
  const bookNet=ledger.reduce((n,x)=>n+x.dr-x.cr,0);
- const stmtBalance=opening+statementNet,bookBalance=Number((db.opening||[]).filter(x=>x.code===accountCode).reduce((n,x)=>n+Number(x.dr||0)-Number(x.cr||0),0))+bookNet;
+ const stmtBalance=opening+statementNet,bookBalance=bookOpening+bookNet;
  const tolerance=.01;
  target.innerHTML='<div class="cards"><div class="metric"><small>رصيد كشف البنك المحسوب</small><strong>'+money(stmtBalance)+'</strong></div><div class="metric"><small>رصيد دفتر الأستاذ</small><strong>'+money(bookBalance)+'</strong></div><div class="metric"><small>فرق الرصيد</small><strong>'+money(stmtBalance-bookBalance)+'</strong></div><div class="metric"><small>حركات كشف غير مطابقة</small><strong>'+bank.lines.filter(x=>!x.match).length+'</strong></div></div><div class="notice">رصيد الكشف المدخل: '+money(closing)+' — الفرق بين الرصيد المحسوب والرصيد المدخل: '+money(stmtBalance-closing)+'. '+(Math.abs(stmtBalance-closing)<=tolerance?'رصيد الكشف متطابق حسابيًا.':'راجع حركات الكشف ورصيد البداية والنهاية.')+'</div><h3>حركات كشف البنك</h3><div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>المرجع</th><th>البيان</th><th>النوع</th><th>المبلغ</th><th>الربط مع قيد الأستاذ</th><th>الإجراء</th></tr></thead><tbody>'+bank.lines.map(x=>{const opts=unmatchedLedger.filter(l=>Math.abs((x.type==='credit'?l.dr:l.cr)-Number(x.amount))<=tolerance).map(l=>'<option value="'+esc(l.journalId+'|'+l.lineIndex)+'">'+esc(l.date+' — '+l.no+' — '+l.memo+' — '+money(x.type==='credit'?l.dr:l.cr))+'</option>').join('');return '<tr><td>'+esc(x.date)+'</td><td>'+esc(x.ref||'—')+'</td><td>'+esc(x.memo||'—')+'</td><td>'+(x.type==='credit'?'إيداع':'سحب')+'</td><td class="num">'+money(x.amount)+'</td><td>'+(x.match?'مطابقة: '+esc(x.match.no):'<select id="brMatch_'+esc(x.id)+'"><option value="">— اختر حركة دفتر مطابقة —</option>'+opts+'</select>')+'</td><td>'+(x.match?'تمت المطابقة':'<button onclick="matchBankStatementLine(\''+esc(x.id)+'\')">مطابقة</button> <button onclick="deleteBankStatementLine(\''+esc(x.id)+'\')">حذف</button>')+'</td></tr>'}).join('')||'<tr><td colspan="7" class="empty">لم تتم إضافة حركات كشف البنك بعد.</td></tr>'+'</tbody></table></div><h3>حركات دفتر الأستاذ غير الموجودة في كشف البنك</h3><div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>رقم القيد</th><th>البيان</th><th>مدين</th><th>دائن</th></tr></thead><tbody>'+unmatchedLedger.map(x=>'<tr><td>'+esc(x.date)+'</td><td>'+esc(x.no)+'</td><td>'+esc(x.memo)+'</td><td class="num">'+money(x.dr)+'</td><td class="num">'+money(x.cr)+'</td></tr>').join('')||'<tr><td colspan="5" class="empty">لا توجد حركات دفتر غير مطابقة.</td></tr>'+'</tbody></table></div><p><button class="primary" onclick="saveBankReconciliation()">حفظ المطابقة</button></p>';
 }
 function addBankStatementLine(){
  const bank=selectedBankReconciliation(),amount=Number(val('brAmount')),date=val('brDate'),type=val('brType');
- if(!bank||!date||!Number.isFinite(amount)||amount<=0)return alert('حدد الحساب والتاريخ ومبلغًا موجبًا.');
+ if(!bank)return alert('حدد فترة مطابقة صحيحة من تاريخ البداية والنهاية.');
+ if(!date||date<bank.periodStartDate||date>bank.periodEndDate||!Number.isFinite(amount)||amount<=0)return alert('تاريخ الحركة يجب أن يقع داخل فترة المطابقة، وأدخل مبلغًا موجبًا.');
  bank.lines.push({id:crypto.randomUUID(),date,type,amount,ref:val('brRef').trim(),memo:val('brMemo').trim(),match:null});
  save();renderBankReconciliation();
 }
@@ -324,7 +329,7 @@ function matchBankStatementLine(id){
  const bank=selectedBankReconciliation(),line=bank?.lines.find(x=>x.id===id);if(!line)return;
  const selection=val('brMatch_'+id);if(!selection)return alert('اختر حركة من دفتر الأستاذ أولاً.');
  const [journalId,indexText]=selection.split('|'),lineIndex=Number(indexText),journal=db.journals.find(x=>x.id===journalId&&x.posted),ledgerLine=journal?.lines?.[lineIndex];
- if(!ledgerLine)return alert('حركة دفتر الأستاذ غير موجودة أو غير مرحلة.');
+ if(!ledgerLine||journal.date<bank.periodStartDate||journal.date>bank.periodEndDate)return alert('حركة دفتر الأستاذ غير موجودة أو خارج فترة المطابقة أو غير مرحلة.');
  const bankAccount=(glSetupData().banks||[]).find(x=>x.code===bank.bankCode)?.accountCode;
  if(ledgerLine.code!==bankAccount)return alert('الحركة المحددة لا تخص الحساب البنكي المختار.');
  const amount=line.type==='credit'?Number(ledgerLine.dr):Number(ledgerLine.cr);
@@ -338,15 +343,19 @@ function deleteBankStatementLine(id){
  bank.lines=bank.lines.filter(x=>x.id!==id);save();renderBankReconciliation();
 }
 function saveBankReconciliation(){
- const bank=selectedBankReconciliation();if(!bank)return;
+ const bank=selectedBankReconciliation();if(!bank)return alert('حدد فترة مطابقة صحيحة.');
  const unmatched=bank.lines.filter(x=>!x.match).length;
  if(unmatched)return alert('لا يمكن اعتماد المطابقة: توجد '+unmatched+' حركة كشف غير مرتبطة بقيد.');
+ if(bank.lines.some(x=>!x.date||x.date<bank.periodStartDate||x.date>bank.periodEndDate||!Number.isFinite(Number(x.amount))||Number(x.amount)<=0))return alert('توجد حركة كشف خارج فترة المطابقة أو بمبلغ غير صالح.');
  const ledger=[];const code=(glSetupData().banks||[]).find(x=>x.code===bank.bankCode)?.accountCode;
- (db.journals||[]).filter(j=>j.posted).forEach(j=>(j.lines||[]).forEach((l,index)=>{if(l.code===code)ledger.push({journalId:j.id,lineIndex:index,dr:Number(l.dr)||0,cr:Number(l.cr)||0})}));
+ (db.journals||[]).filter(j=>j.posted&&j.date>=bank.periodStartDate&&j.date<=bank.periodEndDate).forEach(j=>(j.lines||[]).forEach((l,index)=>{if(l.code===code)ledger.push({journalId:j.id,lineIndex:index,date:j.date,dr:Number(l.dr)||0,cr:Number(l.cr)||0})}));
  const matched=new Set(bank.lines.map(x=>x.match.journalId+':'+x.match.lineIndex));
  const outstanding=ledger.filter(x=>!matched.has(x.journalId+':'+x.lineIndex));
  const opening=Number(bank.openingBalance||0),closing=Number(bank.closingBalance||0),movement=bank.lines.reduce((n,x)=>n+(x.type==='credit'?1:-1)*Number(x.amount),0);
  if(Math.abs(opening+movement-closing)>.01)return alert('رصيد آخر كشف البنك لا يساوي رصيد البداية مضافًا إليه صافي الحركات.');
+ const accountOpening=Number((db.opening||[]).filter(x=>x.code===code).reduce((n,x)=>n+Number(x.dr||0)-Number(x.cr||0),0))+(db.journals||[]).filter(j=>j.posted&&j.date<bank.periodStartDate).reduce((n,j)=>n+(j.lines||[]).filter(l=>l.code===code).reduce((v,l)=>v+(Number(l.dr)||0)-(Number(l.cr)||0),0),0);
+ const bookEnding=accountOpening+ledger.reduce((n,x)=>n+x.dr-x.cr,0);
+ if(Math.abs(closing-bookEnding)>.01)return alert('رصيد نهاية كشف البنك لا يساوي رصيد دفتر الأستاذ في نهاية الفترة؛ فرق الرصيد: '+money(closing-bookEnding)+'. راجع الأرصدة والحركات قبل الاعتماد.');
  bank.reconciledAt=new Date().toISOString();bank.status='matched';bank.outstandingLedgerCount=outstanding.length;save();alert('تم حفظ المطابقة البنكية: حركات كشف البنك مرتبطة، والأرصدة متطابقة حسابياً. حركات دفتر الأستاذ غير الظاهرة في الكشف: '+outstanding.length+' (تظل معلقة للمراجعة ولا تمنع الاعتماد تلقائياً).');renderBankReconciliation();
 }
 
