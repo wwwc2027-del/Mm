@@ -330,7 +330,7 @@ function renderBankReconciliation(){
 let pendingBankCsvRows=[],pendingBankCsvContext='';
 function downloadBankCsvTemplate(){
  const content='التاريخ,نوع الحركة,المبلغ,المرجع,البيان\n';
- const blob=new Blob(['\\uFEFF',content],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ const blob=new Blob(['\uFEFF',content],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download='bank-statement-template.csv';a.click();URL.revokeObjectURL(url);
 }
 function splitBankCsvLine(line,delimiter){
