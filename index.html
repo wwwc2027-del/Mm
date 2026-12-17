@@ -1526,8 +1526,8 @@ function glFieldControl(field,old,key){
   return '<div class="field"><label>'+label+(required?' *':'')+'</label><select id="'+id+'"><option value="">— اختر —</option>'+list.map(a=>'<option value="'+esc(a.code)+'" '+(v===a.code?'selected':'')+'>'+esc(a.code+' — '+a.name)+'</option>').join('')+'</select></div>';
  }
  if(type.startsWith('select:')){
-  const opts=type.slice(7).split('|');
-  return '<div class="field"><label>'+label+(required?' *':'')+'</label><select id="'+id+'"><option value="">— اختر —</option>'+opts.map(x=>'<option value="'+esc(x)+'" '+(v===x?'selected':'')+'>'+esc(x)+'</option>').join('')+'</select></div>';
+  const opts=type.slice(7).split('|'),labels=key==='fiscalPeriods'&&name==='periodMode'?{monthly:'فترات شهرية',custom:'فترات المستخدم'}:{};
+  return '<div class="field"><label>'+label+(required?' *':'')+'</label><select id="'+id+'"><option value="">— اختر —</option>'+opts.map(x=>'<option value="'+esc(x)+'" '+(v===x?'selected':'')+'>'+esc(labels[x]||x)+'</option>').join('')+'</select></div>';
  }
  return '<div class="field"><label>'+label+(required?' *':'')+'</label><input id="'+id+'" type="'+(type==='number'||type==='date'?type:'text')+'" value="'+esc(v)+'" '+(required?'required':'')+'></div>';
 }
@@ -1568,6 +1568,8 @@ function glSetupAdd(key,id){
   for(const f of fields){const [name,label,type,required]=f,el=document.getElementById('glf_'+name);if(!el)continue;x[name]=type==='checkbox'?el.checked:type==='number'?Number(el.value):el.value.trim();if(required&&!String(x[name]??'').trim())return alert('الحقل مطلوب: '+label);}
   if(d[key].some(y=>String(y.code)===String(x.code)&&y.id!==id))return alert('الرمز مستخدم بالفعل.');
   if(key==='accountTypes'&&d[key].some(y=>y.affects===true&&x.affects===true&&y.id!==id))return alert('حدد نوعاً واحداً فقط كتأثر مباشر بالعمليات، واجعل بقية الأنواع رئيسية.');
+  if(key==='costCenterTypes'&&d[key].some(y=>y.affects===true&&x.affects===true&&y.id!==id))return alert('حدد نوعاً واحداً فقط لمراكز التكلفة كتأثر مباشر بالعمليات، واجعل بقية الأنواع رئيسية.');
+  if(key==='reportTypes'&&d[key].some(y=>y.balanceSheet===true&&x.balanceSheet===true&&y.id!==id))return alert('يمكن تعريف تقرير واحد فقط بوصفه قائمة المركز المالي (الميزانية العمومية).');
   if(key==='guaranteeExtensions'&&!['تمديد قيمة','تمديد مدة (فترة)'].includes(x.extensionKind))return alert('حدد طبيعة تمديد الضمان.');
   if(key==='intermediaryAccounts'){
    const linked=leafAccounts().find(a=>a.code===x.accountCode);
@@ -1605,6 +1607,7 @@ function glSetupAdd(key,id){
   if(key==='fiscalPeriods'){
    if(x.endDate<x.startDate)return alert('تاريخ نهاية السنة يسبق بدايتها.');
    if(!Number.isInteger(x.periodCount)||x.periodCount<1||x.periodCount>24)return alert('عدد الفترات يجب أن يكون بين 1 و24.');
+   if(x.periodMode==='monthly'){const a=new Date(x.startDate+'T00:00:00Z'),b=new Date(x.endDate+'T00:00:00Z'),expected=(b.getUTCFullYear()-a.getUTCFullYear())*12+b.getUTCMonth()-a.getUTCMonth()+1;if(expected!==x.periodCount)return alert('عدد الفترات الشهرية لا يطابق عدد الأشهر بين بداية السنة ونهايتها؛ العدد الصحيح هو '+expected+'.');}
    if(d[key].some(y=>y.id!==id&&x.startDate<=y.endDate&&x.endDate>=y.startDate))return alert('الفترة تتداخل مع سنة مالية أخرى.');
    x.periods=x.periods||[];
    if(x.periodMode==='monthly'&&!x.periods.length){const start=new Date(x.startDate+'T00:00:00Z'),end=new Date(x.endDate+'T00:00:00Z');for(let i=0;i<x.periodCount;i++){const a=new Date(Date.UTC(start.getUTCFullYear(),start.getUTCMonth()+i,1)),b=new Date(Date.UTC(start.getUTCFullYear(),start.getUTCMonth()+i+1,0));if(a>end)break;x.periods.push({number:i+1,start:(i===0?start:a).toISOString().slice(0,10),end:(b>end?end:b).toISOString().slice(0,10)})}}
