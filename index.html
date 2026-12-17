@@ -216,7 +216,8 @@ function restorePostingSnapshot(snapshot){
  try{localStorage.setItem(KEY,JSON.stringify(db));}catch(_){}
 }
 async function finalizeAtomicPosting(keys,snapshot,page){
- try{await commitCloudModulesAtomic(keys);return true;}
+ const commitKeys=keys.includes('accounting')?[...new Set([...keys,'generalLedgerSetup'])]:keys;
+ try{await commitCloudModulesAtomic(commitKeys);return true;}
  catch(e){restorePostingSnapshot(snapshot);closeModal();if(page==='stores')storesPage();else if(page)operationalModulePage(page);alert('أُلغي الترحيل ولم يُحفظ أي جزء من العملية في Supabase: '+e.message);return false;}
 }
 async function syncCloudData(){
