@@ -148,7 +148,7 @@ db.bankReconciliations=db.bankReconciliations||[];
 db.billOfMaterials=db.billOfMaterials||[];
 db.workOrders=db.workOrders||[];
 db.generalLedgerSetup=db.generalLedgerSetup||{general:{documentLength:9,documentSequence:'auto-editable',postingMethod:'approval',dateMode:'auto-editable',backupReminderDays:30,costCenterMode:'optional',vatEnabled:false,fixedDate:false},ledger:{accountLength:9,accountCodeType:'numeric',currencyDifferenceMode:'single',decimalPlaces:2,costCenterLength:4},accountTypes:[],reportTypes:[],accountGroups:[],costCenterTypes:[],costCenterGroups:[],currencies:[{id:'cur_yer',code:'YER',name:'ريال يمني',symbol:'ر.ي',decimals:2,isLocal:true,rate:1}],fiscalPeriods:[],voucherTypes:[],intermediaryAccounts:[],costCenters:[],cashboxes:[],banks:[]};
-let cloudReady=false,cloudSyncTimer=null,cloudSyncChain=Promise.resolve(),cloudModuleVersions=Object.create(null),cloudModuleSnapshots=Object.create(null),cloudSyncBlocked=false;
+let cloudReady=false,cloudSyncTimer=null,cloudSyncChain=Promise.resolve(),cloudModuleVersions=Object.create(null),cloudModuleSnapshots=Object.create(null),cloudSyncBlocked=false,accountingMutationInFlight=false;
 const CLOUD_MODULES={
  accounting:['accounts','accountMetadata','journals','cash','opening','company','chartVersion','returnSettlements','payrollPayments','invoiceSettlements','bankReconciliations','cheques'],
  stores:['inventoryItems','stockMoves','inventoryAdjustments','stocktakePostingConfig','inventoryOpeningConfig'],
@@ -195,6 +195,7 @@ async function commitAccountingMutation(snapshot,successMessage,render){
  try{
   await commitCloudModulesAtomic(['accounting','generalLedgerSetup']);
   localStorage.setItem(KEY,JSON.stringify(db));
+  closeModal();
   if(typeof render==='function')render();
   alert(successMessage+' تم التأكيد من قاعدة بيانات المؤسسة.');
   return true;
@@ -489,6 +490,9 @@ function deleteBankStatementLine(id){
  bank.lines=bank.lines.filter(x=>x.id!==id);markBankReconciliationDirty(bank);save();renderBankReconciliation();
 }
 async function saveBankReconciliation(){
+ if(accountingMutationInFlight)return alert('هناك عملية مالية قيد الحفظ؛ انتظر اكتمالها.');
+ accountingMutationInFlight=true;
+ try{
  const bank=selectedBankReconciliation();if(!bank)return alert('حدد فترة مطابقة صحيحة.');
  const unmatched=bank.lines.filter(x=>!x.match).length;
  if(unmatched)return alert('لا يمكن اعتماد المطابقة: توجد '+unmatched+' حركة كشف غير مرتبطة بقيد.');
@@ -504,6 +508,7 @@ async function saveBankReconciliation(){
   if(!linked)return alert('إحدى المطابقات لم تعد تشير إلى قيد مرحّل على الحساب البنكي داخل الفترة المحددة.');
   const linkedAmount=line.type==='credit'?linked.dr:linked.cr;
   if(Math.abs(linkedAmount-Number(line.amount))>.01)return alert('قيمة إحدى المطابقات لم تعد مساوية لحركة كشف البنك.');
+ }finally{accountingMutationInFlight=false;}
  }
  const outstanding=ledger.filter(x=>!matched.has(x.journalId+':'+x.lineIndex));
  const opening=Number(bank.openingBalance),closing=Number(bank.closingBalance),movement=bank.lines.reduce((n,x)=>n+(x.type==='credit'?1:-1)*Number(x.amount),0);
@@ -2161,6 +2166,9 @@ function cashPage(type){
  const cashSelect=document.getElementById('cCash');if(cashSelect)cashSelect.addEventListener('change',()=>syncCashCurrency(true));const dateInput=document.getElementById('cDate');if(dateInput)dateInput.addEventListener('change',()=>syncCashCurrency(false));document.getElementById('cAmount')?.addEventListener('input',()=>syncCashAmounts('foreign'));document.getElementById('cRate')?.addEventListener('input',()=>syncCashAmounts('rate'));document.getElementById('cLocalAmount')?.addEventListener('input',()=>syncCashAmounts('local'));
 }
 async function saveCash(type){
+ if(accountingMutationInFlight)return alert('هناك عملية مالية قيد الحفظ؛ انتظر اكتمالها قبل إعادة المحاولة.');
+ accountingMutationInFlight=true;
+ try{
  const amount=Number(val('cAmount')),exchangeRate=Number(val('cRate')),localAmount=Number(val('cLocalAmount')),selection=val('cCash'),other=val('cOther'),voucherTypeCode=val('cVoucherType'),voucher=glSetupData().voucherTypes.find(x=>x.code===voucherTypeCode);
  if(!voucher)return alert('اختر نوع وثيقة معرفاً من تهيئة الأستاذ العام.');
  if(!Number.isFinite(amount)||amount<=0||!Number.isFinite(localAmount)||localAmount<=0||!selection||!other)return alert('تحقق من المبلغ والعملة والمعادل المحلي والصندوق/البنك والحساب المقابل');
@@ -2199,6 +2207,7 @@ async function saveCash(type){
  db.cash.push({type,no,voucherTypeCode,date:j.date,party:val('cParty'),cashCode,cashName:configured.name,cashSetupKind:kind,cashSetupCode:setupCode,currencyCode:currency.code,currencySymbol:currency.symbol,amount,exchangeRate,localAmount,memo:j.memo,journalId:j.id});
  if(voucher.sequenceMode==='موحد')glSetupData().voucherSequence=(Number(glSetupData().voucherSequence)||1)+1;else voucher.nextNumber=(Number(voucher.nextNumber)||1)+1;
  await commitAccountingMutation(rollbackSnapshot,'تم حفظ السند وترحيل قيده المحاسبي',()=>{cashPage(type);});
+ }finally{accountingMutationInFlight=false;}
 }
 
 function chequeLocalSetup(){
@@ -2229,6 +2238,9 @@ function chequeCreate(direction){
  const {local,incoming,outgoing}=chequeLocalSetup();if(!local)return alert('عرّف العملة المحلية أولاً.');const isIn=direction==='in';if(!(isIn?incoming:outgoing))return alert('عرّف الحساب الوسيط المناسب في الأستاذ العام أولاً.');
  const body='<div class="gridform"><div class="field"><label>رقم الشيك</label><input id="chNo" maxlength="80"></div><div class="field"><label>البنك المسحوب عليه</label><input id="chDrawerBank"></div><div class="field"><label>صاحب العلاقة</label><input id="chParty"></div><div class="field"><label>الحساب المقابل</label><select id="chPartyAccount">'+opts()+'</select></div><div class="field"><label>تاريخ الإصدار / الاستلام</label><input id="chDate" type="date" value="'+new Date().toISOString().slice(0,10)+'"></div><div class="field"><label>تاريخ الاستحقاق</label><input id="chDue" type="date"></div><div class="field"><label>المبلغ بالعملة المحلية</label><input id="chAmount" type="number" min="0.01" step="0.01"></div><div class="field"><label>نوع الوثيقة للقيد</label><select id="chVoucher">'+chequeVoucherOptions()+'</select></div><div class="field"><label>مركز التكلفة</label><select id="chCostCenter">'+chequeCostCenterOptions()+'</select></div><div class="field wide"><label>البيان / الملاحظات</label><input id="chMemo"></div></div><div class="notice">'+(isIn?'الاستلام: مدين أوراق القبض، دائن حساب العميل أو الجهة.':'الإصدار: مدين حساب المورد أو الجهة، دائن أوراق الدفع.')+'</div>';
  openModal(isIn?'تسجيل ورقة قبض واردة':'إصدار ورقة دفع',body,async()=>{
+   if(accountingMutationInFlight)return alert('هناك عملية مالية قيد الحفظ؛ انتظر اكتمالها.');
+   accountingMutationInFlight=true;
+   try{
   const chequeNo=val('chNo').trim(),drawerBank=val('chDrawerBank').trim(),party=val('chParty').trim(),partyAccount=val('chPartyAccount'),issueDate=val('chDate'),dueDate=val('chDue'),amount=Number(val('chAmount')),voucherTypeCode=val('chVoucher');
   if(!chequeNo||!drawerBank||!party||!partyAccount||!issueDate||!dueDate||!voucherTypeCode)return alert('أكمل رقم الشيك والبنك وصاحب العلاقة والحساب والتواريخ ونوع الوثيقة.');
   if(dueDate<issueDate)return alert('تاريخ الاستحقاق لا يجوز أن يسبق تاريخ الإصدار أو الاستلام.');
@@ -2242,6 +2254,7 @@ function chequeCreate(direction){
   const result=chequeJournal(cheque,isIn?'chequeReceive':'chequeIssue',issueDate,lines,voucherTypeCode,(isIn?'استلام ورقة قبض ':'إصدار ورقة دفع ')+chequeNo+' — '+cheque.memo);
   if(result.error)return alert('تعذر تسجيل الشيك: '+result.error);
   db.cheques=db.cheques||[];db.cheques.push(cheque);await commitAccountingMutation(rollbackSnapshot,'تم تسجيل الشيك وإنشاء القيد المحاسبي وترحيله',()=>{chequePage();});
+   }finally{accountingMutationInFlight=false;}
  });
 }
 function chequeAction(id,action){
@@ -2249,6 +2262,9 @@ function chequeAction(id,action){
  const titles={deposit:'إيداع الشيك بالبنك',clear:'تأكيد تحصيل الشيك',pay:'تأكيد سداد الشيك',bounce:'إثبات ارتداد الشيك',cancel:'إلغاء الشيك'},needsBank=['deposit','clear','pay'].includes(action);
  const body=(needsBank?'<div class="field"><label>البنك</label><select id="chBank">'+chequeBankOptions(cheque.depositBankCode||'')+'</select></div>':'')+'<div class="field"><label>تاريخ الإجراء</label><input id="chActionDate" type="date" value="'+new Date().toISOString().slice(0,10)+'"></div><div class="field"><label>نوع الوثيقة للقيد</label><select id="chActionVoucher">'+chequeVoucherOptions()+'</select></div><div class="field"><label>البيان</label><input id="chActionMemo" value="'+esc((titles[action]||'إجراء الشيك')+' — '+cheque.chequeNo)+'"></div><div class="notice">سيتم التحقق من حالة الشيك والفترة المالية وتوازن القيد قبل حفظ الإجراء.</div>';
  openModal((titles[action]||'إجراء الشيك')+' — '+cheque.chequeNo,body,async()=>{
+   if(accountingMutationInFlight)return alert('هناك عملية مالية قيد الحفظ؛ انتظر اكتمالها.');
+   accountingMutationInFlight=true;
+   try{
   const date=val('chActionDate'),voucherTypeCode=val('chActionVoucher'),memo=val('chActionMemo').trim();if(!date)return alert('حدد تاريخ الإجراء.');if(date<cheque.issueDate)return alert('تاريخ الإجراء لا يجوز أن يسبق تاريخ الشيك.');if(needsBank&&!val('chBank'))return alert('اختر البنك.');
   const rollbackSnapshot=JSON.parse(JSON.stringify(db));
   if(action==='deposit'){
@@ -2281,6 +2297,7 @@ function chequeAction(id,action){
   if(action==='bounce'){cheque.status='bounced';cheque.bouncedDate=date;}
   if(action==='cancel'){cheque.status='cancelled';cheque.cancelledDate=date;}
   cheque.history=cheque.history||[];cheque.history.push({action,date,bankCode:bank?.code||null,journalId:result.journal.id,at:new Date().toISOString()});await commitAccountingMutation(rollbackSnapshot,'تم تنفيذ الإجراء وترحيل القيد وربطه بسجل الشيك',()=>{chequePage();});
+   }finally{accountingMutationInFlight=false;}
  });
 }
 function ledgerPage(){document.getElementById('view').innerHTML=`<div class="panel"><div class="panel-title">كشف حساب الأستاذ العام</div><div class="panel-body"><div class="gridform"><div class="field wide"><label>الحساب</label><select id="ledCode">${opts()}</select></div><div class="field"><label>من تاريخ</label><input id="ledFrom" type="date"></div><div class="field"><label>إلى تاريخ</label><input id="ledTo" type="date"></div></div><p><button class="primary" onclick="renderLedger()">عرض كشف الحساب</button></p><div id="ledgerResult"></div></div></div>`}
