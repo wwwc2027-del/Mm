@@ -23,6 +23,7 @@ android {
 tasks.register('syncWebApp', Copy) {
     from(rootProject.file('index.html'))
     from(rootProject.file('chart-data.js'))
+    from(rootProject.file('ai-assistant.js'))
     into(layout.projectDirectory.dir('src/main/assets'))
 }
 tasks.named('preBuild').configure { dependsOn('syncWebApp') }
