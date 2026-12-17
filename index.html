@@ -1054,6 +1054,8 @@ function saveProjectCostPostingConfig(){
  const cfg={expenseCode:val('pcp_expenseCode'),payableCode:val('pcp_payableCode')};
  if(!cfg.expenseCode||!cfg.payableCode||cfg.expenseCode===cfg.payableCode)return alert('اختر حساب مصروف وحساب التزام مختلفين.');
  if(!leafAccounts().some(a=>a.code===cfg.expenseCode)||!leafAccounts().some(a=>a.code===cfg.payableCode))return alert('الحسابات يجب أن تكون تحليلية.');
+ const expense=account(cfg.expenseCode),payable=account(cfg.payableCode);
+ if(!(Number(expense?.natureCode)===1||expense?.nature==='مدين')||!(Number(payable?.natureCode)===2||payable?.nature==='دائن'))return alert('يجب أن يكون حساب المصروف مدين الطبيعة وحساب الالتزام دائن الطبيعة.');
  db.projectCostPostingConfig=cfg;save();alert('تم حفظ إعدادات ترحيل تكاليف المشاريع.');
 }
 function postProjectCost(id){
