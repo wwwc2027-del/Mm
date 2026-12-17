@@ -2289,7 +2289,19 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
   }
   document.getElementById('view').innerHTML='<div class="panel"><div class="panel-title">'+(isBank?'تهيئة البنوك':'تهيئة الصناديق')+' — '+safe(cashDraft.name||'سجل جديد')+' <small class="gl-classic-screen-id">'+(isBank?'IASGLS015':'IASGLS014')+'</small></div><div class="panel-body">'+toolbar(key)+tabbar+'<div class="gl-tab-body">'+content+'</div><div class="actions" style="margin-top:12px"><button class="primary" onclick="glCashSave(\''+key+'\')">حفظ</button><button onclick="glSetupList(\''+key+'\')">قائمة السجلات</button><button onclick="glCashTab(\'main\')">تراجع</button></div>'+metaHTML(old||null,isBank?'IASGLS015':'IASGLS014')+'</div></div>';
  }
- window.glCashTab=function(tab){const key=activeCashTab;const k=document.getElementById('pageTitle')?.textContent.includes('البنوك')?'banks':'cashboxes';cashEditor(k,activeCashCode,tab)};
+ function captureCashDraft(){
+  if(!cashDraft)return;
+  const val=id=>document.getElementById(id)?.value;
+  const checked=id=>!!document.getElementById(id)?.checked;
+  if(activeCashTab==='main'){
+   if(document.getElementById('cxCode'))Object.assign(cashDraft,{code:val('cxCode')||'',name:val('cxName')||'',accountCode:val('cxAccount')||'',sequenceBook:val('cxBook')||'1',currencyCode:val('cxCurrency')||'',stopped:checked('cxStopped')});
+   if(document.getElementById('cxUsage'))Object.assign(cashDraft,{usage:val('cxUsage')||'قبض وصرف',allowSupply:checked('cxSupply')});
+   if(document.getElementById('cxBankName'))Object.assign(cashDraft,{bankName:val('cxBankName')||'',branch:val('cxBranch')||'',bankAccountNo:val('cxBankNo')||'',iban:val('cxIban')||'',swift:val('cxSwift')||'',address:val('cxAddress')||'',phone:val('cxPhone')||''});
+  }else if(activeCashTab==='permissions'){
+   cashDraft.permissions=Array.from(document.querySelectorAll('#cxPermRows tr')).map(tr=>({user:tr.querySelector('.cxPermUser')?.value.trim()||'',add:!!tr.querySelector('.cxPermAdd')?.checked,view:!!tr.querySelector('.cxPermView')?.checked})).filter(x=>x.user);
+  }
+ }
+ window.glCashTab=function(tab){captureCashDraft();const k=document.getElementById('pageTitle')?.textContent.includes('البنوك')?'banks':'cashboxes';cashEditor(k,activeCashCode,tab)};
  window.glCashSyncName=function(){if(document.getElementById('pageTitle')?.textContent.includes('البنوك'))return;const a=leafAccounts().find(x=>x.code===document.getElementById('cxAccount')?.value),c=glSetupData().currencies.find(x=>x.code===document.getElementById('cxCurrency')?.value);const n=document.getElementById('cxName');if(n&&a)n.value=a.name+(c?' — '+c.name:'');};
  window.glCashAddPermission=function(){const b=document.getElementById('cxPermRows');if(!b)return;const tr=document.createElement('tr');tr.innerHTML='<td><input class="cxPermUser" placeholder="email@example.com أو UUID"></td><td><input type="checkbox" class="cxPermAdd"></td><td><input type="checkbox" class="cxPermView"></td><td><button class="danger" onclick="this.closest(\'tr\').remove()">حذف</button></td>';b.appendChild(tr)};
  window.glCashSave=function(key){
