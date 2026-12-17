@@ -2388,5 +2388,39 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
 #view .gl-classic-screen-id{display:inline-block;margin-inline-start:8px;padding:2px 7px;background:#e3edf9;border:1px solid #9eb4d1;color:#244b78;font-size:11px;font-weight:600}
 #view tr.gl-row-selected{background:#d8e9ff!important;outline:1px solid #6b93c5}
 @media(max-width:700px){#view .panel-body{padding-right:12px!important;padding-top:70px!important}#view .gl-classic-toolbar{position:absolute;top:8px;left:8px;right:8px;bottom:auto;width:auto;max-height:58px;flex-direction:row;overflow-x:auto;overflow-y:hidden}#view .gl-classic-toolbar button{min-width:62px;min-height:38px;font-size:10px}#view .gl-classic-meta span{flex-basis:100%}}
+
+/* Classic ERP desktop form treatment based on supplied ONYX reference screenshots */
+#view{background:#c8d9eb!important;padding:12px!important;color:#172d48!important;font-family:Tahoma,Arial,sans-serif!important}
+#view>.notice{border:1px solid #7398c2!important;border-radius:0!important;background:#e9f2fb!important;color:#203d60!important;box-shadow:inset 0 1px #fff!important}
+#view .panel{border:1px solid #668bb7!important;border-radius:0!important;background:#dce9f7!important;box-shadow:0 1px 3px #829bb5!important;margin-bottom:12px!important}
+#view .panel-title{min-height:30px!important;padding:7px 12px!important;text-align:center!important;font-weight:700!important;color:#183e69!important;background:linear-gradient(#f4f8fd,#a9c5e6 52%,#d7e6f6)!important;border-bottom:1px solid #7899bd!important;border-radius:0!important}
+#view .panel-body{background:linear-gradient(180deg,#d7e7f7 0%,#c5dbf1 100%)!important;padding:16px 84px 14px 14px!important;border-radius:0!important}
+#view .gridform{display:grid!important;grid-template-columns:repeat(2,minmax(230px,1fr))!important;gap:8px 16px!important;align-items:center!important}
+#view .field{display:grid!important;grid-template-columns:minmax(112px,42%) minmax(0,1fr)!important;align-items:center!important;gap:6px!important;margin:0!important;padding:3px 5px!important;border-bottom:1px solid #b4cbe3!important;min-width:0!important}
+#view .field>label{font-size:12px!important;font-weight:600!important;color:#183b63!important;text-align:right!important;line-height:1.4!important}
+#view input:not([type=checkbox]),#view select,#view textarea{min-height:27px!important;height:27px!important;border:1px solid #7d9dbf!important;border-radius:1px!important;background:#fff!important;color:#172b42!important;box-shadow:inset 1px 1px 2px #d4dce6!important;padding:3px 6px!important;font-size:12px!important;max-width:100%!important}
+#view input[type=checkbox]{accent-color:#285f9b!important}
+#view button{border:1px solid #6e8fb5!important;border-radius:2px!important;background:linear-gradient(#f8fbff,#d1e0f1)!important;color:#193c64!important;box-shadow:inset 0 1px #fff!important;font-family:Tahoma,Arial,sans-serif!important;font-size:12px!important}
+#view button:hover{background:linear-gradient(#fff,#b9d1eb)!important}
+#view button.primary{background:linear-gradient(#4f83b9,#24588f)!important;color:#fff!important;border-color:#1e4c7d!important}
+#view .tablewrap{border:1px solid #8ca9c9!important;background:#f7fbff!important;border-radius:0!important}
+#view table{border-collapse:collapse!important;font-size:12px!important}
+#view th{background:linear-gradient(#eaf3fc,#b7cde6)!important;color:#173b65!important;border:1px solid #91abc9!important;padding:7px!important}
+#view td{border:1px solid #c0d0e2!important;padding:6px!important;color:#1d3551!important}
+#view tbody tr:nth-child(even){background:#edf4fb!important}
+#view .gl-tabs{display:flex!important;gap:3px!important;align-items:end!important;border-bottom:2px solid #7196bd!important;margin:0 0 12px!important;padding:0 8px!important}
+#view .gl-tabs button{border-radius:3px 3px 0 0!important;min-width:110px!important}
+#view .gl-tabs button.active{background:linear-gradient(#fff,#b9d0e9)!important;font-weight:700!important;border-bottom-color:#b9d0e9!important}
+#view .gl-classic-toolbar{background:linear-gradient(#e8f1fb,#b7cde6)!important;border:1px solid #7898bd!important;border-radius:0!important}
+#view .gl-classic-meta{background:#e6eff9!important;border:1px solid #91aaca!important;border-radius:0!important}
+#view .gl-classic-screen-id{background:#d7e7f7!important;border:1px solid #7f9fc2!important;border-radius:0!important}
+@media(max-width:760px){
+ #view{padding:6px!important}
+ #view .panel-body{padding:76px 8px 10px!important}
+ #view .gridform{grid-template-columns:minmax(0,1fr)!important}
+ #view .field{grid-template-columns:minmax(105px,38%) minmax(0,1fr)!important}
+ #view .gl-tabs{overflow-x:auto}
+ #view .gl-tabs button{min-width:100px!important}
+}
 </style>
 </body></html>
