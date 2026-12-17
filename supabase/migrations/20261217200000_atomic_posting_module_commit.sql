@@ -12,7 +12,7 @@ declare
  v_results jsonb := '{}'::jsonb;
 begin
  if v_user is null then raise exception 'AUTH_REQUIRED' using errcode='28000'; end if;
- if p_workspace_id is null or jsonb_typeof(p_modules)<>'object' or jsonb_object_length(p_modules)=0
+ if p_workspace_id is null or jsonb_typeof(p_modules)<>'object' or not exists(select 1 from jsonb_each(p_modules))
     or jsonb_typeof(p_expected_versions)<>'object' then
   raise exception 'INVALID_ATOMIC_MODULE_PAYLOAD' using errcode='22023';
  end if;
