@@ -629,9 +629,9 @@ async function inventoryIssuePage(){
  catch(e){inventoryIssueRecords=[];document.getElementById('view').innerHTML=inventoryIssueShell('<div class="notice">فشل جلب أوامر الصرف من Supabase: '+esc(e.message||'خطأ غير معروف')+'. لا توجد بيانات محلية بديلة معروضة.</div>','فشل الاتصال');inventoryIssueError('تعذر جلب أوامر الصرف من Supabase.',e)}
  window.currentPage='inventoryIssue';
 }
-function inventoryIssueShell(content,status='جاهز'){
+function inventoryIssueShell(content,status='جاهز',fullscreen=false){
  const m=inventoryIssueMeta();
- return '<section class="gl-classic-screen gl-inventory-issue"><header class="gl-classic-head"><div class="gl-classic-brand">أفق ERP <span>نظام تخطيط موارد المنشأة</span></div><div class="gl-classic-head-title">نظام المخازن — أمر الصرف المخزني</div><div class="gl-classic-head-meta"><span>الفرع: '+esc(m.branch)+'</span><span>السنة: '+m.year+'</span><span>التاريخ: '+esc(m.date)+'</span><span>المستخدم: '+esc(m.user)+'</span></div></header><div class="gl-classic-work"><aside class="gl-classic-side"><button onclick="inventoryIssueNew()">إضافة</button><button onclick="inventoryIssueEdit()">تعديل</button><button onclick="inventoryIssueDelete()">حذف</button><button class="primary" onclick="inventoryIssueSave()">حفظ</button><button onclick="inventoryIssueUndoAction()">تراجع</button><button onclick="inventoryIssueFind()">بحث</button><button onclick="inventoryIssueMove(-1)">السابق</button><button onclick="inventoryIssueMove(1)">التالي</button><button onclick="inventoryIssuePrint()">طباعة</button><button onclick="inventoryIssueSecondPrint()">طباعة النموذج الثاني</button><button class="gl-classic-back" onclick="showPage(&quot;home&quot;)">رجوع إلى قائمة البرامج الرئيسية</button></aside><main class="gl-classic-content"><div class="gl-classic-screen-label">نظام المخازن — أمر الصرف المخزني <b>IASINVT003</b></div>'+content+'</main></div><footer class="gl-classic-foot"><span>تاريخ الإدخال: '+esc(inventoryIssueDraft?.createdAt||'—')+'</span><span>مدخل السجل: '+esc(inventoryIssueDraft?.createdBy||'—')+'</span><span>تاريخ آخر تعديل: '+esc(inventoryIssueDraft?.updatedAt||'—')+'</span><span>معدل السجل: '+esc(inventoryIssueDraft?.updatedBy||'—')+'</span><span>كود الشاشة: IASINVT003</span><span>الحالة: '+esc(status)+'</span></footer></section>';
+ return '<section class="gl-classic-screen gl-inventory-issue'+(fullscreen?' gl-inventory-issue-fullscreen':'')+'"><header class="gl-classic-head"><div class="gl-classic-brand">أفق ERP <span>نظام تخطيط موارد المنشأة</span></div><div class="gl-classic-head-title">نظام المخازن — أمر الصرف المخزني</div><div class="gl-classic-head-meta"><span>الفرع: '+esc(m.branch)+'</span><span>السنة: '+m.year+'</span><span>التاريخ: '+esc(m.date)+'</span><span>المستخدم: '+esc(m.user)+'</span></div></header><div class="gl-classic-work"><aside class="gl-classic-side"><button onclick="inventoryIssueNew()">إضافة</button><button onclick="inventoryIssueEdit()">تعديل</button><button onclick="inventoryIssueDelete()">حذف</button><button class="primary" onclick="inventoryIssueSave()">حفظ</button><button onclick="inventoryIssueUndoAction()">تراجع</button><button onclick="inventoryIssueFind()">بحث</button><button onclick="inventoryIssueMove(-1)">السابق</button><button onclick="inventoryIssueMove(1)">التالي</button><button onclick="inventoryIssuePrint()">طباعة</button><button onclick="inventoryIssueSecondPrint()">طباعة النموذج الثاني</button>'+(fullscreen?'<button onclick="inventoryIssueBackToList()">قائمة السندات</button>':'')+'<button class="gl-classic-back" onclick="showPage(&quot;home&quot;)">رجوع إلى قائمة البرامج الرئيسية</button></aside><main class="gl-classic-content"><div class="gl-classic-screen-label">نظام المخازن — أمر الصرف المخزني <b>IASINVT003</b></div>'+content+'</main></div><footer class="gl-classic-foot"><span>تاريخ الإدخال: '+esc(inventoryIssueDraft?.createdAt||'—')+'</span><span>مدخل السجل: '+esc(inventoryIssueDraft?.createdBy||'—')+'</span><span>تاريخ آخر تعديل: '+esc(inventoryIssueDraft?.updatedAt||'—')+'</span><span>معدل السجل: '+esc(inventoryIssueDraft?.updatedBy||'—')+'</span><span>كود الشاشة: IASINVT003</span><span>الحالة: '+esc(status)+'</span></footer></section>';
 }
 function inventoryIssueRenderList(status='محمّل من قاعدة البيانات'){
  const rows=inventoryIssueRecords.map((r,i)=>'<tr onclick="inventoryIssueSelect('+i+')" class="'+(i===inventoryIssueCurrent?'selected':'')+'"><td>'+(i+1)+'</td><td>'+esc(r.issueNo)+'</td><td>'+esc(r.date)+'</td><td>'+esc(r.beneficiary)+'</td><td>'+esc(r.costCenterName||r.costCenter)+'</td><td>'+(r.posted?'مؤشر مرحّل':'غير مرحّل')+'</td><td class="num">'+money((r.items||[]).reduce((a,x)=>a+Number(x.qty||0),0))+'</td></tr>').join('');
@@ -646,7 +646,12 @@ function inventoryIssueSelect(i){
  if(i<0||i>=inventoryIssueRecords.length)return;
  inventoryIssueCurrent=i;inventoryIssueDraft=JSON.parse(JSON.stringify(inventoryIssueRecords[i]));inventoryIssueRenderEditor('استعراض من قاعدة البيانات');
 }
-function inventoryIssueEdit(){
+
+function inventoryIssueBackToList(){
+ inventoryIssueDraft=null;
+ inventoryIssueRenderList('العودة إلى سجل السندات — بيانات قاعدة البيانات');
+}
+\nfunction inventoryIssueEdit(){
  if(inventoryIssueCurrent>=0){inventoryIssueEditStart();return}
  if(inventoryIssueDraft?.posted){alert('الأمر المرحّل مقفل ولا يمكن تعديله.');return}
  if(!inventoryIssueDraft){alert('اختر أمراً محفوظاً أو أنشئ أمراً جديداً أولاً.');return}
@@ -674,7 +679,7 @@ function inventoryIssueRenderEditor(mode='إدخال'){
  '<section class="panel"><div class="panel-title">تفاصيل الأصناف المصروفة</div><div class="panel-body"><div class="actions no-print"><button onclick="inventoryIssueAddRow()">＋ إضافة سطر صنف</button><button onclick="inventoryIssueRemoveRow()">حذف السطر المحدد</button><button onclick="inventoryIssueOpeningBalance()">تأسيس رصيد افتتاحي للصنف/المخزن</button></div><div class="tablewrap gl-issue-table-wrap"><table class="gl-issue-table"><thead><tr><th>م</th><th>رقم الصنف</th><th>اسم الصنف</th><th>الوحدة</th><th>المخزن</th><th>تاريخ الانتهاء</th><th>رقم الدفعة</th><th>الكمية</th></tr></thead><tbody id="iiItems">'+items+'</tbody></table></div><div class="gl-issue-total"><label>الإجمالي الكلي <input id="iiGrandTotal" readonly value="'+inventoryIssueTotal(d.items)+'"></label>'+postButton+'<button class="primary" onclick="inventoryIssueSecondPrint()">طباعة النموذج الثاني</button></div></div></section>'+
  '<div class="notice">'+(locked?'هذا الأمر مرحّل فعلياً: تم تسجيل حركات الصرف وخصم الأرصدة، والتعديل والحذف مقفلان.':'الترحيل الذري يتحقق من الرصيد حسب الصنف والمخزن. يجب تأسيس رصيد افتتاحي لكل صنف/مخزن قبل الصرف.')+'</div>';
  if(locked){body=body.replace(/<input /g,'<input disabled ').replace(/<select /g,'<select disabled ').replace('onclick="inventoryIssueAddRow()"','disabled onclick="inventoryIssueAddRow()"').replace('onclick="inventoryIssueRemoveRow()"','disabled onclick="inventoryIssueRemoveRow()"');}
- document.getElementById('view').innerHTML=inventoryIssueShell(body,mode);
+ document.getElementById('view').innerHTML=inventoryIssueShell(body,mode,true);
 }
 function inventoryIssueItemRow(x,i){
  return '<tr data-row="'+i+'" onclick="inventoryIssueMarkRow(this)"><td>'+ (i+1) +'</td><td><input class="ii-code" value="'+esc(x.itemCode)+'" list="iiItemCodes" onchange="inventoryIssueItemLookup(this)"></td><td><input class="ii-name" value="'+esc(x.itemName)+'"></td><td><input class="ii-unit" value="'+esc(x.unit)+'"></td><td><input class="ii-warehouse" value="'+esc(x.warehouse)+'"></td><td><input class="ii-expiry" type="date" value="'+esc(x.expiryDate)+'"></td><td><input class="ii-batch" value="'+esc(x.batchNo)+'"></td><td><input class="ii-qty" type="number" min="0" step="0.001" value="'+esc(x.qty)+'" oninput="inventoryIssueRecalc()"></td></tr>';
@@ -2911,4 +2916,17 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
 @media print{.gl-inventory-issue .gl-classic-side,.gl-inventory-issue .actions{display:none!important}.gl-inventory-issue{height:auto;border:0}.gl-inventory-issue .gl-classic-work{display:block}.gl-inventory-issue .gl-classic-content{overflow:visible}}
 </style>
 <script src="./ai-assistant.js" defer></script>
+<style id="iasinvt003-fullscreen-voucher">
+.gl-inventory-issue-fullscreen{position:fixed!important;inset:0!important;z-index:10000!important;width:100vw!important;height:100vh!important;height:100dvh!important;min-height:100vh!important;min-height:100dvh!important;margin:0!important;overflow:hidden!important;border:0!important;box-shadow:none!important}
+.gl-inventory-issue-fullscreen .gl-classic-head{flex:0 0 auto}
+.gl-inventory-issue-fullscreen .gl-classic-work{flex:1 1 auto;min-height:0;overflow:hidden}
+.gl-inventory-issue-fullscreen .gl-classic-content{min-height:0;overflow:auto}
+.gl-inventory-issue-fullscreen .gl-classic-side{overflow-y:auto}
+@media(max-width:650px){
+ .gl-inventory-issue-fullscreen .gl-classic-work{display:flex;flex-direction:column}
+ .gl-inventory-issue-fullscreen .gl-classic-side{flex:0 0 auto;display:flex;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;white-space:nowrap}
+ .gl-inventory-issue-fullscreen .gl-classic-side button{flex:0 0 auto;min-width:76px}
+ .gl-inventory-issue-fullscreen .gl-classic-content{flex:1 1 auto}
+}
+</style>
 </body></html>
