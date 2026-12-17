@@ -2343,6 +2343,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
    if(prior&&prior.accountCode!==accountCode&&used(prior.accountCode)){window.__glIntermediaryError='لا يمكن تغيير حساب وسيط مستخدم في قيود أو أرصدة افتتاحية.';return;}
    const now=new Date().toISOString();next.push({id:prior?.id||'int_'+purpose.replace(/\s/g,'_')+'_'+(currencyCode||'local'),code:prior?.code||'INT-'+(i+1),name:purpose,accountCode,purpose,currencyCode,createdAt:prior?.createdAt||now,createdBy:prior?.createdBy||userLabel(),updatedAt:now,updatedBy:userLabel()});
   });
+  if(!window.__glIntermediaryError){for(const prior of previous){const replacement=next.find(x=>x.purpose===prior.purpose&&(x.currencyCode||'')===(prior.currencyCode||''));if((!replacement||replacement.accountCode!==prior.accountCode)&&used(prior.accountCode)){window.__glIntermediaryError='لا يمكن حذف أو تغيير ربط حساب وسيط مستخدم في قيود أو أرصدة افتتاحية.';break;}}}
   if(window.__glIntermediaryError)return alert(window.__glIntermediaryError);
   if(d.ledger.currencyDifferenceMode==='multiple'&&!d.currencies.some(c=>c.isForeign))return alert('أضف العملات الأجنبية أولاً قبل تعريف حسابات فروق العملة المتعددة.');
   if(!next.length)return alert('أدخل حساباً وسيطاً واحداً على الأقل.');
