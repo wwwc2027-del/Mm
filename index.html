@@ -268,6 +268,7 @@ function postStocktake(id){
  const c=db.stocktakePostingConfig||{},inv=account(c.inventoryCode),offset=account(diff>0?c.gainCode:c.lossCode);
  const nature=(a,n)=>a&&(Number(a.natureCode)===n||a.nature===(n===1?'مدين':'دائن'));
  if(!inv||!offset||!leafAccounts().some(a=>a.code===c.inventoryCode)||!leafAccounts().some(a=>a.code=== (diff>0?c.gainCode:c.lossCode))||!nature(inv,1)||!nature(offset,diff>0?2:1))return alert('إعدادات حسابات الجرد أو طبيعتها غير صحيحة.');
+ const currencyError=invoicePostingCurrencyError([c.inventoryCode,diff>0?c.gainCode:c.lossCode]);if(currencyError)return alert(currencyError);
  const no='ST-'+r.code;if(db.journals.some(x=>x.no===no))return alert('قيد سابق موجود لهذا المحضر.');
  const lines=diff>0?[{code:c.inventoryCode,memo:'زيادة مخزون '+r.code,dr:value,cr:0},{code:c.gainCode,memo:'مكاسب جرد '+r.code,dr:0,cr:value}]:[{code:c.lossCode,memo:'عجز مخزون '+r.code,dr:value,cr:0},{code:c.inventoryCode,memo:'تخفيض مخزون '+r.code,dr:0,cr:value}];
  const j={id:'jstk_'+r.id,no,date:r.date,memo:'تسوية جرد '+item.name,lines,total:value,posted:true,sourceType:'stocktake',sourceId:r.id};
@@ -485,6 +486,7 @@ function postWorkshopJob(id){
  if(!wip||!payable||cfg.wipCode===cfg.payableCode||!leafAccounts().some(x=>x.code===cfg.wipCode)||!leafAccounts().some(x=>x.code===cfg.payableCode))return alert('أكمل إعداد حساب إنتاج تحت التشغيل والتكاليف المستحقة.');
  const debit=a=>a&&(Number(a.natureCode)===1||a.nature==='مدين'),credit=a=>a&&(Number(a.natureCode)===2||a.nature==='دائن');
  if(!debit(wip)||!credit(payable))return alert('طبيعة حساب إنتاج تحت التشغيل مدينة وحساب التكاليف المستحقة دائنة.');
+ const currencyError=invoicePostingCurrencyError([cfg.wipCode,cfg.payableCode]);if(currencyError)return alert(currencyError);
  const no='MFG-JOB-'+job.code;if((db.journals||[]).some(x=>x.no===no))return alert('يوجد قيد سابق لتكلفة الورشة.');
  const journal={id:'jmfg_job_'+job.id,no,date,memo:'تحميل تكلفة ورشة لأمر الإنتاج '+order.code+' — '+job.description,lines:[{code:cfg.wipCode,dr:amount,cr:0,memo:'تكلفة تحويل تحت التشغيل '+job.code},{code:cfg.payableCode,dr:0,cr:amount,memo:'استحقاق تكلفة ورشة '+job.code}],total:amount,posted:true,sourceType:'workshopJob',sourceId:job.id};
  const error=validateJournalData(journal);if(error)return alert('تعذر ترحيل تكلفة الورشة: '+error);
@@ -571,6 +573,7 @@ function postProductionReceipt(id){
  if(!finished||!inv||!wip||!Number.isFinite(amount)||amount<=0||!Number.isFinite(planned)||planned<=0||!Number.isFinite(qty)||qty<=0||qty>planned||!date)return alert('بيانات استلام الإنتاج أو الكمية الفعلية غير صالحة؛ يجب أن تكون الكمية أكبر من صفر ولا تتجاوز المخطط.');
  if(date<order.startDate)return alert('تاريخ الاستلام لا يجوز أن يسبق تاريخ بدء الإنتاج.');
  const debit=a=>a&&(Number(a.natureCode)===1||a.nature==='مدين');if(!debit(inv)||!debit(wip)||cfg.inventoryCode===cfg.wipCode)return alert('إعداد حسابات التصنيع الأصلي غير صالح أو تغير؛ راجع إعدادات الأمر قبل الاستلام.');
+ const currencyError=invoicePostingCurrencyError([cfg.inventoryCode,cfg.wipCode]);if(currencyError)return alert(currencyError);
  const no='MFG-RECEIPT-'+order.code;if(db.journals.some(x=>x.no===no))return alert('يوجد قيد استلام سابق لهذا الأمر.');
  const journal={id:'jmfg_receipt_'+order.id,no,date,memo:'استلام إنتاج تام لأمر '+order.code,lines:[{code:cfg.inventoryCode,dr:amount,cr:0,memo:'إضافة إنتاج تام '+finished.name},{code:cfg.wipCode,dr:0,cr:amount,memo:'إقفال تكلفة تحت التشغيل '+order.code}],total:amount,posted:true,sourceType:'productionReceipt',sourceId:order.id};
  const error=validateJournalData(journal);if(error)return alert('تعذر ترحيل استلام الإنتاج: '+error);
@@ -662,7 +665,7 @@ function invoicePostingCurrencyError(codes){
  for(const code of [...new Set((codes||[]).filter(Boolean))]){
   const a=account(code);if(!a)return 'حساب ترحيل غير موجود: '+code;
   const currency=accountCurrency(a);
-  if(!currency||!currency.isLocal)return 'حساب الترحيل '+code+' — '+a.name+' مضبوط على عملة أجنبية أو عملة غير معرّفة. فواتير المشتريات والمبيعات الحالية تحفظ قيمها بالعملة المحلية فقط؛ غيّر ربط الحساب إلى العملة المحلية أو انتظر استكمال دورة العملات بالفواتير قبل الترحيل.';
+  if(!currency||!currency.isLocal)return 'حساب الترحيل '+code+' — '+a.name+' مضبوط على عملة أجنبية أو عملة غير معرّفة. هذا المسار التشغيلي لا يسجل حتى الآن العملة الأجنبية وسعر الصرف والمقابل المحلي كبيانات مترابطة؛ غيّر ربط الحساب إلى العملة المحلية أو انتظر استكمال دورة العملات لهذا المستند قبل الترحيل.';
  }
  return '';
 }
@@ -920,6 +923,7 @@ function postPayrollRecord(id){
  if(codes.some(code=>!leafAccounts().some(a=>a.code===code)))return alert('أحد حسابات الترحيل ليس حساباً تحليلياً صالحاً.');
  const nature=(code,n)=>{const a=account(code);return a&&(Number(a.natureCode)===n||a.nature===(n===1?'مدين':'دائن'))};
  if(!nature(cfg.expenseCode,1)||!nature(cfg.payableCode,2)||!nature(cfg.deductionCode,2))return alert('طبيعة حسابات الرواتب غير صحيحة.');
+ const currencyError=invoicePostingCurrencyError(codes);if(currencyError)return alert(currencyError);
  const no='PR-'+row.code;if(db.journals.some(j=>j.no===no))return alert('يوجد قيد سابق لهذا المسير؛ راجع سجل التدقيق.');
  const lines=[{code:cfg.expenseCode,memo:'مصروف أجور '+row.code,dr:gross,cr:0}];
  if(net>0)lines.push({code:cfg.payableCode,memo:'صافي مستحق الموظف '+employee.name,dr:0,cr:net});
@@ -1014,6 +1018,7 @@ function postPayrollPayment(id){
  const cfg=row.postingAccounts||db.payrollPostingConfig||{},cash=account(setup.accountCode),payable=account(cfg.payableCode);
  const leaf=c=>leafAccounts().some(a=>a.code===c),nature=(a,n)=>a&&(Number(a.natureCode)===n||a.nature===(n===1?'مدين':'دائن'));
  if(!cash||!payable||!leaf(setup.accountCode)||!leaf(cfg.payableCode)||!nature(cash,1)||!nature(payable,2))return alert('حساب الصندوق أو الرواتب المستحقة غير صالح.');
+ const currencyError=invoicePostingCurrencyError([setup.accountCode,cfg.payableCode]);if(currencyError)return alert(currencyError);
  const no=val('ppNo').trim();if(!no||no!==voucherNumberPreview(voucher))return alert('تسلسل السند تغير؛ أعد فتح شاشة الصرف.');
  if(db.journals.some(x=>x.no===no)||db.cash.some(x=>x.no===no))return alert('رقم السند مستخدم مسبقاً.');
  const journal={id:'jpp_'+crypto.randomUUID(),no,date,memo:val('ppMemo'),lines:[{code:cfg.payableCode,dr:amount,cr:0,memo:'تسوية مستحقات مسير '+row.code},{code:setup.accountCode,dr:0,cr:amount,memo:'صرف رواتب مسير '+row.code}],total:amount,posted:true,sourceType:'payrollPayment',sourceId:row.id};
@@ -1053,6 +1058,7 @@ function postAssetDepreciation(id){
  if(!leafAccounts().some(a=>a.code===cfg.expenseCode)||!leafAccounts().some(a=>a.code===cfg.accumulatedCode))return alert('حساب الإهلاك المحدد غير صالح.');
  const nature=(code,n)=>{const a=account(code);return a&&(Number(a.natureCode)===n||a.nature===(n===1?'مدين':'دائن'))};
  if(!nature(cfg.expenseCode,1)||!nature(cfg.accumulatedCode,2))return alert('طبيعة حسابات الإهلاك غير صحيحة.');
+ const currencyError=invoicePostingCurrencyError([cfg.expenseCode,cfg.accumulatedCode]);if(currencyError)return alert(currencyError);
  const no='DEP-'+row.code;if(db.journals.some(j=>j.no===no))return alert('يوجد قيد سابق لحركة الإهلاك.');
  const journal={id:'jdep_'+row.id,no,date:row.date,memo:'إهلاك الأصل '+asset.name+' — '+row.code,lines:[{code:cfg.expenseCode,memo:'مصروف إهلاك '+asset.name,dr:amount,cr:0},{code:cfg.accumulatedCode,memo:'مجمع إهلاك '+asset.name,dr:0,cr:amount}],total:amount,posted:true,sourceType:'assetDepreciation',sourceId:row.id};
  const error=validateJournalData(journal);if(error)return alert('تعذر ترحيل الإهلاك: '+error);
@@ -1086,6 +1092,7 @@ function postProjectCost(id){
  if(!leafAccounts().some(a=>a.code===cfg.expenseCode)||!leafAccounts().some(a=>a.code===cfg.payableCode))return alert('أحد حسابات الترحيل لم يعد حساباً تحليلياً صالحاً.');
  const expense=account(cfg.expenseCode),payable=account(cfg.payableCode);
  if(!(Number(expense?.natureCode)===1||expense?.nature==='مدين')||!(Number(payable?.natureCode)===2||payable?.nature==='دائن'))return alert('طبيعة الحسابات غير صحيحة: المصروف مدين والالتزام دائن.');
+ const currencyError=invoicePostingCurrencyError([cfg.expenseCode,cfg.payableCode]);if(currencyError)return alert(currencyError);
  const no='PC-'+row.code;if(db.journals.some(j=>j.no===no))return alert('يوجد قيد سابق لهذا المستند؛ راجع سجل التدقيق.');
  const journal={id:'jpc_'+row.id,no,date:row.date,memo:'تكلفة مشروع '+project.code+' — '+row.description,lines:[{code:cfg.expenseCode,memo:row.category+' — '+row.description,dr:amount,cr:0,costCenterCode:center.code},{code:cfg.payableCode,memo:'استحقاق تكلفة مشروع '+project.code,dr:0,cr:amount,costCenterCode:center.code}],total:amount,posted:true,sourceType:'projectCost',sourceId:row.id};
  const error=validateJournalData(journal);if(error)return alert('تعذر ترحيل تكلفة المشروع: '+error);
