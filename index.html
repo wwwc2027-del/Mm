@@ -748,6 +748,7 @@ function postReturnSettlement(kind,id){
  if(!isAdmin()&&(!canSyncModule(sales?'sales':'purchases')||!canSyncModule('accounting')))return alert('لا تملك صلاحيات ترحيل التسوية.');
  const amount=Number(val('rsAmount')),date=val('rsDate'),selection=val('rsCash'),voucher=(glSetupData().voucherTypes||[]).find(x=>x.code===val('rsVoucher'));
  if(!Number.isFinite(amount)||amount<=0||!date||!selection||!voucher)return alert('أكمل المبلغ والتاريخ والصندوق/البنك ونوع الوثيقة.');
+ if(date<row.date)return alert('تاريخ التسوية لا يجوز أن يسبق تاريخ المرتجع.');
  const remaining=returnSettlementBalance(kind,row);
  if(amount>remaining+0.000001)return alert('المبلغ يتجاوز الرصيد المتبقي القابل للتسوية لهذا المرتجع.');
  const [cashKind,setupCode]=selection.split(':'),setup=(cashKind==='cashbox'?glSetupData().cashboxes:glSetupData().banks).find(x=>x.code===setupCode);
@@ -757,6 +758,8 @@ function postReturnSettlement(kind,id){
  if(cashKind==='cashbox'&&!(setup.usage==='قبض وصرف'||(sales?setup.usage==='صرف':setup.usage==='قبض')))return alert('استخدام الصندوق لا يسمح بنوع التسوية.');
  const cashCode=setup.accountCode,cashAccount=account(cashCode),cfg=(sales?db.salesPostingConfig:db.purchasePostingConfig)||{},partyCode=sales?cfg.customerCode:cfg.supplierCode;
  if(!cashAccount||!leafAccounts().some(a=>a.code===cashCode)||!leafAccounts().some(a=>a.code===partyCode)||cashCode===partyCode)return alert('حساب الصندوق/البنك أو العميل/المورد غير صالح.');
+ const natureOk=(a,n)=>a&&(Number(a.natureCode)===n||a.nature===(n===1?'مدين':'دائن'));
+ if(!natureOk(cashAccount,1)||!natureOk(account(partyCode),sales?1:2))return alert('طبيعة الحساب النقدي أو حساب العميل/المورد لا تتفق مع قيد التسوية المطلوب.');
  const no=val('rsNo').trim();
  if(!no||no!==voucherNumberPreview(voucher))return alert('تسلسل رقم السند تغير؛ أعد فتح شاشة التسوية.');
  if(db.journals.some(j=>j.no===no)||db.cash.some(c=>c.no===no))return alert('رقم السند مستخدم مسبقاً.');
