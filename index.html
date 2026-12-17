@@ -472,7 +472,7 @@ function completeProductionOrder(id){
  if(!isAdmin()&&(!canSyncModule('manufacturing')||!canSyncModule('stores')||!canSyncModule('accounting')))return alert('يلزم صلاحيات التصنيع والمخازن والمحاسبة.');
  const finished=(db.inventoryItems||[]).find(x=>x.id===order.finishedItemId);
  if(!finished)return alert('الصنف التام المرتبط بالأمر غير موجود.');
- const body='<div class="notice">الكمية المخططة: <b>'+money(order.quantity)+'</b> — تكلفة المواد المباشرة المصروفة: <b>'+money(order.materialCost||0)+'</b>. أدخل الكمية الجيدة المستلمة فعلياً. ستُحمّل تكلفة المواد المصروفة بالكامل على الكمية الجيدة؛ الهالك والأجور والتكاليف الصناعية غير المباشرة تحتاج دورة مستقلة.</div><div class="gridform"><div class="field"><label>الكمية الجيدة المستلمة</label><input id="mfgActualQty" type="number" min="0.001" max="'+Number(order.quantity)+'" step="0.001" value="'+Number(order.quantity)+'"></div><div class="field"><label>تاريخ الاستلام</label><input id="mfgReceiptDate" type="date" value="'+(order.endDate||new Date().toISOString().slice(0,10))+'"></div></div>';
+ const body='<div class="notice">الكمية المخططة: <b>'+money(order.quantity)+'</b> — إجمالي تكلفة الإنتاج المرحلة: <b>'+money(productionTotalCost(order))+'</b>. أدخل الكمية الجيدة المستلمة فعلياً. ستُحمّل تكلفة المواد المصروفة بالكامل على الكمية الجيدة؛ الهالك والأجور والتكاليف الصناعية غير المباشرة تحتاج دورة مستقلة.</div><div class="gridform"><div class="field"><label>الكمية الجيدة المستلمة</label><input id="mfgActualQty" type="number" min="0.001" max="'+Number(order.quantity)+'" step="0.001" value="'+Number(order.quantity)+'"></div><div class="field"><label>تاريخ الاستلام</label><input id="mfgReceiptDate" type="date" value="'+(order.endDate||new Date().toISOString().slice(0,10))+'"></div></div>';
  openModal('استلام الإنتاج التام — '+order.code,body,()=>postProductionReceipt(id));
 }
 function postProductionReceipt(id){
@@ -493,9 +493,9 @@ function postProductionReceipt(id){
 }
 function productionWipPanel(){
  const orders=(db.workOrders||[]).filter(x=>x.issued&&!x.completed);
- const total=orders.reduce((n,x)=>n+Number(x.materialCost||0),0);
+ const total=orders.reduce((n,x)=>n+productionTotalCost(x),0);
  const rows=orders.map(x=>{const item=(db.inventoryItems||[]).find(i=>i.id===x.finishedItemId),lines=(x.issuedMaterials||[]).map(m=>{const raw=(db.inventoryItems||[]).find(i=>i.id===m.itemId);return '<tr><td>'+esc(raw?.code||m.itemId)+'</td><td>'+esc(raw?.name||'مادة محذوفة')+'</td><td class="num">'+money(m.qty)+'</td><td class="num">'+money(m.unitCost)+'</td><td class="num">'+money(m.cost)+'</td></tr>'}).join('');
- return '<tr><td>'+esc(x.code)+'</td><td>'+esc(item?.name||'صنف محذوف')+'</td><td>'+esc(x.startDate||'')+'</td><td class="num">'+money(x.quantity)+'</td><td class="num">'+money(x.materialCost||0)+'</td><td>'+esc(x.status||'قيد التنفيذ')+'</td></tr><tr><td colspan="6"><details><summary>تفاصيل المواد المصروفة</summary><table><thead><tr><th>رمز المادة</th><th>المادة</th><th>الكمية</th><th>تكلفة الوحدة</th><th>التكلفة</th></tr></thead><tbody>'+lines+'</tbody></table></details></td></tr>';
+ return '<tr><td>'+esc(x.code)+'</td><td>'+esc(item?.name||'صنف محذوف')+'</td><td>'+esc(x.startDate||'')+'</td><td class="num">'+money(x.quantity)+'</td><td class="num">'+money(productionTotalCost(x))+'</td><td>'+esc(x.status||'قيد التنفيذ')+'</td></tr><tr><td colspan="6"><details><summary>تفاصيل المواد المصروفة</summary><table><thead><tr><th>رمز المادة</th><th>المادة</th><th>الكمية</th><th>تكلفة الوحدة</th><th>التكلفة</th></tr></thead><tbody>'+lines+'</tbody></table></details></td></tr>';
  }).join('');
  const body=rows||'<tr><td colspan="6" class="empty">لا توجد أوامر تحت التشغيل</td></tr>';
  return '<div class="panel"><div class="panel-title">إنتاج تحت التشغيل — أوامر لم تُستكمل</div><div class="panel-body"><div class="cards"><div class="metric"><small>أوامر مفتوحة</small><strong>'+orders.length+'</strong></div><div class="metric"><small>قيمة المواد تحت التشغيل</small><strong>'+money(total)+'</strong></div></div><div class="tablewrap"><table><thead><tr><th>الأمر</th><th>الصنف التام</th><th>تاريخ الصرف</th><th>كمية الإنتاج</th><th>تكلفة المواد</th><th>الحالة</th></tr></thead><tbody>'+body+'</tbody></table></div><div class="notice">هذا الرصيد يمثل تكلفة المواد المباشرة المصروفة فقط. يجب استكمال تحميل العمالة والتكاليف الصناعية غير المباشرة والهالك قبل اعتماد تكلفة إنتاج شاملة.</div></div></div>';
@@ -1134,7 +1134,7 @@ function openOperationalRecord(page,key,id=''){
  if(key==='purchaseInvoices'){purchaseInvoiceModal(id);return;}if(key==='salesInvoices'){salesInvoiceModal(id);return;}if(key==='salesReturns'){openReturnModal('sales',id);return;}if(key==='purchaseReturns'){openReturnModal('purchases',id);return;}
  const list=OP_MODULES[page]?.lists.find(x=>x.key===key);if(!list)return;
  const old=id?db[key].find(x=>x.id===id):null;
- if(old?.posted&&['salesInvoices','salesReturns','purchaseReturns','payroll','assetDepreciations','projectCosts'].includes(key)){alert('هذا المستند مرحّل ولا يجوز تعديله مباشرة؛ استخدم إجراء عكس أو تسوية معتمداً.');return;}
+ if(old?.posted&&['salesInvoices','salesReturns','purchaseReturns','payroll','assetDepreciations','projectCosts','workshopJobs'].includes(key)){alert('هذا المستند مرحّل ولا يجوز تعديله مباشرة؛ استخدم إجراء عكس أو تسوية معتمداً.');return;}
  const fields=list.fields.map(f=>operationalFieldControl(page,key,f,old?.[f[0]]??'')).join('');
  openModal((old?'تعديل ':'إضافة ')+list.title,'<div class="gridform">'+fields+'</div>',()=>{
   const row={id:old?.id||'rec_'+Date.now()+'_'+Math.random().toString(36).slice(2,8)};
@@ -1176,7 +1176,7 @@ function openOperationalRecord(page,key,id=''){
 function deleteOperationalRecord(key,id,page){
  const row=(db[key]||[]).find(x=>x.id===id);if(!row)return;
  if(key==='purchaseInvoices'&&row.posted){alert('لا يمكن حذف فاتورة مرحلة؛ يلزم إجراء عكس محاسبي ومخزني معتمد.');return;}
- if(row.posted&&['salesInvoices','salesReturns','purchaseReturns','payroll','assetDepreciations','projectCosts'].includes(key)){alert('لا يمكن حذف مستند مرحّل؛ يلزم إجراء عكس أو تسوية معتمداً.');return;}
+ if(row.posted&&['salesInvoices','salesReturns','purchaseReturns','payroll','assetDepreciations','projectCosts','workshopJobs'].includes(key)){alert('لا يمكن حذف مستند مرحّل؛ يلزم إجراء عكس أو تسوية معتمداً.');return;}
  if(key==='projects'&&((db.projectCostCenters||[]).some(x=>x.projectCode===row.code)||(db.projectCosts||[]).some(x=>x.projectCode===row.code))){alert('لا يمكن حذف مشروع له مراكز تكلفة أو مصروفات. عالج السجلات المرتبطة أولاً.');return}
  if(key==='projectCostCenters'&&(db.projectCosts||[]).some(x=>x.centerCode===row.code)){alert('لا يمكن حذف مركز تكلفة مرتبط بمصروفات.');return}
  if(key==='suppliers'&&['purchaseOrders','purchaseInvoices','purchaseReturns'].some(k=>(db[k]||[]).some(x=>x.supplier===row.code))){alert('لا يمكن حذف مورد مرتبط بمستندات مشتريات.');return}
