@@ -163,7 +163,7 @@ const CLOUD_MODULES={
 function modulePayload(key){const out={};(CLOUD_MODULES[key]||[]).forEach(k=>{if(Object.prototype.hasOwnProperty.call(db,k))out[k]=db[k]});return out}
 function cloudStableJson(value){if(Array.isArray(value))return '['+value.map(cloudStableJson).join(',')+']';if(value&&typeof value==='object')return '{'+Object.keys(value).sort().map(k=>JSON.stringify(k)+':'+cloudStableJson(value[k])).join(',')+'}';return JSON.stringify(value)}
 function canSyncModule(key){return isAdmin()||(!["accounting","reports","users"].includes(key)&&currentAccess?.permissions?.[key]===true)}
-async function commitCloudModulesAtomic(keys){
+async function commitCloudModulesAtomicNow(keys){
  if(!cloudReady||cloudSyncBlocked||!currentUser||!currentAccess?.workspace_id)throw new Error('المزامنة السحابية غير جاهزة؛ لم يتم اعتماد الترحيل.');
  const modules={},expected={};
  for(const key of [...new Set(keys)]){
@@ -185,6 +185,11 @@ async function commitCloudModulesAtomic(keys){
   cloudModuleSnapshots[key]=cloudStableJson(modules[key]);
  });
  return true;
+}
+async function commitCloudModulesAtomic(keys){
+ const task=cloudSyncChain.then(()=>commitCloudModulesAtomicNow(keys));
+ cloudSyncChain=task.catch(()=>{});
+ return await task;
 }
 function restorePostingSnapshot(snapshot){
  Object.keys(db).forEach(k=>delete db[k]);
