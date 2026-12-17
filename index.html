@@ -449,8 +449,8 @@ function inventoryExport(){inventoryInit();let lines=[['الرمز','الصنف'
 
 
 const OP_MODULES={
- purchases:{title:'المشتريات',lists:[{key:'suppliers',title:'دليل الموردين',fields:[['code','رمز المورد'],['name','اسم المورد'],['phone','الهاتف'],['taxNo','الرقم الضريبي'],['address','العنوان']]},{key:'purchaseOrders',title:'طلبات الشراء',fields:[['code','رقم الطلب'],['date','التاريخ','date'],['supplier','رمز المورد'],['amount','القيمة','number'],['status','الحالة'],['notes','البيان']]},{key:'purchaseInvoices',title:'فواتير المشتريات',fields:[['code','رقم الفاتورة'],['date','التاريخ','date'],['supplier','رمز المورد'],['invoiceNo','رقم فاتورة المورد'],['amount','الإجمالي','number'],['paid','المدفوع','number'],['status','الحالة'],['notes','البيان']]},{key:'purchaseReturns',title:'مرتجعات المشتريات',fields:[['code','رقم المرتجع'],['date','التاريخ','date'],['supplier','رمز المورد'],['invoiceNo','الفاتورة الأصلية'],['amount','القيمة','number'],['reason','سبب الإرجاع'],['status','الحالة']]}]},
- sales:{title:'المبيعات',lists:[{key:'customers',title:'دليل العملاء',fields:[['code','رمز العميل'],['name','اسم العميل'],['phone','الهاتف'],['taxNo','الرقم الضريبي'],['address','العنوان']]},{key:'salesOrders',title:'طلبات البيع',fields:[['code','رقم الطلب'],['date','التاريخ','date'],['customer','رمز العميل'],['amount','القيمة','number'],['status','الحالة'],['notes','البيان']]},{key:'salesInvoices',title:'فواتير المبيعات',fields:[['code','رقم الفاتورة'],['date','التاريخ','date'],['customer','رمز العميل'],['amount','القيمة','number'],['status','الحالة'],['notes','البيان']]},{key:'salesReturns',title:'مرتجعات المبيعات',fields:[['code','رقم المرتجع'],['date','التاريخ','date'],['customer','رمز العميل'],['invoiceNo','الفاتورة الأصلية'],['amount','القيمة','number'],['reason','سبب الإرجاع'],['status','الحالة']]}]},
+ purchases:{title:'المشتريات',lists:[{key:'suppliers',title:'دليل الموردين',fields:[['code','رمز المورد'],['name','اسم المورد'],['phone','الهاتف'],['taxNo','الرقم الضريبي'],['address','العنوان']]},{key:'purchaseOrders',title:'طلبات الشراء',fields:[['code','رقم الطلب'],['date','التاريخ','date'],['supplier','رمز المورد'],['amount','القيمة','number'],['status','الحالة'],['notes','البيان']]},{key:'purchaseInvoices',title:'فواتير المشتريات',fields:[['code','رقم الفاتورة'],['date','التاريخ','date'],['supplier','رمز المورد'],['invoiceNo','رقم فاتورة المورد'],['amount','الإجمالي','number'],['paid','المدفوع','number'],['projectCode','المشروع'],['costCenterCode','مركز التكلفة'],['status','الحالة'],['notes','البيان']]},{key:'purchaseReturns',title:'مرتجعات المشتريات',fields:[['code','رقم المرتجع'],['date','التاريخ','date'],['supplier','رمز المورد'],['invoiceNo','الفاتورة الأصلية'],['amount','القيمة','number'],['reason','سبب الإرجاع'],['status','الحالة']]}]},
+ sales:{title:'المبيعات',lists:[{key:'customers',title:'دليل العملاء',fields:[['code','رمز العميل'],['name','اسم العميل'],['phone','الهاتف'],['taxNo','الرقم الضريبي'],['address','العنوان']]},{key:'salesOrders',title:'طلبات البيع',fields:[['code','رقم الطلب'],['date','التاريخ','date'],['customer','رمز العميل'],['amount','القيمة','number'],['status','الحالة'],['notes','البيان']]},{key:'salesInvoices',title:'فواتير المبيعات',fields:[['code','رقم الفاتورة'],['date','التاريخ','date'],['customer','رمز العميل'],['amount','القيمة','number'],['projectCode','المشروع'],['costCenterCode','مركز التكلفة'],['status','الحالة'],['notes','البيان']]},{key:'salesReturns',title:'مرتجعات المبيعات',fields:[['code','رقم المرتجع'],['date','التاريخ','date'],['customer','رمز العميل'],['invoiceNo','الفاتورة الأصلية'],['amount','القيمة','number'],['reason','سبب الإرجاع'],['status','الحالة']]}]},
  hr:{title:'الموارد البشرية',lists:[{key:'employees',title:'سجل الموظفين',fields:[['code','الرقم الوظيفي'],['name','اسم الموظف'],['job','المسمى الوظيفي'],['department','الإدارة'],['phone','الهاتف'],['salary','الراتب الأساسي','number'],['hireDate','تاريخ التعيين','date'],['status','الحالة']]},{key:'attendance',title:'الحضور والانصراف',fields:[['code','رقم الحركة'],['date','التاريخ','date'],['employee','الرقم الوظيفي'],['status','الحالة'],['checkIn','وقت الحضور'],['checkOut','وقت الانصراف'],['notes','ملاحظات']]},{key:'payroll',title:'مسير الرواتب',fields:[['code','رقم المسير'],['date','تاريخ المسير','date'],['employee','الرقم الوظيفي'],['basic','الراتب الأساسي','number'],['allowances','البدلات','number'],['deductions','الاستقطاعات','number'],['net','صافي المستحق','number'],['status','الحالة']]}]},
  assets:{title:'إدارة الأصول',lists:[{key:'fixedAssets',title:'سجل الأصول الثابتة',fields:[['code','رمز الأصل'],['name','اسم الأصل'],['category','التصنيف'],['purchaseDate','تاريخ الشراء','date'],['cost','التكلفة','number'],['lifeYears','العمر الإنتاجي بالسنوات','number'],['location','الموقع'],['status','الحالة']]},{key:'assetDepreciations',title:'سجل الإهلاك',fields:[['code','رقم الحركة'],['date','التاريخ','date'],['assetCode','رمز الأصل'],['amount','مصروف الإهلاك','number'],['accumulated','مجمع الإهلاك','number'],['notes','ملاحظات']]}]},
  projects:{title:'إدارة المشاريع ومراكز التكلفة',lists:[{key:'projects',title:'سجل المشاريع',fields:[['code','رقم المشروع'],['name','اسم المشروع'],['manager','مدير المشروع'],['startDate','تاريخ البداية','date'],['endDate','تاريخ النهاية','date'],['budget','الموازنة','number'],['status','الحالة'],['notes','البيان']]},{key:'projectCostCenters',title:'مراكز التكلفة',fields:[['code','رمز مركز التكلفة'],['name','اسم مركز التكلفة'],['projectCode','رقم المشروع'],['manager','المسؤول'],['budget','الموازنة المعتمدة','number'],['status','الحالة'],['notes','البيان']]},{key:'projectCosts',title:'تكاليف ومصروفات المشاريع',fields:[['code','رقم المستند'],['date','التاريخ','date'],['projectCode','رقم المشروع'],['centerCode','رمز مركز التكلفة'],['category','بند التكلفة'],['description','وصف المصروف'],['amount','المبلغ','number'],['reference','مرجع المستند']]}]},
@@ -642,6 +642,20 @@ function operationalModulePage(page){
  document.getElementById('view').innerHTML+=(page==='sales'?returnManagementPanel('sales'):page==='purchases'?returnManagementPanel('purchases'):'');
 }
 
+function invoiceCostCenterOptions(selected=''){
+ const rows=(db.projectCostCenters||[]).filter(c=>{const p=(db.projects||[]).find(x=>x.code===c.projectCode);return p&&p.status!=='موقوف'&&p.status!=='ملغي'&&c.status!=='موقوف'});
+ const chosen=(db.projectCostCenters||[]).find(c=>c.code===selected);
+ const options=rows.map(c=>{const p=(db.projects||[]).find(x=>x.code===c.projectCode);return '<option value="'+esc(c.code)+'" '+(c.code===selected?'selected':'')+'>'+esc(c.code+' — '+c.name+' / '+p.name)+'</option>'}).join('');
+ const legacy=chosen&&!rows.some(c=>c.code===selected)?'<option value="'+esc(chosen.code)+'" selected disabled>'+esc(chosen.code+' — '+chosen.name+' (مركز موقوف أو مشروع غير نشط؛ اختر بديلاً)')+'</option>':'';
+ return '<option value="">— بدون مركز تكلفة —</option>'+legacy+options;
+}
+function invoiceCostCenterError(row){
+ if(!row.costCenterCode)return '';
+ const center=(db.projectCostCenters||[]).find(x=>x.code===row.costCenterCode),project=center&&(db.projects||[]).find(x=>x.code===center.projectCode);
+ if(!center||!project||project.status==='موقوف'||project.status==='ملغي'||center.status==='موقوف')return 'مركز التكلفة أو المشروع غير موجود أو موقوف؛ اختر مركزاً نشطاً قبل الترحيل.';
+ if(row.projectCode&&row.projectCode!==project.code)return 'المشروع المرتبط بمركز التكلفة لا يطابق المستند.';
+ return '';
+}
 function purchaseInvoiceModal(id=''){
  inventoryInit();
  if(!db.suppliers?.length){alert('أضف المورد أولاً في دليل الموردين.');return}
@@ -649,7 +663,7 @@ function purchaseInvoiceModal(id=''){
  const old=id?(db.purchaseInvoices||[]).find(x=>x.id===id):null;
  if(old?.posted){alert('الفاتورة مرحلة ولا يمكن تعديلها.');return}
  const supplierOptions=db.suppliers.map(x=>'<option value="'+esc(x.code)+'" '+(old?.supplier===x.code?'selected':'')+'>'+esc(x.code+' — '+x.name)+'</option>').join('');
- const body='<div class="gridform"><div class="field"><label>رقم فاتورة النظام</label><input id="piCode" value="'+esc(old?.code||'PI-'+String((db.purchaseInvoices||[]).length+1).padStart(5,'0'))+'"></div><div class="field"><label>التاريخ</label><input id="piDate" type="date" value="'+esc(old?.date||new Date().toISOString().slice(0,10))+'"></div><div class="field"><label>المورد</label><select id="piSupplier">'+supplierOptions+'</select></div><div class="field"><label>رقم فاتورة المورد</label><input id="piInvoiceNo" value="'+esc(old?.invoiceNo||'')+'"></div><div class="field wide"><label>البيان</label><input id="piNotes" value="'+esc(old?.notes||'')+'"></div></div><div class="panel"><div class="panel-title">أصناف الفاتورة</div><div class="panel-body"><div class="tablewrap"><table><thead><tr><th>الصنف</th><th>الكمية</th><th>تكلفة الوحدة</th><th>الإجمالي</th><th></th></tr></thead><tbody id="piLines"></tbody></table></div><button type="button" onclick="addPurchaseInvoiceLine()">＋ إضافة صنف</button><p>إجمالي الفاتورة: <b id="piTotal">0.00</b></p></div></div><div class="gridform"><div class="field"><label>المدفوع عند الفاتورة</label><input id="piPaid" type="number" min="0" step="0.01" value="'+esc(old?.paid??0)+'"></div><div class="field"><label>الحالة</label><input value="مسودة — لا تؤثر على المخزون أو الحسابات قبل الترحيل" disabled></div></div>';
+ const body='<div class="gridform"><div class="field"><label>رقم فاتورة النظام</label><input id="piCode" value="'+esc(old?.code||'PI-'+String((db.purchaseInvoices||[]).length+1).padStart(5,'0'))+'"></div><div class="field"><label>التاريخ</label><input id="piDate" type="date" value="'+esc(old?.date||new Date().toISOString().slice(0,10))+'"></div><div class="field"><label>المورد</label><select id="piSupplier">'+supplierOptions+'</select></div><div class="field"><label>رقم فاتورة المورد</label><input id="piInvoiceNo" value="'+esc(old?.invoiceNo||'')+'"></div><div class="field wide"><label>البيان</label><input id="piNotes" value="'+esc(old?.notes||'')+'"></div><div class="field wide"><label>مركز التكلفة / المشروع (اختياري)</label><select id="piCostCenter">'+invoiceCostCenterOptions(old?.costCenterCode||'')+'</select></div></div><div class="panel"><div class="panel-title">أصناف الفاتورة</div><div class="panel-body"><div class="tablewrap"><table><thead><tr><th>الصنف</th><th>الكمية</th><th>تكلفة الوحدة</th><th>الإجمالي</th><th></th></tr></thead><tbody id="piLines"></tbody></table></div><button type="button" onclick="addPurchaseInvoiceLine()">＋ إضافة صنف</button><p>إجمالي الفاتورة: <b id="piTotal">0.00</b></p></div></div><div class="gridform"><div class="field"><label>المدفوع عند الفاتورة</label><input id="piPaid" type="number" min="0" step="0.01" value="'+esc(old?.paid??0)+'"></div><div class="field"><label>الحالة</label><input value="مسودة — لا تؤثر على المخزون أو الحسابات قبل الترحيل" disabled></div></div>';
  openModal(old?'تعديل فاتورة مشتريات':'فاتورة مشتريات جديدة',body,()=>savePurchaseInvoice(id));
  if(old?.items?.length)old.items.forEach(x=>addPurchaseInvoiceLine(x.itemId,x.qty,x.unitCost));else addPurchaseInvoiceLine();
 }
@@ -665,15 +679,16 @@ function purchaseInvoiceTotals(){
  const t=document.getElementById('piTotal');if(t)t.textContent=money(total);return total;
 }
 function savePurchaseInvoice(id=''){
- const code=val('piCode').trim(),date=val('piDate'),supplier=val('piSupplier'),invoiceNo=val('piInvoiceNo').trim(),notes=val('piNotes').trim(),paid=Number(val('piPaid'));
+ const code=val('piCode').trim(),date=val('piDate'),supplier=val('piSupplier'),invoiceNo=val('piInvoiceNo').trim(),notes=val('piNotes').trim(),paid=Number(val('piPaid')),costCenterCode=val('piCostCenter'),center=(db.projectCostCenters||[]).find(x=>x.code===costCenterCode),project=center&&(db.projects||[]).find(x=>x.code===center.projectCode);
  const items=[...document.querySelectorAll('#piLines tr')].map(r=>({itemId:r.querySelector('.piItem').value,qty:Number(r.querySelector('.piQty').value),unitCost:Number(r.querySelector('.piCost').value)}));
  if(!code||!date||!supplier)return alert('أدخل رقم الفاتورة والتاريخ والمورد.');
+ if(costCenterCode&&(!center||!project||center.status==='موقوف'||project.status==='موقوف'||project.status==='ملغي'))return alert('اختر مركز تكلفة تابعاً لمشروع نشط.');
  if((db.purchaseInvoices||[]).some(x=>x.code===code&&x.id!==id))return alert('رقم فاتورة النظام مستخدم مسبقاً.');
  if(!db.suppliers.some(x=>x.code===supplier))return alert('المورد المحدد غير موجود.');
  if(!items.length||items.some(x=>!db.inventoryItems.some(i=>i.id===x.itemId)||!Number.isFinite(x.qty)||x.qty<=0||!Number.isFinite(x.unitCost)||x.unitCost<0))return alert('أدخل صنفاً واحداً على الأقل وكميات وتكاليف صحيحة.');
  const amount=items.reduce((n,x)=>n+x.qty*x.unitCost,0);
  if(!Number.isFinite(paid)||paid<0||paid>amount)return alert('المبلغ المدفوع يجب أن يكون بين صفر وإجمالي الفاتورة.');
- const row={id:id||'pi_'+Date.now()+'_'+Math.random().toString(36).slice(2,8),code,date,supplier,invoiceNo,amount,paid,notes,items,status:'مسودة',posted:false};
+ const row={id:id||'pi_'+Date.now()+'_'+Math.random().toString(36).slice(2,8),code,date,supplier,invoiceNo,amount,paid,notes,items,costCenterCode:costCenterCode||'',projectCode:project?.code||'',status:'مسودة',posted:false};
  if(id){const i=db.purchaseInvoices.findIndex(x=>x.id===id);if(i<0)return alert('الفاتورة غير موجودة.');db.purchaseInvoices[i]=row}else{db.purchaseInvoices=db.purchaseInvoices||[];db.purchaseInvoices.push(row)}
  save();closeModal();operationalModulePage('purchases');
 }
@@ -724,6 +739,7 @@ async function postPurchaseInvoice(id){
  if(!isAdmin()&&(!canSyncModule('purchases')||!canSyncModule('stores')||!canSyncModule('accounting')))return alert('يلزم منح المستخدم صلاحيات المشتريات والمخازن والمحاسبة معاً لاعتماد الفاتورة.');
  if(!Array.isArray(row.items)||!row.items.length)return alert('هذه فاتورة قديمة بلا تفاصيل أصناف؛ افتحها وأضف الأصناف أولاً.');
  const supplier=db.suppliers.find(x=>x.code===row.supplier);if(!supplier)return alert('المورد المرتبط بالفاتورة غير موجود.');
+ const centerError=invoiceCostCenterError(row);if(centerError)return alert(centerError);
  const amount=Number(row.amount),paid=Number(row.paid||0);if(!Number.isFinite(amount)||amount<=0||paid<0||paid>amount)return alert('قيمة الفاتورة أو المدفوع غير صالح.');
  let cfg=db.purchasePostingConfig||{};
  if(!cfg.inventoryCode||!cfg.supplierCode){
@@ -751,6 +767,7 @@ function executePurchaseInvoicePosting(id){
  const lines=[{code:cfg.inventoryCode,memo:'إثبات مخزون فاتورة '+row.code,dr:amount,cr:0}];
  if(amount-paid>0)lines.push({code:cfg.supplierCode,memo:'استحقاق المورد '+supplier.name,dr:0,cr:amount-paid});
  if(paid>0)lines.push({code:cfg.cashCode,memo:'المسدد للمورد '+supplier.name,dr:0,cr:paid});
+ if(row.costCenterCode)lines.forEach(line=>line.costCenterCode=row.costCenterCode);
  const journal={id:'jpi_'+row.id,no:journalNo,date:row.date,memo:'ترحيل فاتورة مشتريات '+row.code+' — '+supplier.name,lines,total:amount,posted:true,sourceType:'purchaseInvoice',sourceId:row.id};
  const error=validateJournalData(journal);if(error)return alert('تعذر إنشاء القيد: '+error);
  const grouped=new Map();row.items.forEach(line=>{const item=db.inventoryItems.find(x=>x.id===line.itemId);if(!grouped.has(item.id))grouped.set(item.id,{item,qty:0,value:0});const g=grouped.get(item.id);g.qty+=Number(line.qty);g.value+=Number(line.qty)*Number(line.unitCost)});
@@ -771,7 +788,7 @@ function salesInvoiceModal(id=''){
  const old=id?(db.salesInvoices||[]).find(x=>x.id===id):null;
  if(old?.posted){alert('الفاتورة مرحلة ولا يمكن تعديلها.');return}
  const customerOptions=db.customers.map(x=>'<option value="'+esc(x.code)+'" '+(old?.customer===x.code?'selected':'')+'>'+esc(x.code+' — '+x.name)+'</option>').join('');
- const body='<div class="gridform"><div class="field"><label>رقم فاتورة النظام</label><input id="siCode" value="'+esc(old?.code||'SI-'+String((db.salesInvoices||[]).length+1).padStart(5,'0'))+'"></div><div class="field"><label>التاريخ</label><input id="siDate" type="date" value="'+esc(old?.date||new Date().toISOString().slice(0,10))+'"></div><div class="field"><label>العميل</label><select id="siCustomer">'+customerOptions+'</select></div><div class="field wide"><label>البيان</label><input id="siNotes" value="'+esc(old?.notes||'')+'"></div></div><div class="panel"><div class="panel-title">تفاصيل أصناف المبيعات</div><div class="panel-body"><div class="tablewrap"><table><thead><tr><th>الصنف</th><th>الكمية</th><th>سعر البيع</th><th>التكلفة التقديرية</th><th>الإجمالي</th><th></th></tr></thead><tbody id="siLines"></tbody></table></div><button type="button" onclick="addSalesInvoiceLine()">＋ إضافة صنف</button><p>إجمالي الفاتورة: <b id="siTotal">0.00</b></p></div></div><div class="gridform"><div class="field"><label>المقبوض عند الفاتورة</label><input id="siPaid" type="number" min="0" step="0.01" value="'+esc(old?.paid??0)+'"></div><div class="field"><label>الحالة</label><input value="مسودة — لا تؤثر على المخزون أو الحسابات قبل الترحيل" disabled></div></div>';
+ const body='<div class="gridform"><div class="field"><label>رقم فاتورة النظام</label><input id="siCode" value="'+esc(old?.code||'SI-'+String((db.salesInvoices||[]).length+1).padStart(5,'0'))+'"></div><div class="field"><label>التاريخ</label><input id="siDate" type="date" value="'+esc(old?.date||new Date().toISOString().slice(0,10))+'"></div><div class="field"><label>العميل</label><select id="siCustomer">'+customerOptions+'</select></div><div class="field wide"><label>البيان</label><input id="siNotes" value="'+esc(old?.notes||'')+'"></div><div class="field wide"><label>مركز التكلفة / المشروع (اختياري)</label><select id="siCostCenter">'+invoiceCostCenterOptions(old?.costCenterCode||'')+'</select></div></div><div class="panel"><div class="panel-title">تفاصيل أصناف المبيعات</div><div class="panel-body"><div class="tablewrap"><table><thead><tr><th>الصنف</th><th>الكمية</th><th>سعر البيع</th><th>التكلفة التقديرية</th><th>الإجمالي</th><th></th></tr></thead><tbody id="siLines"></tbody></table></div><button type="button" onclick="addSalesInvoiceLine()">＋ إضافة صنف</button><p>إجمالي الفاتورة: <b id="siTotal">0.00</b></p></div></div><div class="gridform"><div class="field"><label>المقبوض عند الفاتورة</label><input id="siPaid" type="number" min="0" step="0.01" value="'+esc(old?.paid??0)+'"></div><div class="field"><label>الحالة</label><input value="مسودة — لا تؤثر على المخزون أو الحسابات قبل الترحيل" disabled></div></div>';
  openModal(old?'تعديل فاتورة مبيعات':'فاتورة مبيعات جديدة',body,()=>saveSalesInvoice(id));
  if(old?.items?.length)old.items.forEach(x=>addSalesInvoiceLine(x.itemId,x.qty,x.unitPrice));else addSalesInvoiceLine();
 }
@@ -787,15 +804,16 @@ function salesInvoiceTotals(){
  const t=document.getElementById('siTotal');if(t)t.textContent=money(total);return total;
 }
 function saveSalesInvoice(id=''){
- const code=val('siCode').trim(),date=val('siDate'),customer=val('siCustomer'),notes=val('siNotes').trim(),paid=Number(val('siPaid'));
+ const code=val('siCode').trim(),date=val('siDate'),customer=val('siCustomer'),notes=val('siNotes').trim(),paid=Number(val('siPaid')),costCenterCode=val('siCostCenter'),center=(db.projectCostCenters||[]).find(x=>x.code===costCenterCode),project=center&&(db.projects||[]).find(x=>x.code===center.projectCode);
  const items=[...document.querySelectorAll('#siLines tr')].map(r=>({itemId:r.querySelector('.siItem').value,qty:Number(r.querySelector('.siQty').value),unitPrice:Number(r.querySelector('.siPrice').value)}));
  if(!code||!date||!customer)return alert('أدخل رقم الفاتورة والتاريخ والعميل.');
+ if(costCenterCode&&(!center||!project||center.status==='موقوف'||project.status==='موقوف'||project.status==='ملغي'))return alert('اختر مركز تكلفة تابعاً لمشروع نشط.');
  if((db.salesInvoices||[]).some(x=>x.code===code&&x.id!==id))return alert('رقم فاتورة المبيعات مستخدم مسبقاً.');
  if(!db.customers.some(x=>x.code===customer))return alert('العميل المحدد غير موجود.');
  if(!items.length||items.some(x=>!db.inventoryItems.some(i=>i.id===x.itemId)||!Number.isFinite(x.qty)||x.qty<=0||!Number.isFinite(x.unitPrice)||x.unitPrice<0))return alert('أدخل صنفاً واحداً على الأقل وكميات وأسعاراً صحيحة.');
  const amount=items.reduce((n,x)=>n+x.qty*x.unitPrice,0);
  if(!Number.isFinite(paid)||paid<0||paid>amount)return alert('المقبوض يجب أن يكون بين صفر وإجمالي الفاتورة.');
- const row={id:id||'si_'+Date.now()+'_'+Math.random().toString(36).slice(2,8),code,date,customer,notes,items,amount,paid,status:'مسودة',posted:false};
+ const row={id:id||'si_'+Date.now()+'_'+Math.random().toString(36).slice(2,8),code,date,customer,notes,items,amount,paid,costCenterCode:costCenterCode||'',projectCode:project?.code||'',status:'مسودة',posted:false};
  if(id)Object.assign(db.salesInvoices.find(x=>x.id===id),row);else db.salesInvoices.push(row);
  save();closeModal();operationalModulePage('sales');
 }
@@ -819,6 +837,7 @@ async function postSalesInvoice(id){
  const cfg=db.salesPostingConfig||{},required=['customerCode','revenueCode','inventoryCode','cogsCode','cashCode'];
  if(required.some(k=>!cfg[k]))return alert('أكمل إعداد حسابات ترحيل المبيعات أولاً.');
  const customer=db.customers.find(x=>x.code===row.customer);if(!customer)return alert('العميل المرتبط غير موجود.');
+ const centerError=invoiceCostCenterError(row);if(centerError)return alert(centerError);
  const amount=Number(row.amount),paid=Number(row.paid||0);
  if(!Number.isFinite(amount)||amount<=0||!Number.isFinite(paid)||paid<0||paid>amount)return alert('إجمالي الفاتورة أو المقبوض غير صالح.');
  if(!Array.isArray(row.items)||!row.items.length)return alert('الفاتورة لا تحتوي تفاصيل أصناف.');
@@ -840,7 +859,8 @@ async function postSalesInvoice(id){
  if(amount-paid>0)lines.push({code:cfg.customerCode,memo:'ذمم العميل '+customer.name+' — '+row.code,dr:amount-paid,cr:0});
  if(paid>0)lines.push({code:cfg.cashCode,memo:'تحصيل فاتورة '+row.code,dr:paid,cr:0});
  lines.push({code:cfg.revenueCode,memo:'إيراد المبيعات '+row.code,dr:0,cr:amount});
- if(costTotal>0){lines.push({code:cfg.cogsCode,memo:'تكلفة البضاعة المباعة '+row.code,dr:costTotal,cr:0});lines.push({code:cfg.inventoryCode,memo:'صرف مخزون فاتورة '+row.code,dr:0,cr:costTotal})}
+ if(costTotal>0){lines.push({code:cfg.cogsCode,memo:'تكلفة البضاعة المباعة '+row.code,dr:costTotal,cr:0});lines.push({code:cfg.inventoryCode,memo:'صرف مخزون فاتورة '+row.code,dr:0,cr:costTotal})};
+ if(row.costCenterCode)lines.forEach(line=>line.costCenterCode=row.costCenterCode)
  const journal={id:'jsi_'+row.id,no:'SI-'+row.code,date:row.date,memo:'ترحيل فاتورة مبيعات '+row.code+' — '+customer.name,lines,total:amount+costTotal,posted:true,sourceType:'salesInvoice',sourceId:row.id};
  const error=validateJournalData(journal);if(error)return alert('تعذر ترحيل القيد: '+error);
  costs.forEach(x=>{x.line.costAtPosting=Number(x.item.cost||0);db.stockMoves.push({id:'mov_si_'+row.id+'_'+x.line.itemId+'_'+db.stockMoves.length,itemId:x.line.itemId,kind:'out',qty:Number(x.line.qty),date:row.date,memo:'صرف فاتورة مبيعات '+row.code,sourceType:'salesInvoice',sourceId:row.id})});
