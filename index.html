@@ -1223,9 +1223,10 @@ function savePayrollPostingConfig(){
  if(!nature(cfg.expenseCode,1)||!nature(cfg.payableCode,2)||!nature(cfg.deductionCode,2))return alert('طبيعة حساب الرواتب مدينة، وحساب المستحقات والاستقطاعات دائنة.');
  db.payrollPostingConfig=cfg;save();alert('تم حفظ إعدادات ترحيل الرواتب.');
 }
-function postPayrollRecord(id){
+async function postPayrollRecord(id){
  const row=(db.payroll||[]).find(x=>x.id===id);if(!row)return;
  if(row.posted)return alert('مسير الرواتب مرحّل مسبقاً.');
+ const rollbackSnapshot=JSON.parse(JSON.stringify(db));
  if(row.status!=='معتمد')return alert('يجب تغيير حالة المسير إلى «معتمد» ومراجعته قبل الترحيل.');
  if(!isAdmin()&&(!canSyncModule('hr')||!canSyncModule('accounting')))return alert('يلزم صلاحيات الموارد البشرية والمحاسبة معاً.');
  const cfg=db.payrollPostingConfig||{};if(!cfg.expenseCode||!cfg.payableCode||!cfg.deductionCode)return alert('أكمل إعداد حسابات ترحيل الرواتب أولاً.');
@@ -1244,7 +1245,8 @@ function postPayrollRecord(id){
  const journal={id:'jpr_'+row.id,no,date:row.date,memo:'ترحيل مسير رواتب '+row.code,lines,total:gross,posted:true,sourceType:'payroll',sourceId:row.id};
  const error=validateJournalData(journal);if(error)return alert('تعذر ترحيل المسير: '+error);
  db.journals.push(journal);row.posted=true;row.status='مرحّل';row.journalId=journal.id;row.postedAt=new Date().toISOString();row.postingAccounts={...cfg};
- save();operationalModulePage('hr');alert('تم ترحيل مسير الرواتب كقيد استحقاق. لم يتم صرف الرواتب نقدياً.');
+ if(!await finalizeAtomicPosting(['hr','accounting'],rollbackSnapshot,'hr'))return;
+ save();operationalModulePage('hr');alert('تم ترحيل مسير الرواتب وحفظ سجل الموارد البشرية والقيد معاً في Supabase. لم يتم صرف الرواتب نقدياً.');
 }
 
 
@@ -1267,9 +1269,10 @@ function openInvoiceSettlement(kind,id){
  const sync=()=>{const v=vts.find(x=>x.code===val('isVoucher')),e=document.getElementById('isNo');if(e)e.value=v?voucherNumberPreview(v):''};
  document.getElementById('isVoucher').addEventListener('change',sync);sync();
 }
-function postInvoiceSettlement(kind,id){
+async function postInvoiceSettlement(kind,id){
  const sales=kind==='sales',key=sales?'salesInvoices':'purchaseInvoices',row=(db[key]||[]).find(x=>x.id===id);
  if(!row||!row.posted)return alert('الفاتورة غير موجودة أو غير مرحلة.');
+ const rollbackSnapshot=JSON.parse(JSON.stringify(db));
  if(!isAdmin()&&(!canSyncModule(sales?'sales':'purchases')||!canSyncModule('accounting')))return alert('لا تملك صلاحيات ترحيل التسوية.');
  const amount=Number(val('isAmount')),date=val('isDate'),selection=val('isCash'),voucher=(glSetupData().voucherTypes||[]).find(x=>x.code===val('isVoucher'));
  if(!Number.isFinite(amount)||amount<=0||!date||!selection||!voucher)return alert('أكمل المبلغ والتاريخ والصندوق/البنك ونوع الوثيقة.');
@@ -1292,7 +1295,8 @@ function postInvoiceSettlement(kind,id){
  db.journals.push(journal);db.cash.push({type:sales?'receipt':'payment',no,voucherTypeCode:voucher.code,date,party:settlement.party,cashCode:setup.accountCode,cashName:setup.name,cashSetupKind:cashKind,cashSetupCode:setupCode,currencyCode:currency.code,currencySymbol:currency.symbol,amount,exchangeRate:1,localAmount:amount,memo:journal.memo,journalId:journal.id,sourceType:'invoiceSettlement',sourceId:row.id,invoiceId:row.id});
  db.invoiceSettlements=db.invoiceSettlements||[];db.invoiceSettlements.push(settlement);
  if(voucher.sequenceMode==='موحد')glSetupData().voucherSequence=(Number(glSetupData().voucherSequence)||1)+1;else voucher.nextNumber=(Number(voucher.nextNumber)||1)+1;
- save();closeModal();operationalModulePage(sales?'sales':'purchases');alert('تم ترحيل التسوية وربطها بالفاتورة. المتبقي: '+money(invoiceSettlementBalance(kind,row)));
+ if(!await finalizeAtomicPosting(['accounting'],rollbackSnapshot,sales?'sales':'purchases'))return;
+ save();closeModal();operationalModulePage(sales?'sales':'purchases');alert('تم ترحيل التسوية وحفظ السند والقيد في Supabase. المتبقي: '+money(invoiceSettlementBalance(kind,row)));
 }
 function invoiceSettlementPanel(kind){
  const sales=kind==='sales',rows=db[sales?'salesInvoices':'purchaseInvoices']||[];
@@ -1318,8 +1322,9 @@ function openPayrollPayment(id){
  const sync=()=>{const v=vts.find(x=>x.code===val('ppVoucher')),e=document.getElementById('ppNo');if(e)e.value=v?voucherNumberPreview(v):''};
  document.getElementById('ppVoucher').addEventListener('change',sync);sync();
 }
-function postPayrollPayment(id){
+async function postPayrollPayment(id){
  const row=(db.payroll||[]).find(x=>x.id===id);if(!row||!row.posted)return alert('مسير الرواتب غير مرحّل.');
+ const rollbackSnapshot=JSON.parse(JSON.stringify(db));
  if(!isAdmin()&&(!canSyncModule('hr')||!canSyncModule('accounting')))return alert('لا تملك صلاحيات صرف الرواتب.');
  const amount=Number(val('ppAmount')),date=val('ppDate'),selection=val('ppCash'),voucher=(glSetupData().voucherTypes||[]).find(x=>x.code===val('ppVoucher'));
  if(!Number.isFinite(amount)||amount<=0||!date||!selection||!voucher)return alert('أكمل المبلغ والتاريخ والصندوق/البنك ونوع الوثيقة.');
@@ -1340,7 +1345,8 @@ function postPayrollPayment(id){
  db.journals.push(journal);db.cash.push({type:'payment',no,voucherTypeCode:voucher.code,date,party:row.employee,cashCode:setup.accountCode,cashName:setup.name,cashSetupKind:kind,cashSetupCode:setupCode,currencyCode:currency.code,currencySymbol:currency.symbol,amount,exchangeRate:1,localAmount:amount,memo:journal.memo,journalId:journal.id,sourceType:'payrollPayment',sourceId:row.id,payrollId:row.id});
  db.payrollPayments=db.payrollPayments||[];db.payrollPayments.push(payment);
  if(voucher.sequenceMode==='موحد')glSetupData().voucherSequence=(Number(glSetupData().voucherSequence)||1)+1;else voucher.nextNumber=(Number(voucher.nextNumber)||1)+1;
- save();closeModal();operationalModulePage('hr');alert('تم ترحيل سند صرف الرواتب. المتبقي: '+money(payrollPaymentBalance(row)));
+ if(!await finalizeAtomicPosting(['accounting'],rollbackSnapshot,'hr'))return;
+ save();closeModal();operationalModulePage('hr');alert('تم ترحيل سند صرف الرواتب وحفظ القيد والتحصيل/الصرف في Supabase. المتبقي: '+money(payrollPaymentBalance(row)));
 }
 function payrollSettlementPanel(){
  const rows=db.payroll||[];
@@ -1360,9 +1366,10 @@ function saveAssetPostingConfig(){
  if(!nature(cfg.expenseCode,1)||!nature(cfg.accumulatedCode,2))return alert('مصروف الإهلاك مدين ومجمع الإهلاك دائن.');
  db.assetPostingConfig=cfg;save();alert('تم حفظ إعدادات إهلاك الأصول.');
 }
-function postAssetDepreciation(id){
+async function postAssetDepreciation(id){
  const row=(db.assetDepreciations||[]).find(x=>x.id===id);if(!row)return;
  if(row.posted)return alert('حركة الإهلاك مرحلة مسبقاً.');
+ const rollbackSnapshot=JSON.parse(JSON.stringify(db));
  if(!isAdmin()&&(!canSyncModule('assets')||!canSyncModule('accounting')))return alert('يلزم صلاحيات الأصول والمحاسبة معاً.');
  const cfg=db.assetPostingConfig||{};if(!cfg.expenseCode||!cfg.accumulatedCode)return alert('أكمل إعداد حسابات الإهلاك أولاً.');
  const asset=db.fixedAssets.find(x=>x.code===row.assetCode);if(!asset)return alert('الأصل المرتبط غير موجود.');
@@ -1376,7 +1383,8 @@ function postAssetDepreciation(id){
  const journal={id:'jdep_'+row.id,no,date:row.date,memo:'إهلاك الأصل '+asset.name+' — '+row.code,lines:[{code:cfg.expenseCode,memo:'مصروف إهلاك '+asset.name,dr:amount,cr:0},{code:cfg.accumulatedCode,memo:'مجمع إهلاك '+asset.name,dr:0,cr:amount}],total:amount,posted:true,sourceType:'assetDepreciation',sourceId:row.id};
  const error=validateJournalData(journal);if(error)return alert('تعذر ترحيل الإهلاك: '+error);
  db.journals.push(journal);row.posted=true;row.journalId=journal.id;row.postedAt=new Date().toISOString();row.postingAccounts={...cfg};row.accumulated=prior+amount;
- save();operationalModulePage('assets');alert('تم ترحيل قيد الإهلاك. لم يتم استبعاد الأصل أو تغيير تكلفته التاريخية.');
+ if(!await finalizeAtomicPosting(['assets','accounting'],rollbackSnapshot,'assets'))return;
+ save();operationalModulePage('assets');alert('تم ترحيل الإهلاك وحفظ سجل الأصل والقيد معاً في Supabase. لم يتم استبعاد الأصل أو تغيير تكلفته التاريخية.');
 }
 
 
@@ -1393,9 +1401,10 @@ function saveProjectCostPostingConfig(){
  if(!(Number(expense?.natureCode)===1||expense?.nature==='مدين')||!(Number(payable?.natureCode)===2||payable?.nature==='دائن'))return alert('يجب أن يكون حساب المصروف مدين الطبيعة وحساب الالتزام دائن الطبيعة.');
  db.projectCostPostingConfig=cfg;save();alert('تم حفظ إعدادات ترحيل تكاليف المشاريع.');
 }
-function postProjectCost(id){
+async function postProjectCost(id){
  const row=(db.projectCosts||[]).find(x=>x.id===id);if(!row)return;
  if(row.posted)return alert('مصروف المشروع مرحّل مسبقاً.');
+ const rollbackSnapshot=JSON.parse(JSON.stringify(db));
  if(!isAdmin()&&(!canSyncModule('projects')||!canSyncModule('accounting')))return alert('يلزم صلاحيات المشاريع والمحاسبة معاً.');
  const project=db.projects.find(x=>x.code===row.projectCode),center=db.projectCostCenters.find(x=>x.code===row.centerCode);
  if(!project||!center||center.projectCode!==project.code)return alert('المشروع أو مركز التكلفة غير موجود أو غير مرتبط به.');
@@ -1410,7 +1419,8 @@ function postProjectCost(id){
  const lines=[{code:cfg.expenseCode,memo:row.category+' — '+row.description,dr:amount,cr:0},{code:cfg.payableCode,memo:'استحقاق تكلفة مشروع '+project.code,dr:0,cr:amount}];const centerApplyError=applyJournalCostCenter(lines,center.code);if(centerApplyError)return alert(centerApplyError);const journal={id:'jpc_'+row.id,no,date:row.date,memo:'تكلفة مشروع '+project.code+' — '+row.description,lines,total:amount,posted:true,sourceType:'projectCost',sourceId:row.id};
  const error=validateJournalData(journal);if(error)return alert('تعذر ترحيل تكلفة المشروع: '+error);
  db.journals.push(journal);row.posted=true;row.journalId=journal.id;row.postedAt=new Date().toISOString();row.postingAccounts={...cfg};
- save();operationalModulePage('projects');alert('تم ترحيل تكلفة المشروع وربط سطري القيد بمركز التكلفة. لم يتم إنشاء دفعة نقدية.');
+ if(!await finalizeAtomicPosting(['projects','accounting'],rollbackSnapshot,'projects'))return;
+ save();operationalModulePage('projects');alert('تم ترحيل تكلفة المشروع وحفظ المشروع والقيد معاً في Supabase وربط القيد بمركز التكلفة. لم يتم إنشاء دفعة نقدية.');
 }
 
 
@@ -1464,9 +1474,10 @@ function saveReturn(kind,id){
  if(id){const ix=db[key].findIndex(x=>x.id===id);if(ix<0)return;db[key][ix]=row}else db[key].push(row);
  save();closeModal();operationalModulePage(sales?'sales':'purchases');
 }
-function postReturn(kind,id){
+async function postReturn(kind,id){
  const sales=kind==='sales',key=sales?'salesReturns':'purchaseReturns',sourceKey=sales?'salesInvoices':'purchaseInvoices',row=(db[key]||[]).find(x=>x.id===id);if(!row)return;
  if(row.posted)return alert('المرتجع مرحّل مسبقاً.');
+ const rollbackSnapshot=JSON.parse(JSON.stringify(db));
  if(!isAdmin()&&(!canSyncModule(sales?'sales':'purchases')||!canSyncModule('stores')||!canSyncModule('accounting')))return alert('يلزم صلاحيات الوحدة والمخازن والمحاسبة معاً.');
  const source=(db[sourceKey]||[]).find(x=>x.id===row.sourceInvoiceId);if(!source||!source.posted)return alert('الفاتورة الأصلية غير موجودة أو غير مرحلة.');
  const centerError=invoiceCostCenterError(source);if(centerError)return alert(centerError);
@@ -1497,7 +1508,9 @@ function postReturn(kind,id){
  const journal={id:(sales?'jsr_':'jprr_')+row.id,no:journalNo,date:row.date,memo:(sales?'مرتجع مبيعات ':'مرتجع مشتريات ')+row.code,lines,total:amount+(sales?costAmount:0),posted:true,sourceType:sales?'salesReturn':'purchaseReturn',sourceId:row.id};
  const error=validateJournalData(journal);if(error)return alert('تعذر ترحيل المرتجع: '+error);
  moves.forEach(m=>{if(sales)db.stockMoves.push({id:'mov_sr_'+row.id+'_'+db.stockMoves.length,itemId:m.item.id,kind:'in',qty:m.qty,date:row.date,memo:'إعادة صنف من مرتجع مبيعات '+row.code,sourceType:'salesReturn',sourceId:row.id});else{const oldQty=stockQty(m.item),oldCost=Number(m.item.cost||0),newQty=oldQty-m.qty;if(newQty>0)m.item.cost=Math.max(0,(oldQty*oldCost-m.qty*m.price)/newQty);db.stockMoves.push({id:'mov_pr_'+row.id+'_'+db.stockMoves.length,itemId:m.item.id,kind:'out',qty:m.qty,date:row.date,memo:'إرجاع صنف للمورد '+row.code,sourceType:'purchaseReturn',sourceId:row.id})}});
- db.journals.push(journal);row.posted=true;row.status='مرحّل';row.journalId=journal.id;row.postedAt=new Date().toISOString();row.postingAccounts={...cfg};save();operationalModulePage(sales?'sales':'purchases');alert('تم ترحيل المرتجع والقيد وحركة المخزون.');
+ db.journals.push(journal);row.posted=true;row.status='مرحّل';row.journalId=journal.id;row.postedAt=new Date().toISOString();row.postingAccounts={...cfg};
+ if(!await finalizeAtomicPosting([sales?'sales':'purchases','stores','accounting'],rollbackSnapshot,sales?'sales':'purchases'))return;
+ save();operationalModulePage(sales?'sales':'purchases');alert('تم ترحيل المرتجع وحفظ سجل المرتجع والمخزون والقيد معاً في Supabase.');
 }
 function returnSettlementBalance(kind,row){
  const used=(db.returnSettlements||[]).filter(x=>x.kind===kind&&x.returnId===row.id&&x.posted).reduce((n,x)=>n+Number(x.localAmount||0),0);
@@ -1522,9 +1535,10 @@ function openReturnSettlement(kind,id){
  const syncNo=()=>{const v=(glSetupData().voucherTypes||[]).find(x=>x.code===val('rsVoucher'));const e=document.getElementById('rsNo');if(e)e.value=v?voucherNumberPreview(v):''};
  document.getElementById('rsVoucher').addEventListener('change',syncNo);syncNo();
 }
-function postReturnSettlement(kind,id){
+async function postReturnSettlement(kind,id){
  const sales=kind==='sales',key=sales?'salesReturns':'purchaseReturns',row=(db[key]||[]).find(x=>x.id===id);
  if(!row||!row.posted)return alert('المرتجع غير موجود أو غير مرحّل.');
+ const rollbackSnapshot=JSON.parse(JSON.stringify(db));
  if(!isAdmin()&&(!canSyncModule(sales?'sales':'purchases')||!canSyncModule('accounting')))return alert('لا تملك صلاحيات ترحيل التسوية.');
  const amount=Number(val('rsAmount')),date=val('rsDate'),selection=val('rsCash'),voucher=(glSetupData().voucherTypes||[]).find(x=>x.code===val('rsVoucher'));
  if(!Number.isFinite(amount)||amount<=0||!date||!selection||!voucher)return alert('أكمل المبلغ والتاريخ والصندوق/البنك ونوع الوثيقة.');
@@ -1556,7 +1570,8 @@ function postReturnSettlement(kind,id){
  db.cash.push({type:sales?'payment':'receipt',no,voucherTypeCode:voucher.code,date,party:settlement.party,cashCode,cashName:setup.name,cashSetupKind:cashKind,cashSetupCode:setupCode,currencyCode:currency.code,currencySymbol:currency.symbol,amount,exchangeRate:1,localAmount:amount,memo:journal.memo,journalId:journal.id,sourceType:'returnSettlement',sourceId:row.id,returnId:row.id});
  db.returnSettlements=db.returnSettlements||[];db.returnSettlements.push(settlement);
  if(voucher.sequenceMode==='موحد')glSetupData().voucherSequence=(Number(glSetupData().voucherSequence)||1)+1;else voucher.nextNumber=(Number(voucher.nextNumber)||1)+1;
- save();closeModal();operationalModulePage(sales?'sales':'purchases');alert('تم ترحيل تسوية المرتجع وربطها بالسند والقيد. المتبقي بعد التسوية: '+money(returnSettlementBalance(kind,row)));
+ if(!await finalizeAtomicPosting(['accounting'],rollbackSnapshot,sales?'sales':'purchases'))return;
+ save();closeModal();operationalModulePage(sales?'sales':'purchases');alert('تم ترحيل تسوية المرتجع وحفظ السند والقيد في Supabase. المتبقي بعد التسوية: '+money(returnSettlementBalance(kind,row)));
 }
 function returnManagementPanel(kind){
  const sales=kind==='sales',key=sales?'salesReturns':'purchaseReturns',rows=db[key]||[];
