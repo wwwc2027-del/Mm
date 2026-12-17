@@ -1883,10 +1883,10 @@ function saveCash(type){
 
 function chequeLocalSetup(){
  const d=glSetupData(),local=d.currencies.find(x=>x.isLocal);
- return {d,local,incoming:d.intermediaryAccounts.find(x=>x.purpose==='أوراق القبض'&&(!x.currencyCode||x.currencyCode===local?.code)),outgoing:d.intermediaryAccounts.find(x=>x.purpose==='أوراق الدفع'&&(!x.currencyCode||x.currencyCode===local?.code))};
+ const validLocalIntermediary=x=>x&&(!x.currencyCode||x.currencyCode===local?.code)&&leafAccounts().some(a=>a.code===x.accountCode&&accountCurrency(a)?.isLocal);return {d,local,incoming:d.intermediaryAccounts.find(x=>x.purpose==='أوراق القبض'&&validLocalIntermediary(x)),outgoing:d.intermediaryAccounts.find(x=>x.purpose==='أوراق الدفع'&&validLocalIntermediary(x))};
 }
 function chequeVoucherOptions(){return glSetupData().voucherTypes.map(v=>'<option value="'+esc(v.code)+'">'+esc(v.code+' — '+v.name)+'</option>').join('')}
-function chequeBankOptions(selected=''){const local=glSetupData().currencies.find(x=>x.isLocal);return glSetupData().banks.filter(b=>!b.stopped&&b.currencyCode===local?.code&&leafAccounts().some(a=>a.code===b.accountCode)).map(b=>'<option value="'+esc(b.code)+'" '+(b.code===selected?'selected':'')+'>'+esc(b.code+' — '+b.name+' ('+b.accountCode+')')+'</option>').join('')}
+function chequeBankOptions(selected=''){const local=glSetupData().currencies.find(x=>x.isLocal);return glSetupData().banks.filter(b=>!b.stopped&&b.currencyCode===local?.code&&leafAccounts().some(a=>a.code===b.accountCode&&accountCurrency(a)?.isLocal)).map(b=>'<option value="'+esc(b.code)+'" '+(b.code===selected?'selected':'')+'>'+esc(b.code+' — '+b.name+' ('+b.accountCode+')')+'</option>').join('')}
 function chequeCostCenterOptions(){return '<option value="">— بدون مركز تكلفة —</option>'+glSetupData().costCenters.filter(c=>!c.stopped).map(c=>'<option value="'+esc(c.code)+'">'+esc(c.code+' — '+c.name)+'</option>').join('')}
 function chequeJournal(cheque,sourceType,date,lines,voucherTypeCode,memo){
  const voucher=glSetupData().voucherTypes.find(x=>x.code===voucherTypeCode);if(!voucher)return {error:'اختر نوع وثيقة معرفاً في الأستاذ العام.'};
@@ -1931,14 +1931,14 @@ function chequeAction(id,action){
   const date=val('chActionDate'),voucherTypeCode=val('chActionVoucher'),memo=val('chActionMemo').trim();if(!date)return alert('حدد تاريخ الإجراء.');if(date<cheque.issueDate)return alert('تاريخ الإجراء لا يجوز أن يسبق تاريخ الشيك.');if(needsBank&&!val('chBank'))return alert('اختر البنك.');
   if(action==='deposit'){
    if(cheque.direction!=='in'||cheque.status!=='received')return alert('لا يمكن إيداع هذا الشيك في حالته الحالية.');
-   const bank=glSetupData().banks.find(x=>x.code===val('chBank')&&!x.stopped);if(!bank||bank.currencyCode!==local.code||!leafAccounts().some(a=>a.code===bank.accountCode))return alert('اختر بنكاً نشطاً مربوطاً بحساب تحليلي بالعملة المحلية.');
+   const bank=glSetupData().banks.find(x=>x.code===val('chBank')&&!x.stopped);if(!bank||bank.currencyCode!==local.code||!leafAccounts().some(a=>a.code===bank.accountCode&&accountCurrency(a)?.isLocal))return alert('اختر بنكاً نشطاً مربوطاً بحساب تحليلي بالعملة المحلية.');
    cheque.status='deposited';cheque.depositBankCode=bank.code;cheque.depositBankName=bank.name;cheque.depositDate=date;cheque.history=cheque.history||[];cheque.history.push({action,date,bankCode:bank.code,at:new Date().toISOString()});save();closeModal();chequePage();alert('تم تسجيل الإيداع. يبقى رصيد أوراق القبض قائماً حتى تأكيد التحصيل.');return;
   }
   if(!voucherTypeCode)return alert('اختر نوع الوثيقة للقيد المحاسبي.');
   let lines=[],sourceType='',bank=null;
   if(action==='clear'){
    if(cheque.direction!=='in'||cheque.status!=='deposited')return alert('يجب إيداع ورقة القبض أولاً قبل تأكيد التحصيل.');
-   bank=glSetupData().banks.find(x=>x.code===cheque.depositBankCode&&!x.stopped);if(!bank||bank.currencyCode!==local.code)return alert('البنك المرتبط بالإيداع غير صالح.');
+   bank=glSetupData().banks.find(x=>x.code===cheque.depositBankCode&&!x.stopped);if(!bank||bank.currencyCode!==local.code||!leafAccounts().some(a=>a.code===bank.accountCode&&accountCurrency(a)?.isLocal))return alert('البنك المرتبط بالإيداع غير صالح أو حسابه غير محلي.');
    lines=[{code:bank.accountCode,dr:cheque.amount,cr:0,memo:'تحصيل شيك '+cheque.chequeNo},{code:incoming.accountCode,dr:0,cr:cheque.amount,memo:'إقفال ورقة قبض '+cheque.chequeNo}];sourceType='chequeClear';
   }else if(action==='pay'){
    if(cheque.direction!=='out'||cheque.status!=='issued')return alert('لا يمكن سداد ورقة الدفع في حالتها الحالية.');
