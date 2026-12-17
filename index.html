@@ -2158,12 +2158,12 @@ async function createManagedUser(){
 }
 async function initLogin(){
  const sel=document.getElementById('loginYear');
- for(let y=2020;y<=2035;y++){let o=document.createElement('option');o.value=y;o.textContent=y;if(y===2020)o.selected=true;sel.appendChild(o)}
+ for(let y=2020;y<=2035;y++){let o=document.createElement('option');o.value=y;o.textContent=y;if(y===new Date().getFullYear())o.selected=true;sel.appendChild(o)}
  document.getElementById('loginPassword').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
  document.getElementById('today').textContent=new Date().toLocaleDateString('ar-YE',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
  const {data}=await sb.auth.getSession();
  if(data?.session?.user){
-  try{await loadAccess(data.session.user);await enterApp(data.session.user,'2020')}
+  try{await loadAccess(data.session.user);await enterApp(data.session.user,sel.value)}
   catch(e){await sb.auth.signOut();document.getElementById('loginError').textContent=e.message}
  }
 }
