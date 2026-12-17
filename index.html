@@ -916,7 +916,7 @@ async function postSalesInvoice(id){
  if(paid>0)lines.push({code:cfg.cashCode,memo:'تحصيل فاتورة '+row.code,dr:paid,cr:0});
  lines.push({code:cfg.revenueCode,memo:'إيراد المبيعات '+row.code,dr:0,cr:amount});
  if(costTotal>0){lines.push({code:cfg.cogsCode,memo:'تكلفة البضاعة المباعة '+row.code,dr:costTotal,cr:0});lines.push({code:cfg.inventoryCode,memo:'صرف مخزون فاتورة '+row.code,dr:0,cr:costTotal})};
- if(row.costCenterCode)lines.forEach(line=>line.costCenterCode=row.costCenterCode)
+ const centerApplyError=applyJournalCostCenter(lines,row.costCenterCode);if(centerApplyError)return alert(centerApplyError)
  const journal={id:'jsi_'+row.id,no:'SI-'+row.code,date:row.date,memo:'ترحيل فاتورة مبيعات '+row.code+' — '+customer.name,lines,total:amount+costTotal,posted:true,sourceType:'salesInvoice',sourceId:row.id};
  const error=validateJournalData(journal);if(error)return alert('تعذر ترحيل القيد: '+error);
  costs.forEach(x=>{x.line.costAtPosting=Number(x.item.cost||0);db.stockMoves.push({id:'mov_si_'+row.id+'_'+x.line.itemId+'_'+db.stockMoves.length,itemId:x.line.itemId,kind:'out',qty:Number(x.line.qty),date:row.date,memo:'صرف فاتورة مبيعات '+row.code,sourceType:'salesInvoice',sourceId:row.id})});
