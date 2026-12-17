@@ -2300,13 +2300,13 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
   if(!code||!name||!accountCode||!currencyCode)return alert('أكمل الرقم والاسم والحساب التحليلي والعملة.');
   if(list(key).some(x=>x.code===code&&x.id!==cashDraft.id))return alert('الرمز مستخدم مسبقاً.');
   if(!leafAccounts().some(x=>x.code===accountCode))return alert('يجب ربط الصندوق أو البنك بحساب تحليلي في الدليل.');
-  const old=cashDraft||{},x={...old,id:old.id||'gl_'+Date.now(),code,name,accountCode,currencyCode,sequenceBook:document.getElementById('cxBook').value.trim()||'1',stopped:document.getElementById('cxStopped').checked,createdAt:old.createdAt||new Date().toISOString(),createdBy:old.createdBy||userLabel(),updatedAt:new Date().toISOString(),updatedBy:userLabel()};
+  const old=cashDraft||{},previous=old.id?list(key).find(y=>y.id===old.id):null,used=previous&&((db.cash||[]).some(y=>y.cashSetupCode===previous.code||y.cashCode===previous.accountCode)||(db.journals||[]).some(j=>j.cashSetupCode===previous.code||(j.lines||[]).some(l=>l.code===previous.accountCode))||(db.opening||[]).some(o=>o.code===previous.accountCode));if(used&&(previous.code!==code||previous.accountCode!==accountCode||previous.currencyCode!==currencyCode))return alert('لا يمكن تغيير رمز الصندوق أو حسابه أو عملته بعد استخدامه في سندات أو قيود أو أرصدة افتتاحية.');const x={...old,id:old.id||'gl_'+Date.now(),code,name,accountCode,currencyCode,sequenceBook:document.getElementById('cxBook').value.trim()||'1',stopped:document.getElementById('cxStopped').checked,createdAt:old.createdAt||new Date().toISOString(),createdBy:old.createdBy||userLabel(),updatedAt:new Date().toISOString(),updatedBy:userLabel()};
   if(isBank){Object.assign(x,{bankName:document.getElementById('cxBankName').value.trim(),branch:document.getElementById('cxBranch').value.trim(),bankAccountNo:document.getElementById('cxBankNo').value.trim(),iban:document.getElementById('cxIban').value.trim(),swift:document.getElementById('cxSwift').value.trim(),address:document.getElementById('cxAddress').value.trim(),phone:document.getElementById('cxPhone').value.trim()})}
   else{ x.usage=document.getElementById('cxUsage').value;x.allowSupply=document.getElementById('cxSupply').checked; }
   const d=glSetupData();if(old.id){const i=d[key].findIndex(y=>y.id===old.id);d[key][i]=x}else d[key].push(x);cashDraft=x;activeCashCode=x.id;save();alert('تم حفظ بيانات '+(isBank?'البنك':'الصندوق')+' محلياً.');cashEditor(key,x.id,'main');
  };
  const oldDelete=glSetupDelete;
- glSetupDelete=function(key,id){oldDelete(key,id);if(key==='cashboxes'||key==='banks')glSetupList(key)};
+ glSetupDelete=function(key,id){const prior=list(key).find(x=>x.id===id);oldDelete(key,id);if(key==='cashboxes'&&prior&&!(list(key).some(x=>x.id===id))){const d=glSetupData();if(d.cashboxPermissions)delete d.cashboxPermissions[prior.code];save();}if(key==='cashboxes'||key==='banks')glSetupList(key)};
  window.glSetupDelete=glSetupDelete;
  const oldSetupPage=glSetupPage;
  const oldGlSetupList=glSetupList;
