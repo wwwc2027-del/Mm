@@ -86,7 +86,21 @@
       const { data, error } = await sb.functions.invoke("erp-ai-assistant", {
         body: { messages: history }
       });
-      if (error) throw new Error(error.message || "تعذر الاتصال بخدمة المساعد.");
+      if (error) {
+        let detail = error.message || "تعذر الاتصال بخدمة المساعد.";
+        const response = error.context;
+        if (response && typeof response.clone === "function") {
+          try {
+            const body = await response.clone().json();
+            const providerDetail = body?.details || body?.error;
+            if (providerDetail) detail = String(providerDetail);
+            if (response.status) detail += " (HTTP " + response.status + ")";
+          } catch (_) {
+            if (response.status) detail += " (HTTP " + response.status + ")";
+          }
+        }
+        throw new Error(detail);
+      }
       if (!data || typeof data.reply !== "string" || !data.reply.trim()) {
         throw new Error(data?.error || "لم تصل إجابة صالحة من خدمة الذكاء الاصطناعي.");
       }
@@ -96,7 +110,7 @@
     } catch (err) {
       history.pop();
       status.textContent = "تعذر الإرسال.";
-      addMessage("assistant", "تعذر الحصول على إجابة: " + (err?.message || "خطأ غير معروف") + " — تحقق من جلسة الدخول وإعداد مفتاح OpenAI في Supabase.");
+      addMessage("assistant", "تعذر الحصول على إجابة: " + (err?.message || "خطأ غير معروف") + ". إذا كان الخطأ من OpenAI فستظهر تفاصيله ورقم HTTP هنا؛ لا ترسل أي مفتاح أو رمز سري.");
     } finally {
       send.disabled = false;
       input.focus();
