@@ -14,6 +14,7 @@ const moduleNames: Record<string, string> = {
   hr: "الموارد البشرية",
   assets: "الأصول",
   projects: "المشاريع والتكاليف",
+  reports: "التقارير",
   manufacturing: "المعامل والورش",
   settings: "إعدادات المنشأة",
   generalLedgerSetup: "تهيئة الأستاذ العام",
