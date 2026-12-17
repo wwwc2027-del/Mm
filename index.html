@@ -1333,6 +1333,11 @@ function openOperationalRecord(page,key,id=''){
    const operationalUsed=referenceLists.some(k=>(db[k]||[]).some(x=>x.costCenterCode===code||x.centerCode===code));
    if(journalUsed||operationalUsed){alert('لا يمكن تغيير رمز مركز تكلفة مستخدم في قيود أو مستندات تشغيلية؛ أنشئ مركزاً جديداً أو أوقف القديم.');return}
   }
+  if(key==='projectCostCenters'&&old&&old.code!==row.code){
+   const oldLedger=(glSetupData().costCenters||[]).some(x=>x.code===old.code);
+   const newLedger=(glSetupData().costCenters||[]).some(x=>x.code===row.code&&!x.stopped);
+   if(oldLedger&&!newLedger){alert('أنشئ أولاً مركزاً نشطاً في دليل الأستاذ العام بالرمز الجديد، ثم غيّر رمز مركز المشروع.');return}
+  }
   if(key==='projectCosts'){const p=db.projects.find(x=>x.code===row.projectCode);const center=db.projectCostCenters.find(x=>x.code===row.centerCode);if(!p){alert('رقم المشروع غير موجود في سجل المشاريع.');return}if(!center||center.projectCode!==p.code){alert('مركز التكلفة غير موجود أو لا يتبع المشروع المحدد.');return}if(!row.date||!row.amount||row.amount<=0){alert('أدخل تاريخ المصروف ومبلغاً أكبر من صفر.');return}if(!row.category){alert('حدد بند التكلفة.');return}}
   const supplierKeys=['purchaseOrders','purchaseInvoices','purchaseReturns'];if(supplierKeys.includes(key)&&row.supplier&&!db.suppliers.some(x=>x.code===row.supplier)){alert('رمز المورد غير موجود في دليل الموردين.');return}
   const customerKeys=['salesOrders','salesInvoices','salesReturns'];if(customerKeys.includes(key)&&row.customer&&!db.customers.some(x=>x.code===row.customer)){alert('رمز العميل غير موجود في دليل العملاء.');return}
