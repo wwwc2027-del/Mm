@@ -2289,7 +2289,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
  saveGlSetupVars=function(){const v=document.getElementById('glCenterCodeType')?.value||'numeric';oldSaveVars();const l=glSetupData().ledger,now=new Date().toISOString();if(!l.createdAt){l.createdAt=now;l.createdBy=userLabel()}l.updatedAt=now;l.updatedBy=userLabel();l.costCenterCodeType=v;save();glSetupPage();};
  window.saveGlSetupVars=saveGlSetupVars;
  function cashEditor(key,id,tab){
-  const d=glSetupData(),isBank=key==='banks',rows=list(key),old=id?rows.find(x=>x.id===id):null,previousDraft=(cashDraft&&cashDraft.id===id&&activeCashCode===id)?JSON.parse(JSON.stringify(cashDraft)):null;
+  const d=glSetupData(),isBank=key==='banks',rows=list(key),old=id?rows.find(x=>x.id===id):null,previousDraft=(cashDraft&&String(cashDraft.id||'')===String(id||'')&&String(activeCashCode||'')===String(id||''))?JSON.parse(JSON.stringify(cashDraft)):null;
   activeCashCode=id||'';activeCashTab=tab||'main';cashDraft=previousDraft||(old?JSON.parse(JSON.stringify(old)):{id:'',code:'',name:'',accountCode:'',sequenceBook:'1',usage:'قبض وصرف',currencyCode:d.currencies.find(x=>x.isLocal)?.code||'',allowSupply:false,stopped:false,permissions:[],bankName:'',branch:'',bankAccountNo:'',iban:'',swift:'',address:'',phone:''});
   document.getElementById('pageTitle').textContent=isBank?'تهيئة البنوك':'تهيئة الصناديق';
   let tabbar='<div class="gl-tabs"><button class="'+(activeCashTab==='main'?'active':'')+'" onclick="glCashTab(\'main\')">البيانات الرئيسية</button>';
