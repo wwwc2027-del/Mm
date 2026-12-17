@@ -191,6 +191,24 @@ async function commitCloudModulesAtomic(keys){
  cloudSyncChain=task.catch(()=>{});
  return await task;
 }
+async function commitAccountingMutation(snapshot,successMessage,render){
+ try{
+  await commitCloudModulesAtomic(['accounting']);
+  localStorage.setItem(KEY,JSON.stringify(db));
+  if(typeof render==='function')render();
+  alert(successMessage+' تم التأكيد من قاعدة بيانات المؤسسة.');
+  return true;
+ }catch(e){
+  restorePostingSnapshot(snapshot);
+  closeModal();
+  if(window.currentPage==='cheques')chequePage();
+  else if(window.currentPage==='receipts')cashPage('receipt');
+  else if(window.currentPage==='payments')cashPage('payment');
+  const status=document.getElementById('status');if(status)status.textContent='فشل الحفظ السحابي — تم التراجع عن التعديل المحلي.';
+  alert('فشل اعتماد العملية في Supabase، وتم التراجع عن التعديل المحلي. لم يتم إعلان نجاح الحفظ. السبب: '+(e.message||'خطأ غير معروف'));
+  return false;
+ }
+}
 function restorePostingSnapshot(snapshot){
  Object.keys(db).forEach(k=>delete db[k]);
  Object.assign(db,snapshot);
@@ -2142,7 +2160,7 @@ function cashPage(type){
  const initialRateField=document.getElementById('cRate')?.closest('.field');if(initialRateField)initialRateField.style.visibility='hidden';
  const cashSelect=document.getElementById('cCash');if(cashSelect)cashSelect.addEventListener('change',()=>syncCashCurrency(true));const dateInput=document.getElementById('cDate');if(dateInput)dateInput.addEventListener('change',()=>syncCashCurrency(false));document.getElementById('cAmount')?.addEventListener('input',()=>syncCashAmounts('foreign'));document.getElementById('cRate')?.addEventListener('input',()=>syncCashAmounts('rate'));document.getElementById('cLocalAmount')?.addEventListener('input',()=>syncCashAmounts('local'));
 }
-function saveCash(type){
+async function saveCash(type){
  const amount=Number(val('cAmount')),exchangeRate=Number(val('cRate')),localAmount=Number(val('cLocalAmount')),selection=val('cCash'),other=val('cOther'),voucherTypeCode=val('cVoucherType'),voucher=glSetupData().voucherTypes.find(x=>x.code===voucherTypeCode);
  if(!voucher)return alert('اختر نوع وثيقة معرفاً من تهيئة الأستاذ العام.');
  if(!Number.isFinite(amount)||amount<=0||!Number.isFinite(localAmount)||localAmount<=0||!selection||!other)return alert('تحقق من المبلغ والعملة والمعادل المحلي والصندوق/البنك والحساب المقابل');
@@ -2175,11 +2193,12 @@ function saveCash(type){
  const costCenterCode=val('cCostCenter')||null;const lines=type==='receipt'?[{code:cashCode,dr:localAmount,cr:0,memo:'استلام نقدية',...common},{code:other,dr:0,cr:localAmount,memo:'الحساب المقابل',...common}]:[{code:other,dr:localAmount,cr:0,memo:'الحساب المقابل',...common},{code:cashCode,dr:0,cr:localAmount,memo:'صرف نقدية',...common}];const centerApplyError=applyJournalCostCenter(lines,costCenterCode);if(centerApplyError)return alert(centerApplyError);
  const candidate={no,date:val('cDate'),lines},validationError=validateJournalData(candidate);
  if(validationError)return alert('تعذر ترحيل السند: '+validationError);
+ const rollbackSnapshot=JSON.parse(JSON.stringify(db));
  const j={id:crypto.randomUUID(),no,date:candidate.date,voucherTypeCode,memo:val('cMemo'),lines,total:localAmount,posted:true,postedAt:new Date().toISOString(),sourceType:'cash',cashSetupKind:kind,cashSetupCode:setupCode};
  db.journals.push(j);
  db.cash.push({type,no,voucherTypeCode,date:j.date,party:val('cParty'),cashCode,cashName:configured.name,cashSetupKind:kind,cashSetupCode:setupCode,currencyCode:currency.code,currencySymbol:currency.symbol,amount,exchangeRate,localAmount,memo:j.memo,journalId:j.id});
  if(voucher.sequenceMode==='موحد')glSetupData().voucherSequence=(Number(glSetupData().voucherSequence)||1)+1;else voucher.nextNumber=(Number(voucher.nextNumber)||1)+1;
- save();cashPage(type);alert('تم حفظ السند وترحيل قيده المحاسبي');
+ await commitAccountingMutation(rollbackSnapshot,'تم حفظ السند وترحيل قيده المحاسبي',()=>{cashPage(type);});
 }
 
 function chequeLocalSetup(){
@@ -2209,31 +2228,33 @@ function chequePage(){
 function chequeCreate(direction){
  const {local,incoming,outgoing}=chequeLocalSetup();if(!local)return alert('عرّف العملة المحلية أولاً.');const isIn=direction==='in';if(!(isIn?incoming:outgoing))return alert('عرّف الحساب الوسيط المناسب في الأستاذ العام أولاً.');
  const body='<div class="gridform"><div class="field"><label>رقم الشيك</label><input id="chNo" maxlength="80"></div><div class="field"><label>البنك المسحوب عليه</label><input id="chDrawerBank"></div><div class="field"><label>صاحب العلاقة</label><input id="chParty"></div><div class="field"><label>الحساب المقابل</label><select id="chPartyAccount">'+opts()+'</select></div><div class="field"><label>تاريخ الإصدار / الاستلام</label><input id="chDate" type="date" value="'+new Date().toISOString().slice(0,10)+'"></div><div class="field"><label>تاريخ الاستحقاق</label><input id="chDue" type="date"></div><div class="field"><label>المبلغ بالعملة المحلية</label><input id="chAmount" type="number" min="0.01" step="0.01"></div><div class="field"><label>نوع الوثيقة للقيد</label><select id="chVoucher">'+chequeVoucherOptions()+'</select></div><div class="field"><label>مركز التكلفة</label><select id="chCostCenter">'+chequeCostCenterOptions()+'</select></div><div class="field wide"><label>البيان / الملاحظات</label><input id="chMemo"></div></div><div class="notice">'+(isIn?'الاستلام: مدين أوراق القبض، دائن حساب العميل أو الجهة.':'الإصدار: مدين حساب المورد أو الجهة، دائن أوراق الدفع.')+'</div>';
- openModal(isIn?'تسجيل ورقة قبض واردة':'إصدار ورقة دفع',body,()=>{
+ openModal(isIn?'تسجيل ورقة قبض واردة':'إصدار ورقة دفع',body,async()=>{
   const chequeNo=val('chNo').trim(),drawerBank=val('chDrawerBank').trim(),party=val('chParty').trim(),partyAccount=val('chPartyAccount'),issueDate=val('chDate'),dueDate=val('chDue'),amount=Number(val('chAmount')),voucherTypeCode=val('chVoucher');
   if(!chequeNo||!drawerBank||!party||!partyAccount||!issueDate||!dueDate||!voucherTypeCode)return alert('أكمل رقم الشيك والبنك وصاحب العلاقة والحساب والتواريخ ونوع الوثيقة.');
   if(dueDate<issueDate)return alert('تاريخ الاستحقاق لا يجوز أن يسبق تاريخ الإصدار أو الاستلام.');
   if(!Number.isFinite(amount)||amount<=0)return alert('أدخل مبلغاً موجباً صحيحاً.');
   if(!leafAccounts().some(a=>a.code===partyAccount))return alert('الحساب المقابل يجب أن يكون تحليلياً وموجوداً.');if(!Number.isFinite(amount)||Math.abs(amount-roundLocalAmount(amount))>0.000001)return alert('المبلغ يتجاوز دقة العملة المحلية المحددة.');
   if((db.cheques||[]).some(x=>x.direction===direction&&String(x.chequeNo).toLowerCase()===chequeNo.toLowerCase()&&String(x.drawerBank).toLowerCase()===drawerBank.toLowerCase()))return alert('رقم الشيك مسجل مسبقاً لهذا البنك والنوع.');
+  const rollbackSnapshot=JSON.parse(JSON.stringify(db));
   const cheque={id:crypto.randomUUID(),direction,chequeNo,drawerBank,party,partyAccount,issueDate,dueDate,amount,currencyCode:local.code,costCenterCode:val('chCostCenter')||null,memo:val('chMemo').trim(),status:isIn?'received':'issued',journalIds:[],createdAt:new Date().toISOString()};
   const intermediary=isIn?incoming:outgoing;if(partyAccount===intermediary.accountCode)return alert('لا يمكن اختيار الحساب الوسيط نفسه كحساب مقابل.');
   const lines=isIn?[{code:intermediary.accountCode,dr:amount,cr:0,memo:'إثبات ورقة قبض '+chequeNo,currencyCode:local.code,foreignAmount:amount,exchangeRate:1,localAmount:amount},{code:partyAccount,dr:0,cr:amount,memo:'الجهة — '+party,currencyCode:local.code,foreignAmount:amount,exchangeRate:1,localAmount:amount}]:[{code:partyAccount,dr:amount,cr:0,memo:'إثبات إصدار ورقة دفع '+chequeNo,currencyCode:local.code,foreignAmount:amount,exchangeRate:1,localAmount:amount},{code:intermediary.accountCode,dr:0,cr:amount,memo:'أوراق الدفع — '+chequeNo,currencyCode:local.code,foreignAmount:amount,exchangeRate:1,localAmount:amount}];
   const result=chequeJournal(cheque,isIn?'chequeReceive':'chequeIssue',issueDate,lines,voucherTypeCode,(isIn?'استلام ورقة قبض ':'إصدار ورقة دفع ')+chequeNo+' — '+cheque.memo);
   if(result.error)return alert('تعذر تسجيل الشيك: '+result.error);
-  db.cheques=db.cheques||[];db.cheques.push(cheque);save();closeModal();chequePage();alert('تم تسجيل الشيك وإنشاء القيد المحاسبي وترحيله.');
+  db.cheques=db.cheques||[];db.cheques.push(cheque);await commitAccountingMutation(rollbackSnapshot,'تم تسجيل الشيك وإنشاء القيد المحاسبي وترحيله',()=>{chequePage();});
  });
 }
 function chequeAction(id,action){
  const cheque=(db.cheques||[]).find(x=>x.id===id);if(!cheque)return;const {local,incoming,outgoing}=chequeLocalSetup();if(!local)return alert('العملة المحلية غير معرفة.');if(cheque.direction==='in'&&!incoming)return alert('حساب أوراق القبض الوسيط غير معرف حالياً.');if(cheque.direction==='out'&&!outgoing)return alert('حساب أوراق الدفع الوسيط غير معرف حالياً.');
  const titles={deposit:'إيداع الشيك بالبنك',clear:'تأكيد تحصيل الشيك',pay:'تأكيد سداد الشيك',bounce:'إثبات ارتداد الشيك',cancel:'إلغاء الشيك'},needsBank=['deposit','clear','pay'].includes(action);
  const body=(needsBank?'<div class="field"><label>البنك</label><select id="chBank">'+chequeBankOptions(cheque.depositBankCode||'')+'</select></div>':'')+'<div class="field"><label>تاريخ الإجراء</label><input id="chActionDate" type="date" value="'+new Date().toISOString().slice(0,10)+'"></div><div class="field"><label>نوع الوثيقة للقيد</label><select id="chActionVoucher">'+chequeVoucherOptions()+'</select></div><div class="field"><label>البيان</label><input id="chActionMemo" value="'+esc((titles[action]||'إجراء الشيك')+' — '+cheque.chequeNo)+'"></div><div class="notice">سيتم التحقق من حالة الشيك والفترة المالية وتوازن القيد قبل حفظ الإجراء.</div>';
- openModal((titles[action]||'إجراء الشيك')+' — '+cheque.chequeNo,body,()=>{
+ openModal((titles[action]||'إجراء الشيك')+' — '+cheque.chequeNo,body,async()=>{
   const date=val('chActionDate'),voucherTypeCode=val('chActionVoucher'),memo=val('chActionMemo').trim();if(!date)return alert('حدد تاريخ الإجراء.');if(date<cheque.issueDate)return alert('تاريخ الإجراء لا يجوز أن يسبق تاريخ الشيك.');if(needsBank&&!val('chBank'))return alert('اختر البنك.');
+  const rollbackSnapshot=JSON.parse(JSON.stringify(db));
   if(action==='deposit'){
    if(cheque.direction!=='in'||cheque.status!=='received')return alert('لا يمكن إيداع هذا الشيك في حالته الحالية.');
    const bank=glSetupData().banks.find(x=>x.code===val('chBank')&&!x.stopped);if(!bank||bank.currencyCode!==local.code||!leafAccounts().some(a=>a.code===bank.accountCode&&accountCurrency(a)?.isLocal))return alert('اختر بنكاً نشطاً مربوطاً بحساب تحليلي بالعملة المحلية.');
-   cheque.status='deposited';cheque.depositBankCode=bank.code;cheque.depositBankName=bank.name;cheque.depositDate=date;cheque.history=cheque.history||[];cheque.history.push({action,date,bankCode:bank.code,at:new Date().toISOString()});save();closeModal();chequePage();alert('تم تسجيل الإيداع. يبقى رصيد أوراق القبض قائماً حتى تأكيد التحصيل.');return;
+   cheque.status='deposited';cheque.depositBankCode=bank.code;cheque.depositBankName=bank.name;cheque.depositDate=date;cheque.history=cheque.history||[];cheque.history.push({action,date,bankCode:bank.code,at:new Date().toISOString()});await commitAccountingMutation(rollbackSnapshot,'تم تسجيل الإيداع. يبقى رصيد أوراق القبض قائماً حتى تأكيد التحصيل.',()=>{chequePage();});return;
   }
   if(!voucherTypeCode)return alert('اختر نوع الوثيقة للقيد المحاسبي.');
   let lines=[],sourceType='',bank=null;
@@ -2259,7 +2280,7 @@ function chequeAction(id,action){
   if(action==='pay'){cheque.status='cleared';cheque.paidDate=date;cheque.paidBankCode=bank.code;cheque.paidBankName=bank.name;}
   if(action==='bounce'){cheque.status='bounced';cheque.bouncedDate=date;}
   if(action==='cancel'){cheque.status='cancelled';cheque.cancelledDate=date;}
-  cheque.history=cheque.history||[];cheque.history.push({action,date,bankCode:bank?.code||null,journalId:result.journal.id,at:new Date().toISOString()});save();closeModal();chequePage();alert('تم تنفيذ الإجراء وترحيل القيد وربطه بسجل الشيك.');
+  cheque.history=cheque.history||[];cheque.history.push({action,date,bankCode:bank?.code||null,journalId:result.journal.id,at:new Date().toISOString()});await commitAccountingMutation(rollbackSnapshot,'تم تنفيذ الإجراء وترحيل القيد وربطه بسجل الشيك',()=>{chequePage();});
  });
 }
 function ledgerPage(){document.getElementById('view').innerHTML=`<div class="panel"><div class="panel-title">كشف حساب الأستاذ العام</div><div class="panel-body"><div class="gridform"><div class="field wide"><label>الحساب</label><select id="ledCode">${opts()}</select></div><div class="field"><label>من تاريخ</label><input id="ledFrom" type="date"></div><div class="field"><label>إلى تاريخ</label><input id="ledTo" type="date"></div></div><p><button class="primary" onclick="renderLedger()">عرض كشف الحساب</button></p><div id="ledgerResult"></div></div></div>`}
