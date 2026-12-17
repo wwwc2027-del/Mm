@@ -193,7 +193,7 @@ async function commitCloudModulesAtomic(keys){
 }
 async function commitAccountingMutation(snapshot,successMessage,render){
  try{
-  await commitCloudModulesAtomic(['accounting']);
+  await commitCloudModulesAtomic(['accounting','generalLedgerSetup']);
   localStorage.setItem(KEY,JSON.stringify(db));
   if(typeof render==='function')render();
   alert(successMessage+' تم التأكيد من قاعدة بيانات المؤسسة.');
