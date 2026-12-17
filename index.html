@@ -651,7 +651,8 @@ function inventoryIssueBackToList(){
  inventoryIssueDraft=null;
  inventoryIssueRenderList('العودة إلى سجل السندات — بيانات قاعدة البيانات');
 }
-\nfunction inventoryIssueEdit(){
+
+function inventoryIssueEdit(){
  if(inventoryIssueCurrent>=0){inventoryIssueEditStart();return}
  if(inventoryIssueDraft?.posted){alert('الأمر المرحّل مقفل ولا يمكن تعديله.');return}
  if(!inventoryIssueDraft){alert('اختر أمراً محفوظاً أو أنشئ أمراً جديداً أولاً.');return}
