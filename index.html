@@ -2249,7 +2249,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
  window.save=save;
  const oldVars=glSetupPage;
  glSetupPage=function(){
-  oldVars();
+  activeKey='general';activeIndex=-1;oldVars();
   const grid=document.querySelector('#view .panel .gridform');
   if(grid&&!document.getElementById('glCenterCodeType'))grid.insertAdjacentHTML('beforeend','<div class="field"><label>نوع رقم مركز التكلفة</label><select id="glCenterCodeType"><option value="numeric">رقمي</option><option value="alphanumeric">رقمي - حرفي</option></select></div>');
   const v=document.getElementById('glCenterCodeType');if(v)v.value=glSetupData().ledger.costCenterCodeType||'numeric';
