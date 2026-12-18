@@ -4494,7 +4494,7 @@ function inventoryIssueCan(p){const keys=['stock_issue_view','stock_issue_create
 const SYS_ADMIN_TEST_URL="https://uvozbdhhxfepehfoybly.supabase.co";
 const SYS_ADMIN_TEST_KEY="sb_publishable_4WNYgXO1tjHqmq3MA66G-Q_xZgQ7Ov6";
 const sysAdminSb=window.supabase.createClient(SYS_ADMIN_TEST_URL,SYS_ADMIN_TEST_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
-let sysAdminUser=null,sysAdminProfile=null,sysAdminData={users:[],groups:[],screens:[],entities:[],sales:[],audit:[],sessions:[]},sysAdminTab="users",sysAdminSelectedGroup="";
+let sysAdminUser=null,sysAdminProfile=null,sysAdminSessionId=null,sysAdminData={users:[],groups:[],screens:[],entities:[],sales:[],audit:[],sessions:[]},sysAdminTab="users",sysAdminSelectedGroup="";
 const SYS_ADMIN_SCREENS=[{code:"IASADM005",name:"صلاحيات المستخدمين",module:"SYS_ADMIN"},{code:"IASADM006",name:"صلاحية الحسابات",module:"SYS_ADMIN"},{code:"IASADM009",name:"صلاحيات العمليات",module:"SYS_ADMIN"},{code:"IASGLI001",name:"الدليل المحاسبي",module:"GL"},{code:"IASINVT003",name:"أمر الصرف المخزني",module:"INV"}];
 const SYS_SCREEN_CODES=SYS_ADMIN_SCREENS.map(x=>x.code);
 const SYS_SCREEN_META=Object.fromEntries(SYS_ADMIN_SCREENS.map(x=>[x.code,x]));
@@ -4525,6 +4525,7 @@ async function sysAdminRender(){
   root.innerHTML='<div class="notice">ليس لهذا الحساب صلاحية إدارة النظام في بيئة الاختبار.</div><button onclick="sysAdminLogout()">خروج</button>';return;
  }
  sysAdminProfile=profile;
+ await sysAdminStartSession();
  await sysAdminLoadData();
  sysAdminDrawWorkspace();
 }
@@ -4535,7 +4536,28 @@ async function sysAdminLogin(){
  if(error)return sysAdminMsg("تعذر الدخول: "+error.message,true);
  await sysAdminRender();
 }
-async function sysAdminLogout(){await sysAdminSb.auth.signOut();sysAdminUser=null;sysAdminProfile=null;sysAdminRender();}
+async function sysAdminStartSession(){
+ const authUserId=sysAdminUser?.id;if(!authUserId)return;
+ const {data:active,error:readError}=await sysAdminSb.from("sys_user_sessions").select("id").eq("auth_user_id",authUserId).is("ended_at",null).order("session_started_at",{ascending:false}).limit(1).maybeSingle();
+ if(readError)throw new Error("تعذر قراءة الجلسة: "+readError.message);
+ const now=new Date().toISOString();
+ if(active){
+  const {error}=await sysAdminSb.from("sys_user_sessions").update({last_seen_at:now,client_info:{source:"system_admin_console",userAgent:navigator.userAgent,language:navigator.language}}).eq("id",active.id);
+  if(error)throw new Error("تعذر تحديث الجلسة: "+error.message);
+  sysAdminSessionId=active.id;return;
+ }
+ const {data,error}=await sysAdminSb.from("sys_user_sessions").insert({auth_user_id:authUserId,session_started_at:now,last_seen_at:now,client_info:{source:"system_admin_console",userAgent:navigator.userAgent,language:navigator.language}}).select("id").single();
+ if(error)throw new Error("تعذر تسجيل الجلسة: "+error.message);
+ sysAdminSessionId=data.id;
+}
+async function sysAdminLogout(){
+ if(sysAdminSessionId){
+  const now=new Date().toISOString();
+  const {error}=await sysAdminSb.from("sys_user_sessions").update({ended_at:now,last_seen_at:now}).eq("id",sysAdminSessionId);
+  if(error)sysAdminMsg("تعذر إغلاق سجل الجلسة: "+error.message,true);
+ }
+ await sysAdminSb.auth.signOut();sysAdminUser=null;sysAdminProfile=null;sysAdminSessionId=null;sysAdminRender();
+}
 async function sysAdminBootstrap(){
  const name=(document.getElementById("sysBootstrapName")?.value||"").trim();
  const {data,error}=await sysAdminSb.functions.invoke("sys-admin-bootstrap",{body:{display_name:name||"مدير النظام"}});
@@ -4563,7 +4585,7 @@ function sysAdminDrawWorkspace(){
  const renderers={users:sysAdminUsersView,groups:sysAdminGroupsView,screens:sysAdminScreensView,entities:sysAdminEntitiesView,sales:sysAdminSalesView,audit:sysAdminAuditView,sessions:sysAdminSessionsView};
  panel.innerHTML=(renderers[sysAdminTab]||sysAdminUsersView)();
 }
-async function sysAdminRefresh(){try{await sysAdminLoadData();sysAdminDrawWorkspace();sysAdminMsg("تم تحديث البيانات.");}catch(e){sysAdminMsg(e.message,true)}}
+async function sysAdminRefresh(){try{await sysAdminStartSession();await sysAdminLoadData();sysAdminDrawWorkspace();sysAdminMsg("تم تحديث البيانات.");}catch(e){sysAdminMsg(e.message,true)}}
 function sysAdminGroupsOptions(selected=""){return sysAdminData.groups.filter(g=>g.is_active).map(g=>'<option value="'+esc(g.id)+'" '+(g.id===selected?'selected':'')+'>'+esc(g.group_name)+' ('+esc(g.group_code)+')</option>').join("")}
 function sysAdminUsersView(){
  const groups=sysAdminGroupsOptions();
