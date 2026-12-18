@@ -3474,3 +3474,19 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
 </style>
 <script src="./ai-assistant.js" defer></script>
 </body></html>
+<style id="iasinvt003-delete-red-final">
+/* Highest-priority IASINVT003-only override: keep the delete toolbar button visibly red despite generic #view button styles. */
+#view .gl-inventory-issue .gl-classic-side button[title="حذف"]{
+ background:#c62828!important;
+ background-image:linear-gradient(180deg,#ef5350 0%,#c62828 100%)!important;
+ color:#fff!important;border:1px solid #8f1717!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.35),0 1px 2px rgba(80,0,0,.25)!important;
+}
+#view .gl-inventory-issue .gl-classic-side button[title="حذف"]:before,
+#view .gl-inventory-issue .gl-classic-side button[title="حذف"] small{
+ color:#fff!important;text-shadow:0 1px 1px rgba(70,0,0,.45)!important;
+}
+#view .gl-inventory-issue .gl-classic-side button[title="حذف"]:disabled{
+ background:#b97878!important;background-image:linear-gradient(180deg,#d9a0a0,#b97878)!important;opacity:.72!important;
+}
+</style>
