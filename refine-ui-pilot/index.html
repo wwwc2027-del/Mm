@@ -3657,4 +3657,35 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
 .gl-inventory-issue .gl-classic-side button:focus-visible{outline:3px solid #ffbf47!important;outline-offset:1px!important;z-index:2!important}
 .gl-inventory-issue .gl-classic-side button:disabled{cursor:not-allowed!important;opacity:.58!important}
 </style>
+
+<style id="iasinvt003-screenshot-layout-correction">
+/* IASINVT003 only: correct mobile spacing, field density and toolbar label collisions seen in device review. */
+@media(max-width:620px){
+ #view .gl-inventory-issue .panel-body{padding:5px!important}
+ #view .gl-inventory-issue .gl-issue-form{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px 6px!important}
+ #view .gl-inventory-issue .gl-issue-field{grid-column:auto!important;grid-row:auto!important;min-width:0!important;gap:3px!important}
+ #view .gl-inventory-issue .gl-issue-field>span{flex:0 0 62px!important;min-width:0!important;font-size:10px!important;line-height:1.15!important}
+ #view .gl-inventory-issue .gl-issue-field:nth-child(10),
+ #view .gl-inventory-issue .gl-issue-request-row,
+ #view .gl-inventory-issue .gl-issue-cost-method{grid-column:1/-1!important}
+ #view .gl-inventory-issue .gl-classic-side{gap:5px!important}
+ #view .gl-inventory-issue .gl-classic-side button{
+  position:relative!important;box-sizing:border-box!important;
+  width:44px!important;min-width:44px!important;height:54px!important;
+  min-height:54px!important;flex:0 0 54px!important;
+  padding:0 1px 13px!important;font-size:0!important;line-height:1!important;
+ }
+ #view .gl-inventory-issue .gl-classic-side button:before{
+  position:absolute!important;top:1px!important;left:0!important;right:0!important;
+  height:31px!important;line-height:29px!important;font-size:21px!important;
+ }
+ #view .gl-inventory-issue .gl-classic-side button small{
+  display:block!important;position:absolute!important;left:0!important;right:0!important;bottom:2px!important;
+  overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important;
+  color:#173b60!important;font:9px/11px Tahoma,Arial,sans-serif!important;text-align:center!important;
+ }
+ #view .gl-inventory-issue .gl-classic-side button[title="حذف"] small{color:#fff!important}
+}
+</style>
+
 </body></html>
