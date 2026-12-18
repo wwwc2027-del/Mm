@@ -1087,6 +1087,7 @@ function inventoryIssueItemLookup(input){const item=(db.inventoryItems||[]).find
 async function inventoryIssueSave(){
  if(inventoryIssueSaving)return;
  if(!inventoryIssueDraft){alert('لا يوجد مستند مفتوح للحفظ.');return}
+ if(!['إدخال','تعديل'].includes(inventoryIssueEditorMode)){alert('الحفظ متاح أثناء إدخال أو تعديل السند فقط.');return}
  const d=inventoryIssueCapture();
  if(!d.issueNo||!d.date||!d.beneficiary){alert('أدخل رقم أمر الصرف والتاريخ والمستفيد.');return}
  if(inventoryIssueRecords.some(x=>String(x.issueNo).trim().toLowerCase()===d.issueNo.trim().toLowerCase()&&x.id!==d.id)){alert('رقم أمر الصرف مستخدم مسبقاً في هذه المؤسسة. اختر رقماً آخر.');return}
@@ -1102,12 +1103,28 @@ async function inventoryIssueSave(){
  try{
   const {data,error}=await sb.rpc('save_stock_issue_order',{p_order:head,p_items:lines});
   if(error)throw error;
-  await inventoryIssueLoad();
-  const index=inventoryIssueRecords.findIndex(x=>x.id===data);
-  if(index<0)throw new Error('تمت الكتابة لكن تعذر إعادة قراءة المستند المحفوظ من قاعدة البيانات.');
-  inventoryIssueCurrent=index;inventoryIssueDraft=JSON.parse(JSON.stringify(inventoryIssueRecords[index]));inventoryIssueUndo=null;
-  inventoryIssueRenderEditor('نجح الحفظ في Supabase');
-  alert('تم حفظ أمر الصرف وبنوده بنجاح في قاعدة بيانات المؤسسة.');
+  /* The RPC is the commit boundary: a later list-refresh failure must not report the save as failed. */
+  d.id=data;
+  inventoryIssueUndo=null;
+  try{
+   await inventoryIssueLoad();
+   const index=inventoryIssueRecords.findIndex(x=>x.id===data);
+   if(index>=0){
+    inventoryIssueCurrent=index;
+    inventoryIssueDraft=JSON.parse(JSON.stringify(inventoryIssueRecords[index]));
+   }else{
+    inventoryIssueCurrent=-1;
+    inventoryIssueDraft=d;
+   }
+   inventoryIssueRenderEditor('تم الحفظ في قاعدة البيانات');
+   alert(index>=0?'تم حفظ أمر الصرف وبنوده بنجاح في قاعدة بيانات المؤسسة.':'تم الحفظ بنجاح، لكن لم يظهر السند في إعادة تحميل القائمة. أعد تحديث السجل للتحقق.');
+  }catch(readError){
+   console.error('تم حفظ أمر الصرف بنجاح لكن تعذرت إعادة تحميل السجلات.',readError);
+   inventoryIssueCurrent=-1;
+   inventoryIssueDraft=d;
+   inventoryIssueRenderEditor('تم الحفظ؛ تعذرت إعادة تحميل السجل');
+   alert('تم حفظ أمر الصرف في قاعدة البيانات بنجاح، لكن تعذر تحديث قائمة السندات. لا تعِد الحفظ؛ استخدم تحديث السجل للتحقق.');
+  }
  }catch(e){inventoryIssueError('فشل حفظ أمر الصرف في Supabase. لم يتم إعلان نجاح العملية.',e)}
  finally{
   inventoryIssueSaving=false;
