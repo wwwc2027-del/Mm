@@ -900,19 +900,21 @@ async function inventoryIssuePage(){
  inventoryIssueCurrent=-1;inventoryIssueDraft=null;
  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
  document.getElementById('pageTitle').textContent='أمر الصرف المخزني';
- document.getElementById('view').innerHTML='<div class="notice">جارٍ تحميل أوامر الصرف من قاعدة بيانات المؤسسة…</div>';
+ /* Open the actual voucher immediately; do not route through the register/dashboard. */
+ inventoryIssueNew();
+ window.currentPage='inventoryIssue';
  try{
   await inventoryIssueLoad();
-  if(inventoryIssueRecords.length){
-   inventoryIssueCurrent=inventoryIssueRecords.length-1;
-   inventoryIssueDraft=JSON.parse(JSON.stringify(inventoryIssueRecords[inventoryIssueCurrent]));
-   inventoryIssueRenderEditor('استعراض من قاعدة البيانات');
-  }else{
-   inventoryIssueNew();
+  /* Keep the new voucher open. Existing documents remain available through "قائمة السندات". */
+  if(inventoryIssueDraft&&!inventoryIssueDraft.id){
+   inventoryIssueDraft.issueNo=inventoryIssueNextNumber();
+   const no=document.getElementById('iiNo');if(no)no.value=inventoryIssueDraft.issueNo;
   }
+ }catch(e){
+  const status=document.querySelector('#view .gl-classic-foot span:last-child');
+  if(status)status.textContent='تعذر تحميل قائمة السندات؛ يمكنك متابعة المستند الجديد';
+  console.error('IASINVT003 initial load failed',e);
  }
- catch(e){inventoryIssueRecords=[];document.getElementById('view').innerHTML=inventoryIssueShell('<div class="notice">فشل جلب أوامر الصرف من Supabase: '+esc(e.message||'خطأ غير معروف')+'. لا توجد بيانات محلية بديلة معروضة.</div>','فشل الاتصال',true);inventoryIssueError('تعذر جلب أوامر الصرف من Supabase.',e)}
- window.currentPage='inventoryIssue';
 }
 function inventoryIssueShell(content,status='جاهز',fullscreen=false){
  const m=inventoryIssueMeta();
