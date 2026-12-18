@@ -1605,7 +1605,7 @@ async function inventoryIssuePost(){
   }else{
    const m=String(e?.message||e||'');
    if(m.includes('STOCK_ITEM_NOT_VALUED'))alert('رفض الترحيل: تكلفة أحد الأصناف غير معتمدة. لم تُخصم أي كمية ولم يُنشأ قيد.');
-   else if(m.includes('STOCK_ITEM_ACCOUNT_MAPPING_MISSING'))alert('رفض الترحيل: لم يتم ربط حساب المخزون والمصروف لأحد الأصناف. لم تُخصم أي كمية.');
+   else if(m.includes('STOCK_ITEM_ACCOUNT_MAPPING_MISSING')||m.includes('STOCK_ITEM_ACCOUNTS_NOT_MAPPED'))alert('رفض الترحيل: لم يتم ربط حساب المخزون والمصروف لأحد الأصناف. لم تُخصم أي كمية.');
    else if(m.includes('INSUFFICIENT_STOCK|'))alert('رفض الترحيل: الرصيد غير كافٍ. لم تُخصم أي كمية.');
    else if(m.includes('STOCK_BALANCE_NOT_INITIALIZED|'))alert('رفض الترحيل: لا يوجد رصيد افتتاحي لأحد الأصناف في المخزن.');
    else if(m.includes('STOCK_ISSUE_ALREADY_POSTED'))alert('رفض الترحيل: هذا الأمر مرحّل مسبقاً. لم تُكرر الحركة.');
