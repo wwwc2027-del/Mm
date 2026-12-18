@@ -933,7 +933,7 @@ function inventoryIssueShell(content,status='جاهز',fullscreen=false){
  '<button title="آخر سجل" onclick="inventoryIssueLast()">⇥<small>آخر سجل</small></button>'+
  '<button title="بحث" onclick="inventoryIssueFind()">⌕<small>بحث</small></button>'+
  '<button class="primary" data-ii-save title="حفظ" '+((!inventoryIssueDraft||inventoryIssueDraft.posted||inventoryIssueSaving||!['إدخال','تعديل'].includes(inventoryIssueEditorMode))?'disabled ':'')+'onclick="inventoryIssueSave()">▣<small>'+(inventoryIssueSaving?'جارٍ الحفظ…':'حفظ')+'</small></button>'+
- (inventoryIssueDraft?.id&&!inventoryIssueDraft?.posted?'<button class="success" title="ترحيل مخزني" data-ii-post onclick="inventoryIssuePost()" '+(inventoryIssuePosting?'disabled':'')+'>⇧<small>ترحيل</small></button>':'')+
+ (inventoryIssueDraft?.id&&!inventoryIssueDraft?.posted&&!['إدخال','تعديل'].includes(inventoryIssueEditorMode)?'<button class="success" title="ترحيل مخزني" data-ii-post onclick="inventoryIssuePost()" '+(inventoryIssuePosting?'disabled':'')+'>⇧<small>ترحيل</small></button>':'')+
  '<button title="تراجع" onclick="inventoryIssueUndoAction()">↶<small>تراجع</small></button>'+
  '<button title="طباعة" onclick="inventoryIssuePrint()">▤<small>طباعة</small></button>'+
  '<button title="النموذج الثاني" onclick="inventoryIssueSecondPrint()">▤<small>النموذج ٢</small></button>'+
@@ -1093,6 +1093,7 @@ function inventoryIssueOpeningBalance(){
 }
 async function inventoryIssuePost(){
  const d=inventoryIssueDraft;
+ if(['إدخال','تعديل'].includes(inventoryIssueEditorMode)){alert('احفظ التعديلات أولاً، ثم افتح السند للاستعراض قبل الترحيل.');return}
  if(inventoryIssuePosting)return;
  if(!d?.id){alert('احفظ أمر الصرف أولاً قبل الترحيل.');return}
  if(d.posted){alert('هذا الأمر مرحّل مسبقاً ولا يمكن تكرار ترحيله.');return}
@@ -1137,6 +1138,7 @@ async function inventoryIssuePost(){
 }
 
 async function inventoryIssueDelete(){
+ if(['إدخال','تعديل'].includes(inventoryIssueEditorMode)&&inventoryIssueDraft?.id){alert('احفظ التعديلات أو تراجع عنها قبل حذف السند.');return}
  if(inventoryIssueCurrent<0||!inventoryIssueRecords[inventoryIssueCurrent]){alert('اختر مستنداً محفوظاً للحذف.');return}
  const d=inventoryIssueRecords[inventoryIssueCurrent];if(d.posted){alert('لا يمكن حذف مستند مؤشر كمرحل.');return}
  if(!confirm('سيتم حذف أمر الصرف وبنوده المرتبطة به نهائياً من قاعدة البيانات. هل تريد المتابعة؟'))return;
