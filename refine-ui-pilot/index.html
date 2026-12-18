@@ -106,6 +106,175 @@ nav details button:before{color:#168ba2}
 <link rel="icon" href="./icons/ofuq.svg" type="image/svg+xml">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style id="iasinvt003-reference-layout">
+/* IASINVT003: faithful classic Onyx Pro form layout */
+.gl-inventory-issue{
+ height:calc(100dvh - 18px)!important;min-height:620px!important;
+ display:flex!important;flex-direction:column!important;overflow:hidden!important;
+ background:#c9e1f5!important;color:#18324c!important;
+ border:1px solid #7c96b0!important;box-shadow:0 2px 7px #22364b26!important;
+ font:12px Tahoma,Arial,sans-serif!important;
+}
+.gl-inventory-issue .gl-classic-head{
+ flex:0 0 auto!important;min-height:78px!important;padding:7px 12px!important;
+ display:grid!important;grid-template-columns:minmax(180px,1fr) minmax(290px,1.5fr) minmax(220px,1fr)!important;
+ gap:7px!important;align-items:center!important;
+ background:linear-gradient(180deg,#7295d9,#5279c6)!important;border-bottom:4px solid #e6eef7!important;
+}
+.gl-inventory-issue .gl-classic-brand{grid-column:1!important;grid-row:1!important;color:#fff!important;font-size:17px!important;font-weight:700!important}
+.gl-inventory-issue .gl-classic-brand span{display:block!important;color:#edf5ff!important;font-size:10px!important;font-weight:400!important}
+.gl-inventory-issue .gl-classic-head-title{
+ grid-column:2!important;grid-row:1!important;text-align:center!important;
+ padding:7px 8px!important;background:linear-gradient(#eaf5ff,#b8d9f2)!important;
+ border:1px solid #86a9ca!important;color:#173c69!important;font-size:15px!important;font-weight:700!important;
+}
+.gl-inventory-issue .gl-classic-head-meta{
+ grid-column:3!important;grid-row:1!important;display:grid!important;
+ grid-template-columns:1fr 1fr!important;gap:4px!important;background:transparent!important;border:0!important;
+}
+.gl-inventory-issue .gl-classic-head-meta span{
+ padding:5px 6px!important;background:linear-gradient(#eaf5ff,#c0ddf3)!important;
+ border:1px solid #91b1cf!important;color:#193d63!important;font-size:10px!important;
+}
+.gl-inventory-issue .gl-classic-work{
+ direction:rtl!important;display:grid!important;
+ grid-template-columns:62px minmax(0,1fr)!important;
+ flex:1 1 auto!important;min-height:0!important;overflow:hidden!important;
+}
+.gl-inventory-issue .gl-classic-side{
+ grid-column:1!important;grid-row:1!important;width:62px!important;min-width:62px!important;
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:4px!important;
+ padding:7px 5px!important;overflow-y:auto!important;overflow-x:hidden!important;
+ background:linear-gradient(180deg,#7295d9,#5279c6)!important;border-inline-end:1px solid #8ca8c5!important;
+}
+.gl-inventory-issue .gl-classic-side button{
+ flex:0 0 38px!important;width:48px!important;min-width:0!important;min-height:38px!important;
+ margin:0 auto!important;padding:2px!important;font-size:0!important;color:transparent!important;
+ border:1px solid #8da4bb!important;border-radius:2px!important;
+ background:linear-gradient(#fbfdff,#cbdbea)!important;box-shadow:inset 0 1px #fff!important;
+ position:relative!important;
+}
+.gl-inventory-issue .gl-classic-side button:before{
+ display:block!important;color:#244b78!important;font:22px/30px Arial,sans-serif!important;text-align:center!important;
+}
+.gl-inventory-issue .gl-classic-side button:nth-child(1):before{content:"✚"}
+.gl-inventory-issue .gl-classic-side button:nth-child(2):before{content:"✎"}
+.gl-inventory-issue .gl-classic-side button:nth-child(3):before{content:"✖";color:#c33}
+.gl-inventory-issue .gl-classic-side button:nth-child(4):before{content:"▣";color:#17649a}
+.gl-inventory-issue .gl-classic-side button:nth-child(5):before{content:"↶"}
+.gl-inventory-issue .gl-classic-side button:nth-child(6):before{content:"⌕"}
+.gl-inventory-issue .gl-classic-side button:nth-child(7):before{content:"◀"}
+.gl-inventory-issue .gl-classic-side button:nth-child(8):before{content:"▶"}
+.gl-inventory-issue .gl-classic-side button:nth-child(9):before,
+.gl-inventory-issue .gl-classic-side button:nth-child(10):before{content:"▤"}
+.gl-inventory-issue .gl-classic-side .gl-classic-back{margin-top:auto!important}
+.gl-inventory-issue .gl-classic-content{
+ grid-column:2!important;grid-row:1!important;min-width:0!important;min-height:0!important;
+ padding:7px 9px!important;overflow:auto!important;background:#c9e1f5!important;
+}
+.gl-inventory-issue .gl-classic-screen-label{display:none!important}
+.gl-inventory-issue .ii-voucher-top,.gl-inventory-issue .ii-voucher-stats{display:none!important}
+.gl-inventory-issue .panel{
+ margin:0!important;border:1px solid #94b1cc!important;border-radius:0!important;
+ box-shadow:none!important;background:#c7e2f7!important;
+}
+.gl-inventory-issue .panel-title{display:none!important}
+.gl-inventory-issue .panel-body{padding:7px!important}
+.gl-inventory-issue .gl-issue-form{
+ display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;
+ gap:5px 9px!important;align-items:center!important;
+}
+.gl-inventory-issue .gl-issue-field{
+ display:flex!important;align-items:center!important;gap:5px!important;min-width:0!important;
+ color:#173858!important;font-size:11px!important;
+}
+.gl-inventory-issue .gl-issue-field>span{
+ flex:0 0 88px!important;font-weight:700!important;color:#183b60!important;
+}
+.gl-inventory-issue .gl-issue-field input:not([type=checkbox]),
+.gl-inventory-issue .gl-issue-field select{
+ width:100%!important;min-width:0!important;height:27px!important;padding:3px 5px!important;
+ border:1px solid #8298ad!important;border-radius:0!important;background:#fff!important;color:#111!important;
+}
+.gl-inventory-issue .gl-issue-field input[type=checkbox]{width:16px!important;height:16px!important}
+.gl-inventory-issue .gl-issue-field:nth-child(1){grid-column:4;grid-row:1}
+.gl-inventory-issue .gl-issue-field:nth-child(2){grid-column:3;grid-row:1}
+.gl-inventory-issue .gl-issue-field:nth-child(3){grid-column:2;grid-row:1}
+.gl-inventory-issue .gl-issue-field:nth-child(4){grid-column:1;grid-row:1}
+.gl-inventory-issue .gl-issue-field:nth-child(5){grid-column:1;grid-row:2}
+.gl-inventory-issue .gl-issue-field:nth-child(6){grid-column:4;grid-row:3}
+.gl-inventory-issue .gl-issue-field:nth-child(7){grid-column:3;grid-row:3}
+.gl-inventory-issue .gl-issue-field:nth-child(8){grid-column:2/5;grid-row:4}
+.gl-inventory-issue .gl-issue-field:nth-child(9){grid-column:1/3;grid-row:3}
+.gl-inventory-issue .gl-issue-field:nth-child(10){grid-column:1/5;grid-row:5}
+.gl-inventory-issue .gl-issue-field:nth-child(11){grid-column:4;grid-row:6}
+.gl-inventory-issue .gl-issue-field:nth-child(12){grid-column:3;grid-row:6}
+.gl-inventory-issue .gl-issue-field:nth-child(13){grid-column:2;grid-row:6}
+.gl-inventory-issue .gl-issue-field:nth-child(14){grid-column:1;grid-row:6}
+.gl-inventory-issue .gl-issue-field:nth-child(15){grid-column:1/3;grid-row:7}
+.gl-inventory-issue .gl-issue-inline{display:flex!important;flex:1!important;min-width:0!important;gap:4px!important}
+.gl-inventory-issue .gl-issue-inline input{min-width:0!important}
+.gl-inventory-issue .panel:has(.gl-issue-table) .panel-body{padding:6px!important}
+.gl-inventory-issue .panel:has(.gl-issue-table) .actions{
+ display:flex!important;gap:5px!important;flex-wrap:wrap!important;margin:0 0 5px!important;
+}
+.gl-inventory-issue .panel:has(.gl-issue-table) .actions button{min-height:27px!important;padding:3px 9px!important;font-size:10px!important}
+.gl-inventory-issue .gl-issue-table-wrap{
+ max-height:36vh!important;min-height:135px!important;overflow:auto!important;
+ background:#fff!important;border:1px solid #9bafc1!important;
+}
+.gl-inventory-issue .gl-issue-table{
+ width:100%!important;min-width:920px!important;border-collapse:separate!important;
+ border-spacing:1px!important;background:#a5b5c3!important;
+}
+.gl-inventory-issue .gl-issue-table th{
+ position:sticky!important;top:0!important;z-index:2!important;
+ padding:6px 5px!important;background:linear-gradient(#dff0fa,#b4d7eb)!important;
+ color:#173b5b!important;border:1px solid #91a7b9!important;font-size:11px!important;white-space:nowrap!important;
+}
+.gl-inventory-issue .gl-issue-table td{padding:2px!important;background:#fff!important;border:1px solid #9aabb9!important}
+.gl-inventory-issue .gl-issue-table tbody tr:nth-child(odd) td{background:#f1faff!important}
+.gl-inventory-issue .gl-issue-table input{height:27px!important;min-width:70px!important;border:1px solid #a2b0bc!important}
+.gl-inventory-issue .gl-issue-total{
+ display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important;
+ flex-wrap:wrap!important;margin:5px 0 0!important;padding:6px 9px!important;
+ background:#c4def2!important;border:1px solid #91abc2!important;border-radius:0!important;
+}
+.gl-inventory-issue .gl-issue-total label{color:#b54c55!important;font-weight:700!important}
+.gl-inventory-issue .gl-issue-total input{height:27px!important;background:#fff!important}
+.gl-inventory-issue .notice{margin-top:5px!important;padding:5px 8px!important;font-size:10px!important}
+.gl-inventory-issue .gl-classic-foot{
+ flex:0 0 auto!important;display:flex!important;gap:0!important;flex-wrap:nowrap!important;
+ min-height:30px!important;overflow:auto!important;padding:0!important;
+ background:#b8cee4!important;border-top:2px solid #7d9cbb!important;color:#1d4164!important;
+}
+.gl-inventory-issue .gl-classic-foot span{padding:6px 8px!important;flex:1 0 auto!important;white-space:nowrap!important}
+@media(max-width:900px){
+ .gl-inventory-issue .gl-classic-head{grid-template-columns:1fr 1fr!important}
+ .gl-inventory-issue .gl-classic-brand{grid-column:1!important;grid-row:1!important}
+ .gl-inventory-issue .gl-classic-head-title{grid-column:2!important;grid-row:1!important}
+ .gl-inventory-issue .gl-classic-head-meta{grid-column:1/-1!important;grid-row:2!important}
+ .gl-inventory-issue .gl-issue-form{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .gl-inventory-issue .gl-issue-field{grid-column:auto!important;grid-row:auto!important}
+ .gl-inventory-issue .gl-classic-foot{flex-wrap:wrap!important}
+}
+@media(max-width:620px){
+ .gl-inventory-issue{height:100dvh!important;min-height:0!important}
+ .gl-inventory-issue .gl-classic-work{grid-template-columns:50px minmax(0,1fr)!important}
+ .gl-inventory-issue .gl-classic-side{width:50px!important;min-width:50px!important;padding:4px 2px!important}
+ .gl-inventory-issue .gl-classic-side button{width:42px!important;min-height:34px!important;flex-basis:34px!important}
+ .gl-inventory-issue .gl-issue-form{grid-template-columns:1fr!important}
+ .gl-inventory-issue .gl-issue-field{grid-column:1!important;grid-row:auto!important}
+ .gl-inventory-issue .gl-issue-field>span{flex-basis:104px!important}
+ .gl-inventory-issue .gl-issue-table-wrap{max-height:40vh!important}
+}
+@media print{
+ .gl-inventory-issue .gl-classic-side,.gl-inventory-issue .actions{display:none!important}
+ .gl-inventory-issue{height:auto!important;border:0!important}
+ .gl-inventory-issue .gl-classic-work{display:block!important}
+ .gl-inventory-issue .gl-classic-content{overflow:visible!important}
+}
+</style>
 </head>
 <body class="logged-out"><section class="login-screen" id="loginScreen"><div class="login-card"><div class="login-top"><h2>مركز أفق — نظام أونكس برو ERP</h2><small>نظام الإدارة المالية والإدارية المتكامل</small></div><div class="login-content"><div class="login-brand"><div><strong>ONYX Pro</strong><br><span>ERP Solutions</span><p>حلول إدارة وتنظيم الموارد</p></div></div><div><div class="login-fields"><div class="field"><label for="loginYear">السنة</label><select id="loginYear"></select></div><div class="field"><label for="loginLang">اللغة</label><select id="loginLang"><option value="ar">1 — عربي</option><option value="en">2 — English</option></select></div><div class="field"><label for="loginCompany">الوحدة المحاسبية</label><select id="loginCompany"><option value="1">1 — مركز أفق</option></select></div><div class="field"><label for="loginUser">البريد الإلكتروني</label><input id="loginUser" type="email" dir="ltr" placeholder="name@example.com" autocomplete="username"></div><div class="field"><label for="loginBranch">رقم الفرع</label><select id="loginBranch"><option value="1">1 — الفرع الرئيسي</option></select></div><div class="field"><label for="loginCompanyName">الشركة</label><select id="loginCompanyName"><option value="1">1 — مركز أفق للاستشارات والإدارة</option></select></div><div class="field"><label for="loginPassword">كلمة المرور</label><input id="loginPassword" type="password" placeholder="أدخل كلمة المرور" autocomplete="current-password"></div></div><div class="login-error" id="loginError"></div><div class="login-actions"><button class="primary" onclick="login()">موافق</button><button onclick="document.getElementById('loginPassword').value='';document.getElementById('loginUser').value=''">مسح</button></div><p class="muted" style="text-align:center">تسجيل دخول آمن عبر حساب المؤسسة</p></div></div></div></section>
 <header><div class="brand"><div class="logo">أفـق</div><div><h1>نظام أفق لإدارة الموارد ERP</h1><small>نظام الإدارة المالية والإدارية المتكامل</small></div></div><div class="headinfo">الإصدار 2.0 — واجهة تشغيل محلية<br><span id="today"></span><button onclick="logout()">خروج</button></div></header>
@@ -590,12 +759,21 @@ function storesPage(){
 }
 
 /* IASINVT003 — أمر الصرف المخزني: تخزين سحابي مباشر عبر Supabase */
-let inventoryIssueRecords=[],inventoryIssueCurrent=-1,inventoryIssueDraft=null,inventoryIssueUndo=null;
+let inventoryIssueRecords=[],inventoryIssueCurrent=-1,inventoryIssueDraft=null,inventoryIssueUndo=null,inventoryIssueEditorMode='عرض',inventoryIssuePosting=false,inventoryIssueSaving=false,inventoryIssueBusyControls=[];
+function inventoryIssueBusyGuard(){if(inventoryIssueSaving||inventoryIssuePosting){alert('انتظر حتى تنتهي عملية الحفظ أو الترحيل قبل تغيير السند.');return true}return false}
+function inventoryIssueSetBusyUi(busy){
+ if(busy){
+  inventoryIssueBusyControls=[...document.querySelectorAll('#view .gl-inventory-issue button,#view .gl-inventory-issue input,#view .gl-inventory-issue select,#view .gl-inventory-issue textarea')].map(el=>({el,disabled:el.disabled}));
+  inventoryIssueBusyControls.forEach(x=>x.el.disabled=true);
+ }else{
+  inventoryIssueBusyControls.forEach(x=>{if(x.el.isConnected)x.el.disabled=x.disabled});
+  inventoryIssueBusyControls=[];
+ }
+}
 const INVENTORY_ISSUE_RELATION='stock_issue_items';
 function inventoryIssueError(prefix,error){
- const msg=error?.message||error?.details||'خطأ غير معروف';
  console.error(prefix,error);
- alert(prefix+'\n'+msg+'\nتحقق من اتصال Supabase وصلاحية المخازن وسياسات RLS.');
+ alert(prefix+'\nتعذر إتمام العملية. راجع صلاحياتك واتصال النظام ثم حاول مجدداً.');
 }
 function inventoryIssueUser(){return currentUser?.email||currentUser?.phone||currentUser?.id||'المستخدم الحالي'}
 function inventoryIssueMeta(){
@@ -612,8 +790,19 @@ async function inventoryIssueLoad(){
  inventoryIssueRecords=(data||[]).map(inventoryIssueFromCloud);
  return inventoryIssueRecords;
 }
+function inventoryIssueNextNumber(){
+ const used=new Set(inventoryIssueRecords.map(x=>String(x.issueNo||'').trim()));
+ const numeric=inventoryIssueRecords.map(x=>Number(String(x.issueNo||'').trim())).filter(x=>Number.isSafeInteger(x)&&x>0);
+ let seq=(numeric.length?Math.max(...numeric):0)+1,candidate;
+ do{candidate=String(seq++).padStart(6,'0')}while(used.has(candidate));
+ return candidate;
+}
 function inventoryIssueNew(){
- const n=new Date(),d=n.toISOString().slice(0,10),seq=String(inventoryIssueRecords.length+1).padStart(6,'0');
+ if(inventoryIssueBusyGuard())return;
+ if(inventoryIssueDraft&&['إدخال','تعديل'].includes(inventoryIssueEditorMode)){
+  if(!confirm('لديك مستند جديد أو تعديلات غير محفوظة. هل تريد تركها وفتح أمر صرف جديد؟'))return;
+ }
+ const n=new Date(),d=[n.getFullYear(),String(n.getMonth()+1).padStart(2,'0'),String(n.getDate()).padStart(2,'0')].join('-'),seq=inventoryIssueNextNumber();
  inventoryIssueCurrent=-1;
  inventoryIssueDraft={id:null,issueType:'1',issueNo:seq,date:d,posted:false,printCount:0,costCenter:'',costCenterName:'',memo:'',referenceNo:'',beneficiary:'',fromRequest:false,automatic:false,documentType:'',documentNo:'',costMethod:'1',items:[{itemCode:'',itemName:'',unit:'',warehouse:'',expiryDate:'',batchNo:'',qty:''}],createdAt:'',createdBy:'',updatedAt:'',updatedBy:''};
  inventoryIssueUndo=null;inventoryIssueRenderEditor();
@@ -624,29 +813,99 @@ async function inventoryIssuePage(){
  inventoryIssueCurrent=-1;inventoryIssueDraft=null;
  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
  document.getElementById('pageTitle').textContent='أمر الصرف المخزني';
- document.getElementById('view').innerHTML='<div class="notice">جارٍ تحميل أوامر الصرف من قاعدة بيانات المؤسسة…</div>';
- try{await inventoryIssueLoad();inventoryIssueRenderList('تم الجلب من قاعدة البيانات السحابية.')}
- catch(e){inventoryIssueRecords=[];document.getElementById('view').innerHTML=inventoryIssueShell('<div class="notice">فشل جلب أوامر الصرف من Supabase: '+esc(e.message||'خطأ غير معروف')+'. لا توجد بيانات محلية بديلة معروضة.</div>','فشل الاتصال');inventoryIssueError('تعذر جلب أوامر الصرف من Supabase.',e)}
+ /* Open the actual voucher immediately; do not route through the register/dashboard. */
+ inventoryIssueNew();
  window.currentPage='inventoryIssue';
+ try{
+  await inventoryIssueLoad();
+  /* Keep the new voucher open. Existing documents remain available through "قائمة السندات". */
+  if(inventoryIssueDraft&&!inventoryIssueDraft.id){
+   inventoryIssueDraft.issueNo=inventoryIssueNextNumber();
+   const no=document.getElementById('iiNo');if(no)no.value=inventoryIssueDraft.issueNo;
+  }
+ }catch(e){
+  const status=document.querySelector('#view .gl-classic-foot span:last-child');
+  if(status)status.textContent='تعذر تحميل قائمة السندات؛ يمكنك متابعة المستند الجديد';
+  console.error('IASINVT003 initial load failed',e);
+ }
 }
-function inventoryIssueShell(content,status='جاهز'){
+function inventoryIssueShell(content,status='جاهز',fullscreen=false){
  const m=inventoryIssueMeta();
- return '<section class="gl-classic-screen gl-inventory-issue"><header class="gl-classic-head"><div class="gl-classic-brand">أفق ERP <span>نظام تخطيط موارد المنشأة</span></div><div class="gl-classic-head-title">نظام المخازن — أمر الصرف المخزني</div><div class="gl-classic-head-meta"><span>الفرع: '+esc(m.branch)+'</span><span>السنة: '+m.year+'</span><span>التاريخ: '+esc(m.date)+'</span><span>المستخدم: '+esc(m.user)+'</span></div></header><div class="gl-classic-work"><aside class="gl-classic-side"><button onclick="inventoryIssueNew()">إضافة</button><button onclick="inventoryIssueEdit()">تعديل</button><button onclick="inventoryIssueDelete()">حذف</button><button class="primary" onclick="inventoryIssueSave()">حفظ</button><button onclick="inventoryIssueUndoAction()">تراجع</button><button onclick="inventoryIssueFind()">بحث</button><button onclick="inventoryIssueMove(-1)">السابق</button><button onclick="inventoryIssueMove(1)">التالي</button><button onclick="inventoryIssuePrint()">طباعة</button><button onclick="inventoryIssueSecondPrint()">طباعة النموذج الثاني</button><button class="gl-classic-back" onclick="showPage(&quot;home&quot;)">رجوع إلى قائمة البرامج الرئيسية</button></aside><main class="gl-classic-content"><div class="gl-classic-screen-label">نظام المخازن — أمر الصرف المخزني <b>IASINVT003</b></div>'+content+'</main></div><footer class="gl-classic-foot"><span>تاريخ الإدخال: '+esc(inventoryIssueDraft?.createdAt||'—')+'</span><span>مدخل السجل: '+esc(inventoryIssueDraft?.createdBy||'—')+'</span><span>تاريخ آخر تعديل: '+esc(inventoryIssueDraft?.updatedAt||'—')+'</span><span>معدل السجل: '+esc(inventoryIssueDraft?.updatedBy||'—')+'</span><span>كود الشاشة: IASINVT003</span><span>الحالة: '+esc(status)+'</span></footer></section>';
+ return '<section class="gl-classic-screen gl-inventory-issue'+(fullscreen?' gl-inventory-issue-fullscreen':'')+'">'+
+ '<header class="gl-classic-head">'+
+ '<div class="gl-classic-head-meta ii-head-right"><span>الفرع: '+esc(m.branch)+'</span><span>المستخدم: '+esc(m.user)+'</span></div>'+
+ '<div class="gl-classic-head-title">نظام المخزون<br><b>أمر الصرف المخزني</b></div>'+
+ '<div class="gl-classic-head-meta ii-head-left"><span>السنة: '+m.year+'</span><span>التاريخ: '+esc(m.date)+'</span></div></header>'+
+ '<div class="gl-classic-work"><main class="gl-classic-content">'+content+'</main>'+
+ '<aside class="gl-classic-side" aria-label="أدوات أمر الصرف">'+
+ '<button title="إضافة" onclick="inventoryIssueNew()">＋<small>إضافة</small></button>'+
+ '<button title="تعديل" onclick="inventoryIssueEdit()">✎<small>تعديل</small></button>'+
+ '<button title="حذف" onclick="inventoryIssueDelete()">✕<small>حذف</small></button>'+
+ '<button title="السابق" onclick="inventoryIssueMove(-1)">◀<small>السابق</small></button>'+
+ '<button title="التالي" onclick="inventoryIssueMove(1)">▶<small>التالي</small></button>'+
+ '<button title="أول سجل" onclick="inventoryIssueFirst()">⇤<small>أول سجل</small></button>'+
+ '<button title="آخر سجل" onclick="inventoryIssueLast()">⇥<small>آخر سجل</small></button>'+
+ '<button title="بحث" onclick="inventoryIssueFind()">⌕<small>بحث</small></button>'+
+ '<button class="primary" data-ii-save title="حفظ" '+((!inventoryIssueDraft||inventoryIssueDraft.posted||inventoryIssueSaving||!['إدخال','تعديل'].includes(inventoryIssueEditorMode))?'disabled ':'')+'onclick="inventoryIssueSave()">▣<small>'+(inventoryIssueSaving?'جارٍ الحفظ…':'حفظ')+'</small></button>'+
+ (inventoryIssueDraft?.id&&!inventoryIssueDraft?.posted&&!['إدخال','تعديل'].includes(inventoryIssueEditorMode)?'<button class="success" title="ترحيل مخزني" data-ii-post onclick="inventoryIssuePost()" '+(inventoryIssuePosting?'disabled':'')+'>⇧<small>ترحيل</small></button>':'')+
+ '<button title="تراجع" onclick="inventoryIssueUndoAction()">↶<small>تراجع</small></button>'+
+ '<button title="طباعة" onclick="inventoryIssuePrint()">▤<small>طباعة</small></button>'+
+ '<button title="النموذج الثاني" onclick="inventoryIssueSecondPrint()">▤<small>النموذج ٢</small></button>'+
+ '<button title="قائمة السندات" onclick="inventoryIssueBackToList()">☷<small>السندات</small></button>'+
+ '<button class="gl-classic-back" title="رجوع إلى البرامج" onclick="showPage(&quot;home&quot;)">↩<small>رجوع</small></button>'+
+ '</aside></div>'+
+ '<footer class="gl-classic-foot"><div><span>تاريخ الإدخال: '+esc(inventoryIssueDraft?.createdAt||'—')+'</span><span>تاريخ آخر تعديل: '+esc(inventoryIssueDraft?.updatedAt||'—')+'</span></div><div><span>مدخل السجل: '+esc(inventoryIssueDraft?.createdBy||'—')+'</span><span>معدل السجل: '+esc(inventoryIssueDraft?.updatedBy||'—')+'</span></div><div><span>كود الشاشة: IASINVT003</span><span>الإصدار: 1.0</span><span>الحالة: '+esc(status)+'</span></div></footer></section>';
 }
-function inventoryIssueRenderList(status='محمّل من قاعدة البيانات'){
- const rows=inventoryIssueRecords.map((r,i)=>'<tr onclick="inventoryIssueSelect('+i+')" class="'+(i===inventoryIssueCurrent?'selected':'')+'"><td>'+(i+1)+'</td><td>'+esc(r.issueNo)+'</td><td>'+esc(r.date)+'</td><td>'+esc(r.beneficiary)+'</td><td>'+esc(r.costCenterName||r.costCenter)+'</td><td>'+(r.posted?'مؤشر مرحّل':'غير مرحّل')+'</td><td class="num">'+money((r.items||[]).reduce((a,x)=>a+Number(x.qty||0),0))+'</td></tr>').join('');
- const body='<section class="panel"><div class="panel-title">سجل أوامر الصرف المخزني — قاعدة بيانات المؤسسة</div><div class="panel-body"><div class="actions no-print"><button class="primary" onclick="inventoryIssueNew()">＋ أمر صرف جديد</button><button onclick="inventoryIssueFind()">بحث برقم الأمر</button><button onclick="inventoryIssueRefresh()">تحديث من الخادم</button><button onclick="inventoryIssuePrint()">طباعة</button></div><div class="tablewrap"><table><thead><tr><th>م</th><th>رقم أمر الصرف</th><th>التاريخ</th><th>المستفيد</th><th>مركز التكلفة</th><th>الحالة</th><th>إجمالي الكمية</th></tr></thead><tbody>'+(rows||'<tr><td colspan="7" class="empty">لا توجد أوامر صرف مسجلة في قاعدة بيانات المؤسسة.</td></tr>')+'</tbody></table></div><p class="muted">مصدر السجلات: Supabase / stock_issue_orders و stock_issue_items. لا يعتمد هذا البرنامج على localStorage لحفظ أوامر الصرف.</p></div></section>';
- document.getElementById('view').innerHTML=inventoryIssueShell(body,status);
+function inventoryIssueRenderList(status='جاهز'){
+ const rows=inventoryIssueRecords.map((r,i)=>{
+  const qty=(r.items||[]).reduce((a,x)=>a+Number(x.qty||0),0);
+  const search=[r.issueNo,r.date,r.beneficiary,r.costCenterName,r.costCenter,r.referenceNo].join(' ').toLowerCase();
+  return '<tr data-issue-row="'+i+'" data-search="'+esc(search)+'" onclick="inventoryIssueSelect('+i+')">'+
+   '<td class="num">'+String(i+1).padStart(3,'0')+'</td><td><strong>'+esc(r.issueNo)+'</strong></td><td>'+esc(r.date)+'</td>'+
+   '<td>'+esc(r.beneficiary||'—')+'</td><td>'+esc(r.costCenterName||r.costCenter||'—')+'</td>'+
+   '<td><span class="ii-state '+(r.posted?'posted':'draft')+'">'+(r.posted?'مُرحّل':'غير مُرحّل')+'</span></td>'+
+   '<td class="num">'+money(qty)+'</td><td>'+((r.items||[]).length)+'</td></tr>';
+ }).join('');
+ const count=inventoryIssueRecords.length;
+ const empty='<tr class="ii-empty-row"><td colspan="8"><div class="ii-empty-state"><strong>لا توجد أوامر صرف مسجلة حتى الآن</strong><span>ابدأ بإنشاء أمر صرف جديد. سيظهر المستند هنا بعد حفظه.</span><button class="primary" onclick="inventoryIssueNew()">＋ إنشاء أول أمر صرف</button></div></td></tr>';
+ const body='<div class="ii-list-head"><div><h2>سجل أوامر الصرف المخزني</h2><p>استعراض المستندات ومتابعة حالتها وحركة الكميات المصروفة</p></div><div class="ii-list-actions no-print">'+
+  '<button class="primary" onclick="inventoryIssueNew()">＋ أمر صرف جديد</button><button onclick="inventoryIssueFind()">بحث برقم الأمر</button><button onclick="inventoryIssueRefresh()">تحديث السجل</button><button onclick="inventoryIssuePrint()">طباعة</button></div></div>'+
+  '<section class="ii-register"><div class="ii-register-bar"><strong>قائمة المستندات</strong><label>تصفية السجل <input id="iiListSearch" type="search" placeholder="رقم الأمر أو المستفيد أو التاريخ..." oninput="inventoryIssueFilterList(this.value)"></label><span>عدد النتائج: <b id="iiVisibleCount">'+count+'</b></span></div>'+
+  '<div class="tablewrap"><table class="gl-issue-list-table"><thead><tr><th>م</th><th>رقم أمر الصرف</th><th>التاريخ</th><th>المستفيد</th><th>مركز التكلفة</th><th>حالة المستند</th><th>إجمالي الكمية</th><th>عدد البنود</th></tr></thead><tbody>'+(rows||empty)+'</tbody></table></div>'+
+  '<div class="ii-list-hint">اختر أي أمر من الجدول لفتح تفاصيله، ثم استخدم أزرار العمليات للتعديل أو الطباعة أو الترحيل حسب حالة المستند.</div></section>';
+ document.getElementById('view').innerHTML=inventoryIssueShell(body,status,true);
+}
+function inventoryIssueFilterList(query){
+ const q=String(query||'').trim().toLowerCase();
+ let visible=0;
+ document.querySelectorAll('[data-issue-row]').forEach(row=>{
+  const show=!q||(row.dataset.search||'').includes(q);
+  row.hidden=!show;if(show)visible++;
+ });
+ const count=document.getElementById('iiVisibleCount');if(count)count.textContent=visible;
 }
 async function inventoryIssueRefresh(){
+ if(inventoryIssueBusyGuard())return;
  try{await inventoryIssueLoad();inventoryIssueCurrent=-1;inventoryIssueDraft=null;inventoryIssueRenderList('تم تحديث السجلات من Supabase');alert('نجح جلب أوامر الصرف من قاعدة البيانات.')}
  catch(e){inventoryIssueError('فشل تحديث أوامر الصرف من Supabase.',e)}
 }
 function inventoryIssueSelect(i){
+ if(inventoryIssueBusyGuard())return;
  if(i<0||i>=inventoryIssueRecords.length)return;
+ if(['إدخال','تعديل'].includes(inventoryIssueEditorMode)&&inventoryIssueDraft){if(!confirm('لديك مستند أو تعديلات غير محفوظة. هل تريد تركها والانتقال إلى سجل آخر؟'))return;}
  inventoryIssueCurrent=i;inventoryIssueDraft=JSON.parse(JSON.stringify(inventoryIssueRecords[i]));inventoryIssueRenderEditor('استعراض من قاعدة البيانات');
 }
+
+function inventoryIssueBackToList(){
+ if(inventoryIssueBusyGuard())return;
+ if(['إدخال','تعديل'].includes(inventoryIssueEditorMode)&&inventoryIssueDraft){if(!confirm('لديك مستند أو تعديلات غير محفوظة. هل تريد مغادرة الشاشة دون حفظ؟'))return;}
+ inventoryIssueDraft=null;
+ inventoryIssueRenderList('العودة إلى سجل السندات — بيانات قاعدة البيانات');
+}
+
 function inventoryIssueEdit(){
+ if(inventoryIssueBusyGuard())return;
+ if(inventoryIssueEditorMode==='تعديل'&&inventoryIssueCurrent>=0){alert('السند في وضع التعديل بالفعل. احفظ التغييرات أو استخدم تراجع قبل إعادة فتحه.');return}
  if(inventoryIssueCurrent>=0){inventoryIssueEditStart();return}
  if(inventoryIssueDraft?.posted){alert('الأمر المرحّل مقفل ولا يمكن تعديله.');return}
  if(!inventoryIssueDraft){alert('اختر أمراً محفوظاً أو أنشئ أمراً جديداً أولاً.');return}
@@ -655,29 +914,70 @@ function inventoryIssueEdit(){
 function inventoryIssueField(label,id,value,type='text',extra=''){return '<label class="gl-issue-field"><span>'+label+'</span><input id="'+id+'" type="'+type+'" value="'+esc(value??'')+'" '+extra+'></label>'}
 function inventoryIssueRenderEditor(mode='إدخال'){
  const d=inventoryIssueDraft;if(!d){inventoryIssueRenderList();return}
+ inventoryIssueEditorMode=mode;
  const locked=!!d.posted;
+ const editable=!locked&&(mode==='إدخال'||mode==='تعديل');
  const items=(d.items||[]).map((x,i)=>inventoryIssueItemRow(x,i)).join('');
  const itemOptions=(db.inventoryItems||[]).map(x=>'<option value="'+esc(x.code)+'">'+esc(x.name)+'</option>').join('');
- const postButton=d.id&&!locked?'<button class="success" onclick="inventoryIssuePost()">ترحيل مخزني ذري</button>':'';
- let body='<datalist id="iiItemCodes">'+itemOptions+'</datalist><section class="panel"><div class="panel-title">بيانات رأس المستند</div><div class="panel-body"><div class="gl-issue-form">'+
- '<label class="gl-issue-field"><span>نوع الصرف</span><select id="iiType"><option value="1" '+(d.issueType==='1'?'selected':'')+'>1 - أمر صرف مخزني</option></select></label>'+
+ let body='<datalist id="iiItemCodes">'+itemOptions+'</datalist>'+
+ '<section class="panel ii-head-panel"><div class="panel-title">رأس أمر الصرف المخزني <b>'+esc(d.issueNo||'جديد')+'</b></div><div class="panel-body"><div class="gl-issue-form ii-form-onyx">'+
+ '<label class="gl-issue-field"><span>نوع الصرف</span><select id="iiType"><option value="1" '+(d.issueType==='1'?'selected':'')+'>أمر صرف مخزني</option></select></label>'+
  inventoryIssueField('رقم أمر الصرف','iiNo',d.issueNo)+inventoryIssueField('التاريخ','iiDate',d.date,'date')+
- '<label class="gl-issue-field"><span>مؤشر مرحّل</span><input id="iiPosted" type="checkbox" '+(d.posted?'checked':'')+' disabled></label>'+
+ '<label class="gl-issue-field ii-posted"><span>مرحّل</span><input id="iiPosted" type="checkbox" '+(d.posted?'checked':'')+' disabled></label>'+
  inventoryIssueField('مرات الطباعة','iiPrintCount',d.printCount,'number','min="0" readonly')+
- inventoryIssueField('مركز التكلفة','iiCostCenter',d.costCenter)+inventoryIssueField('اسم المركز','iiCostCenterName',d.costCenterName)+
- inventoryIssueField('البيان','iiMemo',d.memo)+inventoryIssueField('رقم المرجع','iiReference',d.referenceNo)+inventoryIssueField('المستفيد','iiBeneficiary',d.beneficiary)+
+ '<div class="ii-row-spacer"></div>'+
+ inventoryIssueField('مركز التكلفة','iiCostCenter',d.costCenter)+inventoryIssueField('اسم المركز','iiCostCenterName',d.costCenterName)+inventoryIssueField('رقم المرجع','iiReference',d.referenceNo)+
+ inventoryIssueField('البيان','iiMemo',d.memo)+inventoryIssueField('المستفيد','iiBeneficiary',d.beneficiary)+
+ '<div class="gl-issue-request-row">'+
  '<label class="gl-issue-field"><span>إنزال من طلب صرف</span><input id="iiFromRequest" type="checkbox" '+(d.fromRequest?'checked':'')+'></label>'+
  '<label class="gl-issue-field"><span>تلقائي</span><input id="iiAutomatic" type="checkbox" '+(d.automatic?'checked':'')+'></label>'+
  '<label class="gl-issue-field"><span>نوع المستند</span><select id="iiDocType"><option value="">— اختر —</option><option '+(d.documentType==='طلب صرف'?'selected':'')+'>طلب صرف</option><option '+(d.documentType==='أمر عمل'?'selected':'')+'>أمر عمل</option><option '+(d.documentType==='مستند آخر'?'selected':'')+'>مستند آخر</option></select></label>'+
- '<label class="gl-issue-field"><span>رقم المستند</span><div class="gl-issue-inline"><input id="iiDocNo" value="'+esc(d.documentNo)+'"><button type="button" onclick="inventoryIssueFindDocument()">بحث</button></div></label>'+
- '<label class="gl-issue-field"><span>طريقة تكاليف الصرف</span><select id="iiCostMethod"><option value="1" '+(d.costMethod==='1'?'selected':'')+'>1 - التكلفة</option></select></label></div></div></section>'+
- '<section class="panel"><div class="panel-title">تفاصيل الأصناف المصروفة</div><div class="panel-body"><div class="actions no-print"><button onclick="inventoryIssueAddRow()">＋ إضافة سطر صنف</button><button onclick="inventoryIssueRemoveRow()">حذف السطر المحدد</button><button onclick="inventoryIssueOpeningBalance()">تأسيس رصيد افتتاحي للصنف/المخزن</button></div><div class="tablewrap gl-issue-table-wrap"><table class="gl-issue-table"><thead><tr><th>م</th><th>رقم الصنف</th><th>اسم الصنف</th><th>الوحدة</th><th>المخزن</th><th>تاريخ الانتهاء</th><th>رقم الدفعة</th><th>الكمية</th></tr></thead><tbody id="iiItems">'+items+'</tbody></table></div><div class="gl-issue-total"><label>الإجمالي الكلي <input id="iiGrandTotal" readonly value="'+inventoryIssueTotal(d.items)+'"></label>'+postButton+'<button class="primary" onclick="inventoryIssueSecondPrint()">طباعة النموذج الثاني</button></div></div></section>'+
- '<div class="notice">'+(locked?'هذا الأمر مرحّل فعلياً: تم تسجيل حركات الصرف وخصم الأرصدة، والتعديل والحذف مقفلان.':'الترحيل الذري يتحقق من الرصيد حسب الصنف والمخزن. يجب تأسيس رصيد افتتاحي لكل صنف/مخزن قبل الصرف.')+'</div>';
- if(locked){body=body.replace(/<input /g,'<input disabled ').replace(/<select /g,'<select disabled ').replace('onclick="inventoryIssueAddRow()"','disabled onclick="inventoryIssueAddRow()"').replace('onclick="inventoryIssueRemoveRow()"','disabled onclick="inventoryIssueRemoveRow()"');}
- document.getElementById('view').innerHTML=inventoryIssueShell(body,mode);
+ '<label class="gl-issue-field"><span>رقم المستند</span><div class="gl-issue-inline"><input id="iiDocNo" value="'+esc(d.documentNo)+'"><button type="button" '+(editable?'':'disabled ')+'onclick="inventoryIssueFindDocument()">بحث</button></div></label></div>'+
+ '<label class="gl-issue-field gl-issue-cost-method"><span>طريقة تكاليف الصرف</span><select id="iiCostMethod"><option value="1" '+(d.costMethod==='1'?'selected':'')+'>التكلفة</option></select></label></div></div></section>'+
+ '<section class="panel ii-lines-panel"><div class="panel-title">تفاصيل الأصناف <div class="actions no-print"><button class="primary" type="button" '+(editable?'':'disabled ')+'onclick="inventoryIssuePickItems()">إنزال الأصناف (F7)</button><button type="button" '+(editable?'':'disabled ')+'onclick="inventoryIssueAddRow()">＋ إضافة سطر يدوي</button><button type="button" '+(editable?'':'disabled ')+'onclick="inventoryIssueRemoveRow()">حذف السطر</button></div></div><div class="panel-body"><div class="tablewrap gl-issue-table-wrap"><table class="gl-issue-table"><thead><tr><th>م</th><th>رقم الصنف</th><th>اسم الصنف</th><th>الوحدة</th><th>المخزن</th><th>تاريخ الانتهاء</th><th>رقم الدفعة</th><th>الكمية</th></tr></thead><tbody id="iiItems">'+items+'</tbody></table></div>'+
+ '<div class="gl-issue-total"><label class="ii-second-print"><input id="iiSecondPrintFlag" type="checkbox" onchange="if(this.checked){inventoryIssueSecondPrint();this.checked=false}"> طباعة النموذج الثاني</label><label>الإجمالي الكلي <input id="iiGrandTotal" readonly value="'+inventoryIssueTotal(d.items)+'"></label></div></div></section>'+
+ (locked?'<div class="notice ii-note">هذا الأمر مرحّل ومقفل؛ لا يمكن تعديله أو حذفه.</div>':'');
+ if(!editable){body=body.replace(/<input /g,'<input disabled ').replace(/<select /g,'<select disabled ').replace('onclick="inventoryIssueAddRow()"','disabled onclick="inventoryIssueAddRow()"').replace('onclick="inventoryIssueRemoveRow()"','disabled onclick="inventoryIssueRemoveRow()"');}
+ document.getElementById('view').innerHTML=inventoryIssueShell(body,locked?'مرحّل ومقفل':(d.id?'محفوظ — غير مرحّل':'إدخال'),true);
+}
+async function inventoryIssuePickItems(initialQuery='',pickMode='available'){
+ if(inventoryIssueBusyGuard())return;
+ const d=inventoryIssueDraft;
+ if(!d||!['إدخال','تعديل'].includes(inventoryIssueEditorMode)||d.posted){alert('إنزال الأصناف متاح أثناء إدخال أو تعديل سند غير مرحّل فقط.');return}
+ inventoryIssueCapture();
+ try{
+  const activeRow=document.querySelector('#iiItems tr.selected');
+  const selectedWarehouse=activeRow?.querySelector('.ii-warehouse')?.value.trim()||'';
+  let balanceQuery=sb.from('stock_balances').select('item_code,item_name,unit,warehouse,available_qty').eq('workspace_id',currentAccess.workspace_id).gt('available_qty',0);
+  if(pickMode!=='all'&&selectedWarehouse)balanceQuery=balanceQuery.eq('warehouse',selectedWarehouse);
+  balanceQuery=balanceQuery.order(pickMode==='alpha'?'item_name':'item_code',{ascending:true}).limit(1000);
+  const {data,error}=await balanceQuery;
+  if(error)throw error;
+  const rows=(data||[]).filter(x=>!initialQuery||String(x.item_code||'').toLowerCase().includes(String(initialQuery).toLowerCase())||String(x.item_name||'').toLowerCase().includes(String(initialQuery).toLowerCase())||String(x.warehouse||'').toLowerCase().includes(String(initialQuery).toLowerCase()));
+  const pickerTitle=pickMode==='all'?'عرض الأصناف المتاحة في جميع المخازن':pickMode==='alpha'?'قائمة الأصناف أبجدياً':'الأصناف المتاحة في المخزن المحدد';
+  const body='<p class="notice">'+pickerTitle+'. '+(selectedWarehouse&&pickMode!=='all'?'المخزن المحدد: '+esc(selectedWarehouse)+'. ':'')+'اختر الأصناف وحدد الكمية؛ ويعيد الخادم التحقق من الرصيد عند الترحيل.</p>'+
+   '<input id="iiPickSearch" value="'+esc(initialQuery)+'" placeholder="بحث برقم الصنف أو اسمه أو المخزن" oninput="inventoryIssuePickFilter()" style="width:100%;padding:10px;margin:0 0 10px">'+
+   '<div class="tablewrap"><table><thead><tr><th>اختيار</th><th>رقم الصنف</th><th>اسم الصنف</th><th>الوحدة</th><th>المخزن</th><th>المتاح</th><th>كمية الصرف</th></tr></thead><tbody id="iiPickRows">'+rows.map(x=>'<tr data-search="'+esc([x.item_code,x.item_name,x.warehouse].join(' ').toLowerCase())+'" data-code="'+esc(x.item_code)+'" data-name="'+esc(x.item_name)+'" data-unit="'+esc(x.unit||'')+'" data-warehouse="'+esc(x.warehouse)+'" data-available="'+esc(x.available_qty)+'"><td><input class="ii-pick-check" type="checkbox"></td><td>'+esc(x.item_code)+'</td><td>'+esc(x.item_name)+'</td><td>'+esc(x.unit||'')+'</td><td>'+esc(x.warehouse)+'</td><td class="num">'+money(x.available_qty)+'</td><td><input class="ii-pick-qty" type="number" min="0.001" max="'+esc(x.available_qty)+'" step="0.001" value="1" style="width:90px"></td></tr>').join('')||'<tr><td colspan="7" class="empty">لا توجد أصناف بأرصدة متاحة. راجع أرصدة الأصناف والمخازن أولاً.</td></tr>'+'</tbody></table></div>';
+  openModal('إنزال أصناف من أرصدة المخازن',body,()=>{
+   const selected=[...document.querySelectorAll('#iiPickRows tr')].filter(tr=>tr.querySelector('.ii-pick-check')?.checked);
+   if(!selected.length){alert('حدد صنفاً واحداً على الأقل.');return}
+   const additions=[];
+   for(const tr of selected){
+    const qty=Number(tr.querySelector('.ii-pick-qty')?.value),available=Number(tr.dataset.available);
+    if(!Number.isFinite(qty)||qty<=0||qty>available){alert('كمية الصرف يجب أن تكون موجبة ولا تتجاوز الرصيد المعروض للصنف '+(tr.dataset.code||'')+'.');return}
+    additions.push({itemCode:tr.dataset.code,itemName:tr.dataset.name,unit:tr.dataset.unit,warehouse:tr.dataset.warehouse,expiryDate:'',batchNo:'',qty:String(qty)});
+   }
+   if(d.items.length===1&&!d.items[0].itemCode&&!d.items[0].itemName&&!d.items[0].qty)d.items=[];
+   d.items.push(...additions);closeModal();inventoryIssueRenderEditor(inventoryIssueEditorMode);
+  });
+ }catch(e){inventoryIssueError('تعذر تحميل الأصناف ذات الأرصدة المتاحة.',e)}
+}
+function inventoryIssuePickFilter(){
+ const q=(document.getElementById('iiPickSearch')?.value||'').trim().toLowerCase();
+ document.querySelectorAll('#iiPickRows tr[data-search]').forEach(tr=>tr.hidden=!(tr.dataset.search||'').includes(q));
 }
 function inventoryIssueItemRow(x,i){
- return '<tr data-row="'+i+'" onclick="inventoryIssueMarkRow(this)"><td>'+ (i+1) +'</td><td><input class="ii-code" value="'+esc(x.itemCode)+'" list="iiItemCodes" onchange="inventoryIssueItemLookup(this)"></td><td><input class="ii-name" value="'+esc(x.itemName)+'"></td><td><input class="ii-unit" value="'+esc(x.unit)+'"></td><td><input class="ii-warehouse" value="'+esc(x.warehouse)+'"></td><td><input class="ii-expiry" type="date" value="'+esc(x.expiryDate)+'"></td><td><input class="ii-batch" value="'+esc(x.batchNo)+'"></td><td><input class="ii-qty" type="number" min="0" step="0.001" value="'+esc(x.qty)+'" oninput="inventoryIssueRecalc()"></td></tr>';
+ return '<tr data-row="'+i+'" onclick="inventoryIssueMarkRow(this)"><td>'+ (i+1) +'</td><td><input class="ii-code" value="'+esc(x.itemCode)+'" list="iiItemCodes" onchange="inventoryIssueItemLookup(this)" onkeydown="if(event.key===&quot;F7&quot;){event.preventDefault();inventoryIssuePickItems(this.value)}else if(event.key===&quot;F9&quot;){event.preventDefault();inventoryIssuePickItems(this.value)}else if(event.key===&quot;F8&quot;){event.preventDefault();inventoryIssuePickItems(this.value,\'alpha\')}else if(event.key===&quot;F5&quot;){event.preventDefault();inventoryIssuePickItems(this.value,\'all\')}"></td><td><input class="ii-name" value="'+esc(x.itemName)+'"></td><td><input class="ii-unit" value="'+esc(x.unit)+'"></td><td><input class="ii-warehouse" value="'+esc(x.warehouse)+'"></td><td><input class="ii-expiry" type="date" value="'+esc(x.expiryDate)+'"></td><td><input class="ii-batch" value="'+esc(x.batchNo)+'"></td><td><input class="ii-qty" type="number" min="0" step="0.001" value="'+esc(x.qty)+'" oninput="inventoryIssueRecalc()"></td></tr>';
 }
 function inventoryIssueTotal(items){return (items||[]).reduce((a,x)=>a+Math.max(0,Number(x.qty)||0),0).toLocaleString('en-US',{maximumFractionDigits:3});}
 function inventoryIssueCapture(){
@@ -692,30 +992,65 @@ function inventoryIssueCapture(){
  d.items=[...document.querySelectorAll('#iiItems tr')].map(tr=>({itemCode:tr.querySelector('.ii-code')?.value.trim()||'',itemName:tr.querySelector('.ii-name')?.value.trim()||'',unit:tr.querySelector('.ii-unit')?.value.trim()||'',warehouse:tr.querySelector('.ii-warehouse')?.value.trim()||'',expiryDate:tr.querySelector('.ii-expiry')?.value||'',batchNo:tr.querySelector('.ii-batch')?.value.trim()||'',qty:tr.querySelector('.ii-qty')?.value||''}));
  return d;
 }
-function inventoryIssueAddRow(){inventoryIssueCapture();inventoryIssueDraft.items.push({itemCode:'',itemName:'',unit:'',warehouse:'',expiryDate:'',batchNo:'',qty:''});inventoryIssueRenderEditor('إدخال');}
-function inventoryIssueRemoveRow(){const row=document.querySelector('#iiItems tr.selected');if(!row){alert('حدد سطر الصنف المراد حذفه.');return}inventoryIssueCapture();inventoryIssueDraft.items.splice(Number(row.dataset.row),1);if(!inventoryIssueDraft.items.length)inventoryIssueDraft.items.push({itemCode:'',itemName:'',unit:'',warehouse:'',expiryDate:'',batchNo:'',qty:''});inventoryIssueRenderEditor('إدخال');}
+function inventoryIssueAddRow(){if(inventoryIssueBusyGuard())return;const mode=inventoryIssueEditorMode==='تعديل'?'تعديل':'إدخال';inventoryIssueCapture();inventoryIssueDraft.items.push({itemCode:'',itemName:'',unit:'',warehouse:'',expiryDate:'',batchNo:'',qty:''});inventoryIssueRenderEditor(mode);}
+function inventoryIssueRemoveRow(){if(inventoryIssueBusyGuard())return;const row=document.querySelector('#iiItems tr.selected');if(!row){alert('حدد سطر الصنف المراد حذفه.');return}const mode=inventoryIssueEditorMode==='تعديل'?'تعديل':'إدخال';inventoryIssueCapture();inventoryIssueDraft.items.splice(Number(row.dataset.row),1);if(!inventoryIssueDraft.items.length)inventoryIssueDraft.items.push({itemCode:'',itemName:'',unit:'',warehouse:'',expiryDate:'',batchNo:'',qty:''});inventoryIssueRenderEditor(mode);}
 function inventoryIssueMarkRow(tr){document.querySelectorAll('#iiItems tr').forEach(x=>x.classList.remove('selected'));tr.classList.add('selected');}
 function inventoryIssueRecalc(){const rows=[...document.querySelectorAll('#iiItems .ii-qty')];const total=rows.reduce((a,x)=>a+Math.max(0,Number(x.value)||0),0);const el=document.getElementById('iiGrandTotal');if(el)el.value=total.toLocaleString('en-US',{maximumFractionDigits:3});}
 function inventoryIssueItemLookup(input){const item=(db.inventoryItems||[]).find(x=>String(x.code).toLowerCase()===input.value.trim().toLowerCase());if(!item)return;const tr=input.closest('tr');tr.querySelector('.ii-name').value=item.name||'';tr.querySelector('.ii-unit').value=item.unit||'';}
 async function inventoryIssueSave(){
+ if(inventoryIssuePosting){alert('انتظر حتى ينتهي الترحيل.');return}
+ if(inventoryIssueSaving)return;
  if(!inventoryIssueDraft){alert('لا يوجد مستند مفتوح للحفظ.');return}
+ if(!['إدخال','تعديل'].includes(inventoryIssueEditorMode)){alert('الحفظ متاح أثناء إدخال أو تعديل السند فقط.');return}
  const d=inventoryIssueCapture();
  if(!d.issueNo||!d.date||!d.beneficiary){alert('أدخل رقم أمر الصرف والتاريخ والمستفيد.');return}
- if(!d.items.length||d.items.some(x=>!x.itemCode||!x.itemName||!x.warehouse||!(Number(x.qty)>0))){alert('أكمل رقم الصنف واسمه والمخزن والكمية الموجبة لكل سطر.');return}
+ if(inventoryIssueRecords.some(x=>String(x.issueNo).trim().toLowerCase()===d.issueNo.trim().toLowerCase()&&x.id!==d.id)){alert('رقم أمر الصرف مستخدم مسبقاً في هذه المؤسسة. اختر رقماً آخر.');return}
+ if(!d.items.length||d.items.some(x=>!x.itemCode||!x.itemName||!x.warehouse||!Number.isFinite(Number(x.qty))||!(Number(x.qty)>0))){alert('أكمل رقم الصنف واسمه والمخزن والكمية الموجبة لكل سطر.');return}
+ if(!Number.isFinite(d.items.reduce((a,x)=>a+Number(x.qty),0))){alert('إجمالي الكميات غير صالح. راجع كميات البنود.');return}
  if(d.posted){alert('الأمر مرحّل ومقفل؛ لا يمكن حفظ تعديلات عليه.');return}
  const total=d.items.reduce((a,x)=>a+Number(x.qty),0);
+ inventoryIssueSaving=true;
+ inventoryIssueSetBusyUi(true);
+ const saveButton=document.querySelector('#view .gl-inventory-issue [data-ii-save]');
+ if(saveButton){saveButton.disabled=true;saveButton.textContent='جارٍ الحفظ…';}
  const head={id:d.id||null,workspace_id:currentAccess.workspace_id,issue_type:d.issueType,issue_no:d.issueNo,issue_date:d.date,posted:false,print_count:d.printCount,cost_center_code:d.costCenter,cost_center_name:d.costCenterName,memo:d.memo,reference_no:d.referenceNo,beneficiary:d.beneficiary,from_request:d.fromRequest,automatic:d.automatic,document_type:d.documentType,document_no:d.documentNo,cost_method:d.costMethod,total_qty:total};
  const lines=d.items.map((x,i)=>({line_no:i+1,item_code:x.itemCode,item_name:x.itemName,unit:x.unit,warehouse:x.warehouse,expiry_date:x.expiryDate,batch_no:x.batchNo,quantity:Number(x.qty)}));
  try{
   const {data,error}=await sb.rpc('save_stock_issue_order',{p_order:head,p_items:lines});
   if(error)throw error;
-  await inventoryIssueLoad();
-  const index=inventoryIssueRecords.findIndex(x=>x.id===data);
-  if(index<0)throw new Error('تمت الكتابة لكن تعذر إعادة قراءة المستند المحفوظ من قاعدة البيانات.');
-  inventoryIssueCurrent=index;inventoryIssueDraft=JSON.parse(JSON.stringify(inventoryIssueRecords[index]));
-  inventoryIssueRenderEditor('نجح الحفظ في Supabase');
-  alert('تم حفظ أمر الصرف وبنوده بنجاح في قاعدة بيانات المؤسسة.');
+  /* The RPC is the commit boundary: a later list-refresh failure must not report the save as failed. */
+  d.id=data;
+  inventoryIssueUndo=null;
+  try{
+   await inventoryIssueLoad();
+   const index=inventoryIssueRecords.findIndex(x=>x.id===data);
+   if(index>=0){
+    inventoryIssueCurrent=index;
+    inventoryIssueDraft=JSON.parse(JSON.stringify(inventoryIssueRecords[index]));
+   }else{
+    inventoryIssueCurrent=-1;
+    inventoryIssueDraft=d;
+   }
+   inventoryIssueRenderEditor('تم الحفظ في قاعدة البيانات');
+   alert(index>=0?'تم حفظ أمر الصرف وبنوده بنجاح في قاعدة بيانات المؤسسة.':'تم الحفظ بنجاح، لكن لم يظهر السند في إعادة تحميل القائمة. أعد تحديث السجل للتحقق.');
+  }catch(readError){
+   console.error('تم حفظ أمر الصرف بنجاح لكن تعذرت إعادة تحميل السجلات.',readError);
+   inventoryIssueCurrent=-1;
+   inventoryIssueDraft=d;
+   inventoryIssueRenderEditor('تم الحفظ؛ تعذرت إعادة تحميل السجل');
+   alert('تم حفظ أمر الصرف في قاعدة البيانات بنجاح، لكن تعذر تحديث قائمة السندات. لا تعِد الحفظ؛ استخدم تحديث السجل للتحقق.');
+  }
  }catch(e){inventoryIssueError('فشل حفظ أمر الصرف في Supabase. لم يتم إعلان نجاح العملية.',e)}
+ finally{
+  inventoryIssueSaving=false;
+  inventoryIssueSetBusyUi(false);
+  const button=document.querySelector('#view .gl-inventory-issue [data-ii-save]');
+  if(button){
+   const canSave=!!inventoryIssueDraft&&!inventoryIssueDraft.posted&&['إدخال','تعديل'].includes(inventoryIssueEditorMode);
+   button.disabled=!canSave;
+   button.innerHTML='▣<small>حفظ</small>';
+  }
+ }
 }
 function inventoryIssueOpeningBalance(){
  const body='<div class="formgrid"><label>رمز الصنف<input id="iibCode" required></label><label>اسم الصنف<input id="iibName" required></label><label>الوحدة<input id="iibUnit" value="قطعة"></label><label>المخزن<input id="iibWarehouse" required></label><label>الرصيد الافتتاحي<input id="iibQty" type="number" min="0" step="0.001" value="0" required></label></div><div class="notice">ينشأ الرصيد مرة واحدة لكل صنف ومخزن، ويسجل كحركة وارد افتتاحية. بعد تسجيل أول حركة لا يمكن استبدال الرصيد بهذه الوظيفة؛ تتم التسويات من خلال مسار جرد معتمد.</div>';
@@ -730,73 +1065,166 @@ function inventoryIssueOpeningBalance(){
  });
 }
 async function inventoryIssuePost(){
+ if(inventoryIssueSaving){alert('انتظر حتى ينتهي الحفظ.');return}
  const d=inventoryIssueDraft;
+ if(['إدخال','تعديل'].includes(inventoryIssueEditorMode)){alert('احفظ التعديلات أولاً، ثم افتح السند للاستعراض قبل الترحيل.');return}
+ if(inventoryIssuePosting)return;
  if(!d?.id){alert('احفظ أمر الصرف أولاً قبل الترحيل.');return}
  if(d.posted){alert('هذا الأمر مرحّل مسبقاً ولا يمكن تكرار ترحيله.');return}
  if(!confirm('سيتم التحقق من أرصدة جميع الأصناف والمخازن ثم خصمها وتسجيل الحركات وترحيل الأمر كوحدة ذرية واحدة. هل تريد المتابعة؟'))return;
+ inventoryIssuePosting=true;
+ inventoryIssueSetBusyUi(true);
+ const postButton=document.querySelector('#view .gl-inventory-issue [data-ii-post]');
+ if(postButton){postButton.disabled=true;postButton.textContent='جارٍ الترحيل…';}
+ let serverAccepted=false;
  try{
   const {data,error}=await sb.rpc('post_stock_issue_order',{p_order_id:d.id});
   if(error)throw error;
-  await inventoryIssueLoad();
-  const i=inventoryIssueRecords.findIndex(x=>x.id===d.id);
-  if(i<0)throw new Error('نجح رد الترحيل لكن تعذر إعادة قراءة الأمر من قاعدة البيانات.');
-  inventoryIssueCurrent=i;inventoryIssueDraft=JSON.parse(JSON.stringify(inventoryIssueRecords[i]));
-  inventoryIssueRenderEditor('تم الترحيل الذري بنجاح');
-  alert('تم ترحيل أمر الصرف '+(data?.issue_no||d.issueNo)+' بنجاح. سُجلت '+(data?.movement_count||0)+' حركة صرف وخُصمت الأرصدة في معاملة واحدة.');
- }catch(e){
-  const m=String(e?.message||e||'');
-  if(m.includes('INSUFFICIENT_STOCK|')){
-   const p=m.split('INSUFFICIENT_STOCK|')[1]?.split('|')||[];
-   alert('رفض الترحيل: الرصيد غير كافٍ. الصنف: '+(p[0]||'—')+'، المخزن: '+(p[1]||'—')+'، المتاح: '+(p[2]||'—')+'، المطلوب: '+(p[3]||'—')+'. لم تُخصم أي كمية.');
-  }else if(m.includes('STOCK_BALANCE_NOT_INITIALIZED|')){
-   const p=m.split('STOCK_BALANCE_NOT_INITIALIZED|')[1]?.split('|')||[];
-   alert('رفض الترحيل: لا يوجد رصيد افتتاحي للصنف '+(p[0]||'')+' في المخزن '+(p[1]||'')+'. استخدم «تأسيس رصيد افتتاحي للصنف/المخزن» ثم أعد المحاولة.');
-  }else if(m.includes('STOCK_ISSUE_ALREADY_POSTED')){
-   alert('رفض الترحيل: هذا الأمر مرحّل مسبقاً. لم تُكرر الحركة.');
-  }else if(m.includes('STOCK_PERMISSION_DENIED')){
-   alert('رفض الترحيل: لا تملك صلاحية إدارة مخزون هذه المؤسسة.');
-  }else{
-   inventoryIssueError('فشل ترحيل أمر الصرف؛ لم يتم إعلان النجاح.',e);
+  serverAccepted=true;
+  d.posted=true;
+  try{
+   await inventoryIssueLoad();
+   const i=inventoryIssueRecords.findIndex(x=>x.id===d.id);
+   if(i>=0){inventoryIssueCurrent=i;inventoryIssueDraft=JSON.parse(JSON.stringify(inventoryIssueRecords[i]));}
+   else inventoryIssueDraft=d;
+  }catch(readError){
+   console.error('تم قبول الترحيل لكن تعذرت إعادة قراءة السند.',readError);
+   inventoryIssueDraft=d;
   }
+  inventoryIssueRenderEditor('تم الترحيل بنجاح');
+  alert('تم ترحيل أمر الصرف '+(data?.issue_no||d.issueNo)+' بنجاح.'+(inventoryIssueRecords.some(x=>x.id===d.id)?'':' تعذر تحديث قائمة السندات؛ أعد فتح الشاشة للتحقق من الحالة.'));
+ }catch(e){
+  /* A dropped response can hide a committed RPC; verify persisted state before reporting failure. */
+  if(!serverAccepted){
+   try{
+    const {data:confirmed,error:verifyError}=await sb.from('stock_issue_orders').select('id,posted,issue_no').eq('id',d.id).eq('workspace_id',currentAccess.workspace_id).maybeSingle();
+    if(!verifyError&&confirmed?.posted){
+     serverAccepted=true;d.posted=true;
+     if(confirmed.issue_no)d.issueNo=confirmed.issue_no;
+    }
+   }catch(verifyFailure){console.warn('تعذر التحقق من حالة الترحيل بعد انقطاع الاستجابة.',verifyFailure)}
+  }
+  if(serverAccepted){
+   d.posted=true;inventoryIssueDraft=d;
+   try{
+    await inventoryIssueLoad();
+    const confirmedIndex=inventoryIssueRecords.findIndex(x=>x.id===d.id);
+    if(confirmedIndex>=0){inventoryIssueCurrent=confirmedIndex;inventoryIssueDraft=JSON.parse(JSON.stringify(inventoryIssueRecords[confirmedIndex]));}
+   }catch(readError){console.warn('تعذر تحديث قائمة السندات بعد تأكيد الترحيل.',readError)}
+   inventoryIssueRenderEditor('تم الترحيل بنجاح');
+   alert('تأكد ترحيل أمر الصرف في قاعدة البيانات. أُعيد التحقق من حالته لمنع تكرار الخصم.');
+  }else{
+   const m=String(e?.message||e||'');
+   if(m.includes('INSUFFICIENT_STOCK|'))alert('رفض الترحيل: الرصيد غير كافٍ. لم تُخصم أي كمية.');
+   else if(m.includes('STOCK_BALANCE_NOT_INITIALIZED|'))alert('رفض الترحيل: لا يوجد رصيد افتتاحي لأحد الأصناف في المخزن.');
+   else if(m.includes('STOCK_ISSUE_ALREADY_POSTED'))alert('رفض الترحيل: هذا الأمر مرحّل مسبقاً. لم تُكرر الحركة.');
+   else if(m.includes('STOCK_PERMISSION_DENIED'))alert('رفض الترحيل: لا تملك صلاحية إدارة مخزون هذه المؤسسة.');
+   else inventoryIssueError('تعذر تأكيد نتيجة الترحيل. تحقق من حالة السند قبل إعادة المحاولة.',e);
+  }
+ }finally{
+  inventoryIssuePosting=false;
+  inventoryIssueSetBusyUi(false);
+  const button=document.querySelector('#view .gl-inventory-issue [data-ii-post]');
+  if(button&&!inventoryIssueDraft?.posted){button.disabled=false;button.textContent='ترحيل مخزني';}
  }
 }
 
 async function inventoryIssueDelete(){
+ if(inventoryIssueBusyGuard())return;
+ if(['إدخال','تعديل'].includes(inventoryIssueEditorMode)&&inventoryIssueDraft?.id){alert('احفظ التعديلات أو تراجع عنها قبل حذف السند.');return}
  if(inventoryIssueCurrent<0||!inventoryIssueRecords[inventoryIssueCurrent]){alert('اختر مستنداً محفوظاً للحذف.');return}
  const d=inventoryIssueRecords[inventoryIssueCurrent];if(d.posted){alert('لا يمكن حذف مستند مؤشر كمرحل.');return}
  if(!confirm('سيتم حذف أمر الصرف وبنوده المرتبطة به نهائياً من قاعدة البيانات. هل تريد المتابعة؟'))return;
  try{
-  const {data,error}=await sb.from('stock_issue_orders').delete().eq('id',d.id).eq('workspace_id',currentAccess.workspace_id).select('id');
-  if(error)throw error;if(!data?.length)throw new Error('لم يُحذف أي سجل؛ قد لا تملك الصلاحية أو أن السجل غير موجود.');
-  await inventoryIssueLoad();inventoryIssueCurrent=-1;inventoryIssueDraft=null;inventoryIssueRenderList('تم الحذف من قاعدة البيانات');alert('تم حذف أمر الصرف وبنوده من Supabase.');
- }catch(e){inventoryIssueError('فشل حذف أمر الصرف من Supabase.',e)}
+  const {data,error}=await sb.from('stock_issue_orders').delete().eq('id',d.id).eq('workspace_id',currentAccess.workspace_id).eq('posted',false).select('id');
+  if(error)throw error;
+  if(!data?.length)throw new Error('لم يُحذف أي سجل؛ قد لا تملك الصلاحية أو أن السجل غير موجود أو أنه مرحّل.');
+  /* Deletion is committed; a later refresh failure must not report it as a failed delete. */
+  inventoryIssueRecords=inventoryIssueRecords.filter(x=>x.id!==d.id);
+  inventoryIssueCurrent=-1;inventoryIssueDraft=null;
+  try{
+   await inventoryIssueLoad();
+   inventoryIssueRenderList('تم الحذف من قاعدة البيانات');
+   alert('تم حذف أمر الصرف وبنوده من قاعدة البيانات بنجاح.');
+  }catch(readError){
+   console.error('تم حذف أمر الصرف لكن تعذرت إعادة تحميل السجلات.',readError);
+   inventoryIssueRenderList('تم الحذف؛ تعذرت إعادة تحميل السجل');
+   alert('تم حذف أمر الصرف بنجاح. تعذر تحديث القائمة؛ استخدم تحديث السجل للتحقق.');
+  }
+ }catch(e){inventoryIssueError('فشل حذف أمر الصرف من قاعدة البيانات.',e)}
 }
 function inventoryIssueUndoAction(){
- if(inventoryIssueUndo){inventoryIssueDraft=JSON.parse(JSON.stringify(inventoryIssueUndo));inventoryIssueUndo=null;inventoryIssueRenderEditor('تم التراجع عن التعديلات غير المحفوظة');return}
+ if(inventoryIssueBusyGuard())return;
+ if(inventoryIssueUndo){
+  inventoryIssueDraft=JSON.parse(JSON.stringify(inventoryIssueUndo));inventoryIssueUndo=null;
+  inventoryIssueRenderEditor(inventoryIssueDraft.id?'استعراض من قاعدة البيانات':'إدخال');
+  return;
+ }
  if(inventoryIssueCurrent>=0){inventoryIssueSelect(inventoryIssueCurrent);return}
+ if(inventoryIssueDraft&&['إدخال','تعديل'].includes(inventoryIssueEditorMode)){
+  if(!confirm('هل تريد إلغاء أمر الصرف غير المحفوظ والعودة إلى قائمة السندات؟'))return;
+ }
  inventoryIssueDraft=null;inventoryIssueRenderList();
 }
-function inventoryIssueFind(){
- const q=prompt('أدخل رقم أمر الصرف للبحث:');if(q===null)return;
- const i=inventoryIssueRecords.findIndex(x=>String(x.issueNo).toLowerCase()===q.trim().toLowerCase());
- if(i<0){alert('لم يتم العثور على أمر الصرف ضمن السجلات المحملة من قاعدة البيانات.');return}inventoryIssueSelect(i);
-}
-function inventoryIssueFindDocument(){const q=prompt('أدخل رقم المستند المرجعي:');if(q!==null){const el=document.getElementById('iiDocNo');if(el)el.value=q.trim()}}
-function inventoryIssueMove(dir){
+function inventoryIssueFindDocument(){if(inventoryIssueBusyGuard())return;const q=prompt('أدخل رقم المستند المرجعي:');if(q!==null){const el=document.getElementById('iiDocNo');if(el)el.value=q.trim()}}
+function inventoryIssueMove(dir){if(inventoryIssueBusyGuard())return;
  if(!inventoryIssueRecords.length){alert('لا توجد سجلات للتنقل.');return}
  let i=inventoryIssueCurrent<0?0:inventoryIssueCurrent+dir;i=Math.max(0,Math.min(inventoryIssueRecords.length-1,i));inventoryIssueSelect(i);
 }
-function inventoryIssueEditStart(){if(inventoryIssueCurrent<0){alert('اختر مستنداً محفوظاً أولاً.');return}if(inventoryIssueRecords[inventoryIssueCurrent]?.posted){alert('هذا الأمر مرحّل ومقفل؛ لا يمكن تعديله.');return}inventoryIssueUndo=JSON.parse(JSON.stringify(inventoryIssueRecords[inventoryIssueCurrent]));inventoryIssueDraft=JSON.parse(JSON.stringify(inventoryIssueRecords[inventoryIssueCurrent]));inventoryIssueRenderEditor('تعديل');}
-function inventoryIssuePrint(){if(!inventoryIssueDraft){if(inventoryIssueCurrent>=0)inventoryIssueSelect(inventoryIssueCurrent);else{inventoryIssueRenderList();return}}inventoryIssueCapture();window.print()}
+function inventoryIssueFirst(){if(inventoryIssueBusyGuard())return;if(!inventoryIssueRecords.length){alert('لا توجد سجلات محفوظة.');return}inventoryIssueSelect(0)}
+function inventoryIssueLast(){if(inventoryIssueBusyGuard())return;if(!inventoryIssueRecords.length){alert('لا توجد سجلات محفوظة.');return}inventoryIssueSelect(inventoryIssueRecords.length-1)}
+function inventoryIssueFind(){if(inventoryIssueBusyGuard())return;
+ const rows=inventoryIssueRecords.map((r,i)=>'<button type="button" class="ii-search-result" onclick="closeModal();inventoryIssueSelect('+i+')"><b>'+esc(r.issueNo||'—')+'</b><span>'+esc(r.date||'—')+'</span><span>'+esc(r.beneficiary||'—')+'</span><span>'+(r.posted?'مرحّل':'غير مرحّل')+'</span></button>').join('');
+ const body='<input id="iiSearchQuery" placeholder="ابحث برقم الأمر أو التاريخ أو المستفيد" oninput="inventoryIssueSearchFilter()" style="width:100%;padding:12px;margin-bottom:10px"><div id="iiSearchResults">'+(rows||'<p>لا توجد سندات محفوظة.</p>')+'</div>';
+ openModal('بحث وقائمة أوامر الصرف',body,()=>closeModal());
+}
+function inventoryIssueSearchFilter(){
+ const q=(document.getElementById('iiSearchQuery')?.value||'').trim().toLowerCase();
+ const target=document.getElementById('iiSearchResults');if(!target)return;
+ const rows=inventoryIssueRecords.map((r,i)=>({r,i})).filter(({r})=>[r.issueNo,r.date,r.beneficiary,r.costCenter,r.costCenterName,r.referenceNo].join(' ').toLowerCase().includes(q));
+ target.innerHTML=rows.length?rows.map(({r,i})=>'<button type="button" class="ii-search-result" onclick="closeModal();inventoryIssueSelect('+i+')"><b>'+esc(r.issueNo||'—')+'</b><span>'+esc(r.date||'—')+'</span><span>'+esc(r.beneficiary||'—')+'</span><span>'+(r.posted?'مرحّل':'غير مرحّل')+'</span></button>').join(''):'<p>لا توجد نتائج مطابقة.</p>';
+}
+function inventoryIssueEditStart(){if(inventoryIssueBusyGuard())return;if(inventoryIssueCurrent<0){alert('اختر مستنداً محفوظاً أولاً.');return}if(inventoryIssueRecords[inventoryIssueCurrent]?.posted){alert('هذا الأمر مرحّل ومقفل؛ لا يمكن تعديله.');return}inventoryIssueUndo=JSON.parse(JSON.stringify(inventoryIssueRecords[inventoryIssueCurrent]));inventoryIssueDraft=JSON.parse(JSON.stringify(inventoryIssueRecords[inventoryIssueCurrent]));inventoryIssueRenderEditor('تعديل');}
+async function inventoryIssuePrint(){
+ if(!inventoryIssueDraft){if(inventoryIssueCurrent>=0)inventoryIssueSelect(inventoryIssueCurrent);else{inventoryIssueRenderList();return}}
+ inventoryIssueCapture();
+ const d=inventoryIssueDraft;
+ window.print();
+ /* RLS freezes posted vouchers; do not attempt a direct counter update on them. */
+ if(d.id&&!d.posted){
+  const nextCount=Number(d.printCount||0)+1;
+  try{
+   const {data:updated,error}=await sb.from('stock_issue_orders').update({print_count:nextCount,updated_by:currentUser.id}).eq('id',d.id).eq('workspace_id',currentAccess.workspace_id).eq('posted',false).select('id');
+   if(error)throw error;
+   if(!updated?.length)throw new Error('لم يتم تحديث عداد الطباعة؛ قد يكون السند غير موجود أو مرحّلاً.');
+   d.printCount=nextCount;
+   const saved=inventoryIssueRecords.find(x=>x.id===d.id);if(saved)saved.printCount=nextCount;
+   const countField=document.getElementById('iiPrintCount');if(countField)countField.value=nextCount;
+  }catch(e){inventoryIssueError('تم إرسال أمر الطباعة لكن تعذر تحديث مرات الطباعة.',e)}
+ }else if(!d.id){
+  d.printCount=Number(d.printCount||0)+1;
+  const countField=document.getElementById('iiPrintCount');if(countField)countField.value=d.printCount;
+ }
+}
 async function inventoryIssueSecondPrint(){
  if(!inventoryIssueDraft){alert('افتح أمر صرف أولاً.');return}
- inventoryIssueCapture();inventoryIssueDraft.printCount=Number(inventoryIssueDraft.printCount||0)+1;
+ inventoryIssueCapture();
  const d=inventoryIssueDraft,w=window.open('','_blank');if(!w){alert('اسمح بفتح نافذة الطباعة من المتصفح لطباعة النموذج الثاني.');return}
+ const nextCount=Number(d.printCount||0)+1;
  const rows=d.items.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(x.itemCode)+'</td><td>'+esc(x.itemName)+'</td><td>'+esc(x.unit)+'</td><td>'+esc(x.warehouse)+'</td><td>'+esc(x.expiryDate)+'</td><td>'+esc(x.batchNo)+'</td><td>'+esc(x.qty)+'</td></tr>').join('');
- w.document.write('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>النموذج الثاني — '+esc(d.issueNo)+'</title><style>body{font-family:Tahoma,Arial;padding:24px;color:#172b42}h2{text-align:center}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #65788c;padding:8px;text-align:center}th{background:#dce5ee}.meta{display:grid;grid-template-columns:1fr 1fr;gap:10px}</style><h2>نظام المخازن — أمر الصرف المخزني (النموذج الثاني)</h2><div class="meta"><div>رقم الأمر: '+esc(d.issueNo)+'</div><div>التاريخ: '+esc(d.date)+'</div><div>المستفيد: '+esc(d.beneficiary)+'</div><div>مركز التكلفة: '+esc(d.costCenterName||d.costCenter)+'</div><div>البيان: '+esc(d.memo)+'</div><div>رقم المرجع: '+esc(d.referenceNo)+'</div></div><table><thead><tr><th>م</th><th>رقم الصنف</th><th>اسم الصنف</th><th>الوحدة</th><th>المخزن</th><th>تاريخ الانتهاء</th><th>رقم الدفعة</th><th>الكمية</th></tr></thead><tbody>'+rows+'</tbody></table><h3>الإجمالي الكلي: '+inventoryIssueTotal(d.items)+'</h3><script>window.onload=()=>window.print()<\/script></html>');
+ w.document.write('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>النموذج الثاني — '+esc(d.issueNo)+'</title><style>body{font-family:Tahoma,Arial;padding:24px;color:#172b42}h2{text-align:center}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #65788c;padding:8px;text-align:center}th{background:#dce5ee}.meta{display:grid;grid-template-columns:1fr 1fr;gap:10px}</style><h2>نظام المخزون — أمر الصرف المخزني (النموذج الثاني)</h2><div class="meta"><div>رقم الأمر: '+esc(d.issueNo)+'</div><div>التاريخ: '+esc(d.date)+'</div><div>المستفيد: '+esc(d.beneficiary)+'</div><div>مركز التكلفة: '+esc(d.costCenterName||d.costCenter)+'</div><div>البيان: '+esc(d.memo)+'</div><div>رقم المرجع: '+esc(d.referenceNo)+'</div></div><table><thead><tr><th>م</th><th>رقم الصنف</th><th>اسم الصنف</th><th>الوحدة</th><th>المخزن</th><th>تاريخ الانتهاء</th><th>رقم الدفعة</th><th>الكمية</th></tr></thead><tbody>'+rows+'</tbody></table><h3>الإجمالي الكلي: '+inventoryIssueTotal(d.items)+'</h3><script>window.onload=()=>window.print()<\/script></html>');
  w.document.close();
- try{if(d.id){const {error}=await sb.from('stock_issue_orders').update({print_count:d.printCount,updated_by:currentUser.id}).eq('id',d.id).eq('workspace_id',currentAccess.workspace_id);if(error)throw error;await inventoryIssueLoad();const i=inventoryIssueRecords.findIndex(x=>x.id===d.id);if(i>=0){inventoryIssueCurrent=i;inventoryIssueDraft=JSON.parse(JSON.stringify(inventoryIssueRecords[i]));}}}
- catch(e){inventoryIssueError('تم فتح النموذج للطباعة لكن تعذر تحديث مرات الطباعة في قاعدة البيانات.',e)}
+ if(!d.id){d.printCount=nextCount;const countField=document.getElementById('iiPrintCount');if(countField)countField.value=nextCount;return}
+ /* Posted vouchers are immutable under RLS; their print counter is not modified. */
+ if(d.posted)return;
+ try{
+  const {data:updated,error}=await sb.from('stock_issue_orders').update({print_count:nextCount,updated_by:currentUser.id}).eq('id',d.id).eq('workspace_id',currentAccess.workspace_id).eq('posted',false).select('id');
+  if(error)throw error;
+  if(!updated?.length)throw new Error('لم يتم تحديث عداد الطباعة؛ قد يكون السند غير موجود أو مرحّلاً.');
+  d.printCount=nextCount;
+  const saved=inventoryIssueRecords.find(x=>x.id===d.id);if(saved)saved.printCount=nextCount;
+  const countField=document.getElementById('iiPrintCount');if(countField)countField.value=nextCount;
+ }catch(e){inventoryIssueError('تم فتح النموذج للطباعة لكن تعذر تحديث مرات الطباعة.',e)}
 }
 
 function inventoryItemModal(id=''){
