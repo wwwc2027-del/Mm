@@ -3869,4 +3869,30 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
 }
 </style>
 
+
+<style id="iasinvt003-mobile-toolbar-clearance">
+/* IASINVT003 only: reserve the toolbar's physical right-side column in RTL so it cannot cover voucher fields or the total label. */
+@media(max-width:620px){
+ #view .gl-inventory-issue .gl-classic-work{
+  padding-inline-start:56px!important;padding-inline-end:0!important;
+  box-sizing:border-box!important;
+ }
+ #view .gl-inventory-issue .gl-classic-content{
+  width:100%!important;max-width:100%!important;min-width:0!important;
+  box-sizing:border-box!important;
+ }
+ #view .gl-inventory-issue .gl-classic-side{
+  inset-inline-start:0!important;inset-inline-end:auto!important;
+  width:50px!important;min-width:50px!important;max-width:50px!important;
+  box-sizing:border-box!important;
+ }
+ #view .gl-inventory-issue .gl-issue-total,
+ #view .gl-inventory-issue .gl-issue-total label,
+ #view .gl-inventory-issue .gl-issue-total span{
+  min-width:0!important;max-width:100%!important;white-space:normal!important;
+  overflow-wrap:anywhere!important;
+ }
+}
+</style>
+
 </body></html>
