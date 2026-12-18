@@ -2985,7 +2985,7 @@ async function sysAdminLoadData(){
   ["audit","sys_audit_monitors","*"],["sessions","sys_user_sessions","*"]
  ];
  for(const [key,table,columns] of tables){
-  const {data,error}=await sysAdminSb.from(table).select(columns).order("created_at",{ascending:false}).limit(500);
+  const orderColumn=key==="sessions"?"session_started_at":"created_at"; const {data,error}=await sysAdminSb.from(table).select(columns).order(orderColumn,{ascending:false}).limit(500);
   if(error){throw new Error("تعذر تحميل "+table+": "+error.message)}
   sysAdminData[key]=data||[];
  }
