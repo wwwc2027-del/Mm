@@ -111,7 +111,7 @@ begin
  end if;
  if exists(select 1 from public.chart_of_accounts c where c.workspace_id=p_workspace_id and c.account_code=v_code and c.structural_repair)
  then raise exception 'CHART_ACCOUNT_STRUCTURAL_NODE_LOCKED'; end if;
- if exists(select 1 from public.chart_of_accounts c where c.workspace_id=p_workspace_id and c.parent_code=v_code) then v_postable:=false; end if;
+ if v_parent is null or exists(select 1 from public.chart_of_accounts c where c.workspace_id=p_workspace_id and c.parent_code=v_code) then v_postable:=false; end if;
  v_type:=case when v_parent is null then 'رئيسي' else 'فرعي' end;
  insert into public.chart_of_accounts(workspace_id,account_code,parent_code,account_name,nature,report_type,account_type,is_postable,is_active,source,source_data)
  values(p_workspace_id,v_code,v_parent,v_name,v_nature,v_report,v_type,v_postable,coalesce((p_data->>'is_active')::boolean,true),'custom','{}'::jsonb)
