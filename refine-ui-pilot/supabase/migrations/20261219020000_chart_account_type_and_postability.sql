@@ -15,7 +15,15 @@ begin
  if v_user is null or not exists(select 1 from public.erp_user_access a where a.user_id=v_user and a.workspace_id=p_workspace_id and a.role='admin') then raise exception 'CHART_ACCOUNT_ADMIN_REQUIRED'; end if;
  if p_action not in ('upsert','toggle','delete') then raise exception 'CHART_ACCOUNT_INVALID_ACTION'; end if;
  if v_code is null then raise exception 'CHART_ACCOUNT_CODE_REQUIRED'; end if;
- if p_action='delete' then delete from public.chart_of_accounts where workspace_id=p_workspace_id and account_code=v_code; if not found then raise exception 'CHART_ACCOUNT_NOT_FOUND'; end if; return jsonb_build_object('ok',true,'action','delete','account_code',v_code); end if;
+ if p_action='delete' then
+  if exists(select 1 from public.chart_of_accounts c where c.workspace_id=p_workspace_id and c.parent_code=v_code) then raise exception 'CHART_ACCOUNT_HAS_CHILDREN'; end if;
+  if exists(select 1 from public.gl_journal_lines l join public.gl_journal_entries e on e.id=l.journal_entry_id where e.workspace_id=p_workspace_id and l.account_code=v_code) then raise exception 'CHART_ACCOUNT_LINKED_TO_JOURNALS'; end if;
+  if exists(select 1 from public.inventory_item_account_map m where m.workspace_id=p_workspace_id and (m.inventory_account_code=v_code or m.issue_expense_account_code=v_code)) then raise exception 'CHART_ACCOUNT_LINKED_TO_INVENTORY'; end if;
+  if exists(select 1 from public.chart_of_accounts c where c.workspace_id=p_workspace_id and c.account_code=v_code and c.structural_repair) then raise exception 'CHART_ACCOUNT_STRUCTURAL_NODE_LOCKED'; end if;
+  delete from public.chart_of_accounts where workspace_id=p_workspace_id and account_code=v_code;
+  if not found then raise exception 'CHART_ACCOUNT_NOT_FOUND'; end if;
+  return jsonb_build_object('ok',true,'action','delete','account_code',v_code);
+ end if;
  if p_action='toggle' then update public.chart_of_accounts set is_active=coalesce((p_data->>'is_active')::boolean,not is_active),updated_at=now() where workspace_id=p_workspace_id and account_code=v_code returning * into v_row; if not found then raise exception 'CHART_ACCOUNT_NOT_FOUND'; end if; return jsonb_build_object('ok',true,'account',to_jsonb(v_row)); end if;
  if v_name is null then raise exception 'CHART_ACCOUNT_NAME_REQUIRED'; end if;
  if v_nature not in ('مدين','دائن') then raise exception 'CHART_ACCOUNT_INVALID_NATURE'; end if;
