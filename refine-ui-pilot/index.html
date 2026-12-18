@@ -3809,4 +3809,17 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
 }
 </style>
 
+
+<style id="iasinvt003-mobile-empty-space-fix">
+/* IASINVT003 only: remove unused vertical space around the empty detail grid and below the voucher panels on phones. */
+@media(max-width:620px){
+ #view .gl-inventory-issue .gl-classic-work{height:auto!important;min-height:0!important;align-items:start!important;align-content:start!important;flex:0 0 auto!important}
+ #view .gl-inventory-issue .gl-classic-content{height:fit-content!important;min-height:0!important;max-height:none!important;align-self:start!important;overflow:visible!important;padding-bottom:4px!important}
+ #view .gl-inventory-issue .gl-issue-table-wrap{height:auto!important;min-height:82px!important;max-height:112px!important;overflow-x:auto!important;overflow-y:auto!important}
+ #view .gl-inventory-issue .panel:has(.gl-issue-table) .panel-body{padding-bottom:4px!important}
+ #view .gl-inventory-issue .gl-issue-total{margin-top:3px!important;padding:4px!important;min-height:38px!important}
+ #view .gl-inventory-issue .gl-classic-foot{margin-top:0!important;flex:0 0 auto!important}
+}
+</style>
+
 </body></html>
