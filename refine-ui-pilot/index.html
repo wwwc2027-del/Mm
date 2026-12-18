@@ -1119,8 +1119,11 @@ async function inventoryIssuePage(){
  if(canCreate&&!routeHasId)inventoryIssueNew();else inventoryIssueRenderList(canView?'عرض أوامر الصرف':'إضافة أمر صرف جديد');
  window.currentPage='inventoryIssue';
  try{
-  if(canView)await inventoryIssueLoad();
-  else inventoryIssueRecords=[];
+  if(canView){
+   await inventoryIssueLoad();
+   const {error:viewError}=await sb.rpc('record_stock_issue_view',{p_workspace_id:currentAccess.workspace_id,p_order_id:null});
+   if(viewError)console.warn('تعذر تسجيل عرض قائمة أوامر الصرف في سجل التدقيق.',viewError);
+  }else inventoryIssueRecords=[];
   if(canView&&!canCreate)inventoryIssueRenderList('عرض أوامر الصرف من قاعدة البيانات');
   if(canCreate&&!routeHasId&&inventoryIssueDraft&&!inventoryIssueDraft.id){
    inventoryIssueDraft.issueNo=inventoryIssueNextNumber();
@@ -1199,7 +1202,10 @@ function inventoryIssueSelect(i){
  if(inventoryIssueBusyGuard())return;
  if(i<0||i>=inventoryIssueRecords.length)return;
  if(['إدخال','تعديل'].includes(inventoryIssueEditorMode)&&inventoryIssueDraft){if(!confirm('لديك مستند أو تعديلات غير محفوظة. هل تريد تركها والانتقال إلى سجل آخر؟'))return;}
- inventoryIssueCurrent=i;inventoryIssueDraft=JSON.parse(JSON.stringify(inventoryIssueRecords[i]));if(location.hash.startsWith('#/inventory/issue-vouchers'))history.replaceState(null,'',location.pathname+location.search+'#/inventory/issue-vouchers/'+encodeURIComponent(inventoryIssueDraft.id));inventoryIssueRenderEditor('استعراض من قاعدة البيانات');
+ inventoryIssueCurrent=i;inventoryIssueDraft=JSON.parse(JSON.stringify(inventoryIssueRecords[i]));
+ if(location.hash.startsWith('#/inventory/issue-vouchers'))history.replaceState(null,'',location.pathname+location.search+'#/inventory/issue-vouchers/'+encodeURIComponent(inventoryIssueDraft.id));
+ sb.rpc('record_stock_issue_view',{p_workspace_id:currentAccess.workspace_id,p_order_id:inventoryIssueDraft.id}).then(({error})=>{if(error)console.warn('تعذر تسجيل عرض أمر الصرف في سجل التدقيق.',error)});
+ inventoryIssueRenderEditor('استعراض من قاعدة البيانات');
 }
 
 function inventoryIssueBackToList(){
