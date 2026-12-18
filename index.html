@@ -980,10 +980,12 @@ async function inventoryIssueRefresh(){
 }
 function inventoryIssueSelect(i){
  if(i<0||i>=inventoryIssueRecords.length)return;
+ if(['إدخال','تعديل'].includes(inventoryIssueEditorMode)&&inventoryIssueDraft){if(!confirm('لديك مستند أو تعديلات غير محفوظة. هل تريد تركها والانتقال إلى سجل آخر؟'))return;}
  inventoryIssueCurrent=i;inventoryIssueDraft=JSON.parse(JSON.stringify(inventoryIssueRecords[i]));inventoryIssueRenderEditor('استعراض من قاعدة البيانات');
 }
 
 function inventoryIssueBackToList(){
+ if(['إدخال','تعديل'].includes(inventoryIssueEditorMode)&&inventoryIssueDraft){if(!confirm('لديك مستند أو تعديلات غير محفوظة. هل تريد مغادرة الشاشة دون حفظ؟'))return;}
  inventoryIssueDraft=null;
  inventoryIssueRenderList('العودة إلى سجل السندات — بيانات قاعدة البيانات');
 }
