@@ -859,12 +859,11 @@ function storesPage(){
 }
 
 /* IASINVT003 — أمر الصرف المخزني: تخزين سحابي مباشر عبر Supabase */
-let inventoryIssueRecords=[],inventoryIssueCurrent=-1,inventoryIssueDraft=null,inventoryIssueUndo=null,inventoryIssueEditorMode='عرض';
+let inventoryIssueRecords=[],inventoryIssueCurrent=-1,inventoryIssueDraft=null,inventoryIssueUndo=null,inventoryIssueEditorMode='عرض',inventoryIssuePosting=false;
 const INVENTORY_ISSUE_RELATION='stock_issue_items';
 function inventoryIssueError(prefix,error){
- const msg=error?.message||error?.details||'خطأ غير معروف';
  console.error(prefix,error);
- alert(prefix+'\n'+msg+'\nتحقق من اتصال Supabase وصلاحية المخازن وسياسات RLS.');
+ alert(prefix+'\nتعذر إتمام العملية. راجع صلاحياتك واتصال النظام ثم حاول مجدداً.');
 }
 function inventoryIssueUser(){return currentUser?.email||currentUser?.phone||currentUser?.id||'المستخدم الحالي'}
 function inventoryIssueMeta(){
@@ -1002,7 +1001,7 @@ function inventoryIssueRenderEditor(mode='إدخال'){
  const editable=!locked&&(mode==='إدخال'||mode==='تعديل');
  const items=(d.items||[]).map((x,i)=>inventoryIssueItemRow(x,i)).join('');
  const itemOptions=(db.inventoryItems||[]).map(x=>'<option value="'+esc(x.code)+'">'+esc(x.name)+'</option>').join('');
- const postButton=d.id&&!locked?'<button class="success no-print" onclick="inventoryIssuePost()">ترحيل مخزني</button>':'';
+ const postButton=d.id&&!locked?'<button class="success no-print" data-ii-post onclick="inventoryIssuePost()" '+(inventoryIssuePosting?'disabled':'')+'>ترحيل مخزني</button>':'';
  let body='<datalist id="iiItemCodes">'+itemOptions+'</datalist>'+
  '<section class="panel ii-head-panel"><div class="panel-title">رأس أمر الصرف المخزني <b>'+esc(d.issueNo||'جديد')+'</b></div><div class="panel-body"><div class="gl-issue-form ii-form-onyx">'+
  '<label class="gl-issue-field"><span>نوع الصرف</span><select id="iiType"><option value="1" '+(d.issueType==='1'?'selected':'')+'>أمر صرف مخزني</option></select></label>'+
@@ -1081,33 +1080,33 @@ function inventoryIssueOpeningBalance(){
 }
 async function inventoryIssuePost(){
  const d=inventoryIssueDraft;
+ if(inventoryIssuePosting)return;
  if(!d?.id){alert('احفظ أمر الصرف أولاً قبل الترحيل.');return}
  if(d.posted){alert('هذا الأمر مرحّل مسبقاً ولا يمكن تكرار ترحيله.');return}
  if(!confirm('سيتم التحقق من أرصدة جميع الأصناف والمخازن ثم خصمها وتسجيل الحركات وترحيل الأمر كوحدة ذرية واحدة. هل تريد المتابعة؟'))return;
+ inventoryIssuePosting=true;
+ const postButton=document.querySelector('#view .gl-inventory-issue [data-ii-post]');
+ if(postButton){postButton.disabled=true;postButton.textContent='جارٍ الترحيل…';}
  try{
   const {data,error}=await sb.rpc('post_stock_issue_order',{p_order_id:d.id});
   if(error)throw error;
   await inventoryIssueLoad();
   const i=inventoryIssueRecords.findIndex(x=>x.id===d.id);
-  if(i<0)throw new Error('نجح رد الترحيل لكن تعذر إعادة قراءة الأمر من قاعدة البيانات.');
+  if(i<0)throw new Error('تعذر إعادة قراءة السند بعد الترحيل.');
   inventoryIssueCurrent=i;inventoryIssueDraft=JSON.parse(JSON.stringify(inventoryIssueRecords[i]));
-  inventoryIssueRenderEditor('تم الترحيل الذري بنجاح');
-  alert('تم ترحيل أمر الصرف '+(data?.issue_no||d.issueNo)+' بنجاح. سُجلت '+(data?.movement_count||0)+' حركة صرف وخُصمت الأرصدة في معاملة واحدة.');
+  inventoryIssueRenderEditor('تم الترحيل بنجاح');
+  alert('تم ترحيل أمر الصرف '+(data?.issue_no||d.issueNo)+' بنجاح.');
  }catch(e){
   const m=String(e?.message||e||'');
-  if(m.includes('INSUFFICIENT_STOCK|')){
-   const p=m.split('INSUFFICIENT_STOCK|')[1]?.split('|')||[];
-   alert('رفض الترحيل: الرصيد غير كافٍ. الصنف: '+(p[0]||'—')+'، المخزن: '+(p[1]||'—')+'، المتاح: '+(p[2]||'—')+'، المطلوب: '+(p[3]||'—')+'. لم تُخصم أي كمية.');
-  }else if(m.includes('STOCK_BALANCE_NOT_INITIALIZED|')){
-   const p=m.split('STOCK_BALANCE_NOT_INITIALIZED|')[1]?.split('|')||[];
-   alert('رفض الترحيل: لا يوجد رصيد افتتاحي للصنف '+(p[0]||'')+' في المخزن '+(p[1]||'')+'. استخدم «تأسيس رصيد افتتاحي للصنف/المخزن» ثم أعد المحاولة.');
-  }else if(m.includes('STOCK_ISSUE_ALREADY_POSTED')){
-   alert('رفض الترحيل: هذا الأمر مرحّل مسبقاً. لم تُكرر الحركة.');
-  }else if(m.includes('STOCK_PERMISSION_DENIED')){
-   alert('رفض الترحيل: لا تملك صلاحية إدارة مخزون هذه المؤسسة.');
-  }else{
-   inventoryIssueError('فشل ترحيل أمر الصرف؛ لم يتم إعلان النجاح.',e);
-  }
+  if(m.includes('INSUFFICIENT_STOCK|'))alert('رفض الترحيل: الرصيد غير كافٍ. لم تُخصم أي كمية.');
+  else if(m.includes('STOCK_BALANCE_NOT_INITIALIZED|'))alert('رفض الترحيل: لا يوجد رصيد افتتاحي لأحد الأصناف في المخزن.');
+  else if(m.includes('STOCK_ISSUE_ALREADY_POSTED'))alert('رفض الترحيل: هذا الأمر مرحّل مسبقاً. لم تُكرر الحركة.');
+  else if(m.includes('STOCK_PERMISSION_DENIED'))alert('رفض الترحيل: لا تملك صلاحية إدارة مخزون هذه المؤسسة.');
+  else inventoryIssueError('فشل ترحيل أمر الصرف؛ لم يتم إعلان النجاح.',e);
+ }finally{
+  inventoryIssuePosting=false;
+  const button=document.querySelector('#view .gl-inventory-issue [data-ii-post]');
+  if(button&&!inventoryIssueDraft?.posted){button.disabled=false;button.textContent='ترحيل مخزني';}
  }
 }
 
@@ -3715,6 +3714,31 @@ body:has(.gl-inventory-issue) #view{width:100%!important;max-width:none!importan
 <style id="iasinvt003-search-modal">
 .ii-search-result{display:grid!important;grid-template-columns:1fr 1fr 1.5fr .8fr!important;gap:8px!important;width:100%!important;text-align:right!important;padding:10px!important;margin:3px 0!important;background:#edf3f8!important;border:1px solid #a7bacb!important;color:#1d405e!important}
 .ii-search-result b{font-weight:700!important}
+</style>
+<style id="iasinvt003-safe-polish">
+/* Strictly scoped presentation and assistant clearance for IASINVT003 only */
+#view .gl-inventory-issue .gl-classic-head{padding:5px 10px!important;min-height:48px!important;gap:6px!important}
+#view .gl-inventory-issue .gl-classic-head-meta span{padding:3px 6px!important;line-height:1.25!important}
+#view .gl-inventory-issue .gl-classic-head-title{line-height:1.25!important}
+#view .gl-inventory-issue .gl-classic-side{gap:3px!important}
+#view .gl-inventory-issue .gl-classic-side button{min-height:40px!important;height:40px!important}
+#view .gl-inventory-issue .gl-classic-content{padding:5px!important}
+#view .gl-inventory-issue .ii-head-panel .panel-body{padding:5px!important}
+#view .gl-inventory-issue .ii-lines-panel .panel-body{padding:5px!important}
+#view .gl-inventory-issue .gl-issue-total{position:relative!important;z-index:1!important}
+#ofuqAiLauncher{z-index:9990!important}
+#ofuqAiPanel{z-index:9991!important}
+@media(max-width:650px){
+ #view .gl-inventory-issue .gl-classic-head{min-height:42px!important;padding:3px 5px!important}
+ #view .gl-inventory-issue .gl-classic-head-meta span{font-size:8px!important;padding:2px 3px!important}
+ #view .gl-inventory-issue .gl-classic-head-title{font-size:12px!important}
+ #view .gl-inventory-issue .gl-classic-side button{min-height:37px!important;height:37px!important}
+ #view .gl-inventory-issue .gl-classic-foot{padding-bottom:5px!important}
+ #view .gl-inventory-issue .gl-classic-content{padding-bottom:12px!important}
+ #view .gl-inventory-issue ~ #ofuqAiLauncher,
+ body:has(#view .gl-inventory-issue) #ofuqAiLauncher{display:none!important}
+ body:has(#view .gl-inventory-issue) #ofuqAiPanel{max-height:45dvh!important}
+}
 </style>
 </body></html>
 
