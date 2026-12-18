@@ -3688,4 +3688,16 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
 }
 </style>
 
+
+<style id="iasinvt003-top-gap-fix">
+/* IASINVT003 only: remove inherited top padding that pushes the voucher fields down below the header. */
+@media(max-width:760px){
+ #view .gl-inventory-issue .gl-classic-content{padding-top:3px!important;margin-top:0!important}
+ #view .gl-inventory-issue .ii-head-panel{margin-top:0!important;padding-top:0!important}
+ #view .gl-inventory-issue .ii-head-panel>.panel-body{padding-top:4px!important;margin-top:0!important}
+ #view .gl-inventory-issue .ii-head-panel>.panel-title{display:none!important;margin:0!important;padding:0!important}
+ #view .gl-inventory-issue .gl-issue-form{margin-top:0!important;padding-top:0!important;align-content:start!important}
+}
+</style>
+
 </body></html>
