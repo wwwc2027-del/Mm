@@ -3233,7 +3233,8 @@ function accountModal(code='',parentCode=''){
  const body='<div class="gridform">'+
  '<div class="field"><label>رقم الحساب</label><input id="acode" value="'+esc(a.code||'')+'" '+(code?'readonly':'')+' inputmode="numeric"></div>'+
  '<div class="field wide"><label>اسم الحساب العربي</label><input id="aname" value="'+esc(a.name||'')+'" maxlength="180"></div>'+
- '<div class="field"><label>الحساب الأب</label><select id="aparent"><option value="">حساب رئيسي</option>'+parentOptions+'</select></div>'+
+ '<div class="field"><label>الحساب الأب</label><select id="aparent"><option value="">بدون حساب أب</option>'+parentOptions+'</select></div>'+
+ '<div class="field"><label>تصنيف الحساب</label><select id="atype"><option value="رئيسي" '+((a.type||(!parent?'رئيسي':'فرعي'))==='رئيسي'?'selected':'')+'>رئيسي</option><option value="فرعي" '+((a.type||(!parent?'رئيسي':'فرعي'))==='فرعي'?'selected':'')+'>فرعي</option></select></div>'+
  '<div class="field"><label>طبيعة الحساب</label><select id="anature"><option value="مدين" '+((a.nature||'مدين')==='مدين'?'selected':'')+'>مدين</option><option value="دائن" '+(a.nature==='دائن'?'selected':'')+'>دائن</option></select></div>'+
  '<div class="field"><label>نوع التقرير</label><select id="areport"><option value="الميزانية العمومية" '+((a.report||'الميزانية العمومية')==='الميزانية العمومية'?'selected':'')+'>الميزانية العمومية</option><option value="الأرباح والخسائر" '+(a.report==='الأرباح والخسائر'?'selected':'')+'>الأرباح والخسائر</option></select></div>'+
  '<div class="field"><label>قابل للترحيل</label><select id="apostable"><option value="false" '+((a.isPostable===undefined?!!parent:a.isPostable)?'':'selected')+'>لا — تجميعي</option><option value="true" '+((a.isPostable===undefined?!!parent:a.isPostable)?'selected':'')+'>نعم — تحليلي</option></select></div>'+
@@ -3242,7 +3243,7 @@ function accountModal(code='',parentCode=''){
   const c=val('acode').trim(),n=val('aname').trim(),p=val('aparent')||null;
   if(!c||!n)return alert('أدخل رقم الحساب واسمه.');
   try{
-   await chartAccountRpc('upsert',{account_code:c,parent_code:p,account_name:n,nature:val('anature'),report_type:val('areport'),is_postable:val('apostable')==='true',is_active:val('aactive')==='true'});
+   await chartAccountRpc('upsert',{account_code:c,parent_code:p,account_name:n,account_type:val('atype'),nature:val('anature'),report_type:val('areport'),is_postable:val('apostable')==='true',is_active:val('aactive')==='true'});
    closeModal();await accountsPage();
   }catch(e){alert('لم يتم حفظ الحساب: '+e.message);}
  });
