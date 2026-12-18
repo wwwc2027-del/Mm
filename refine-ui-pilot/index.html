@@ -310,6 +310,33 @@ nav details button:before{color:#168ba2}
 }
 </style>
 
+
+<style id="iasinvt003-mobile-form-density">
+/* IASINVT003 only: keep the voucher header compact on narrow phones so item lines enter the first viewport. */
+@media(max-width:620px){
+ .gl-inventory-issue .gl-classic-head{padding:5px 7px!important;gap:3px!important}
+ .gl-inventory-issue .gl-classic-head-title{padding:4px 5px!important;font-size:14px!important;line-height:1.25!important}
+ .gl-inventory-issue .gl-classic-head-meta{gap:3px!important;font-size:10px!important}
+ .gl-inventory-issue .gl-classic-content{padding:4px!important}
+ .gl-inventory-issue .ii-head-panel .panel-body{padding:4px!important}
+ .gl-inventory-issue .gl-issue-form{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:4px 6px!important}
+ .gl-inventory-issue .gl-issue-field{grid-column:auto!important;grid-row:auto!important;gap:3px!important;font-size:10px!important}
+ .gl-inventory-issue .gl-issue-field>span{flex:0 0 68px!important;min-width:0!important;font-size:10px!important;white-space:normal!important;line-height:1.15!important}
+ .gl-inventory-issue .gl-issue-field input:not([type=checkbox]),
+ .gl-inventory-issue .gl-issue-field select{height:25px!important;padding:2px 4px!important;font-size:11px!important}
+ .gl-inventory-issue .gl-issue-field:nth-child(10){grid-column:1/-1!important}
+ .gl-inventory-issue .gl-issue-request-row{grid-column:1/-1!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:4px!important}
+ .gl-inventory-issue .gl-issue-request-row .gl-issue-field{grid-column:auto!important;grid-row:auto!important}
+ .gl-inventory-issue .gl-issue-cost-method{grid-column:1/-1!important}
+ .gl-inventory-issue .ii-row-spacer{display:none!important}
+ .gl-inventory-issue .panel:has(.gl-issue-table) .panel-body{padding:4px!important}
+ .gl-inventory-issue .panel:has(.gl-issue-table) .actions button{min-height:25px!important;padding:2px 6px!important;font-size:9px!important}
+ .gl-inventory-issue .gl-issue-table-wrap{min-height:125px!important;max-height:34vh!important}
+ .gl-inventory-issue .gl-issue-table th{padding:5px 4px!important;font-size:10px!important}
+ .gl-inventory-issue .gl-classic-foot{font-size:9px!important;min-height:25px!important}
+ .gl-inventory-issue .gl-classic-foot span{padding:3px 5px!important}
+}
+</style>
 </head>
 <body class="logged-out"><section class="login-screen" id="loginScreen"><div class="login-card"><div class="login-top"><h2>مركز أفق — نظام أونكس برو ERP</h2><small>نظام الإدارة المالية والإدارية المتكامل</small></div><div class="login-content"><div class="login-brand"><div><strong>ONYX Pro</strong><br><span>ERP Solutions</span><p>حلول إدارة وتنظيم الموارد</p></div></div><div><div class="login-fields"><div class="field"><label for="loginYear">السنة</label><select id="loginYear"></select></div><div class="field"><label for="loginLang">اللغة</label><select id="loginLang"><option value="ar">1 — عربي</option><option value="en">2 — English</option></select></div><div class="field"><label for="loginCompany">الوحدة المحاسبية</label><select id="loginCompany"><option value="1">1 — مركز أفق</option></select></div><div class="field"><label for="loginUser">البريد الإلكتروني</label><input id="loginUser" type="email" dir="ltr" placeholder="name@example.com" autocomplete="username"></div><div class="field"><label for="loginBranch">رقم الفرع</label><select id="loginBranch"><option value="1">1 — الفرع الرئيسي</option></select></div><div class="field"><label for="loginCompanyName">الشركة</label><select id="loginCompanyName"><option value="1">1 — مركز أفق للاستشارات والإدارة</option></select></div><div class="field"><label for="loginPassword">كلمة المرور</label><input id="loginPassword" type="password" placeholder="أدخل كلمة المرور" autocomplete="current-password"></div></div><div class="login-error" id="loginError"></div><div class="login-actions"><button class="primary" onclick="login()">موافق</button><button onclick="document.getElementById('loginPassword').value='';document.getElementById('loginUser').value=''">مسح</button></div><p class="muted" style="text-align:center">تسجيل دخول آمن عبر حساب المؤسسة</p></div></div></div></section>
 <header><div class="brand"><div class="logo">أفـق</div><div><h1>نظام أفق لإدارة الموارد ERP</h1><small>نظام الإدارة المالية والإدارية المتكامل</small></div></div><div class="headinfo">الإصدار 2.0 — واجهة تشغيل محلية<br><span id="today"></span><button onclick="logout()">خروج</button></div></header>
