@@ -1116,6 +1116,7 @@ async function inventoryIssuePage(){
  window.currentPage='inventoryIssue';
  try{
   await inventoryIssueLoad();
+  if(!inventoryIssueCan('stock_issue_create'))inventoryIssueRenderList('عرض أوامر الصرف من قاعدة البيانات');
   /* Keep the new voucher open. Existing documents remain available through "قائمة السندات". */
   if(inventoryIssueCan('stock_issue_create')&&inventoryIssueDraft&&!inventoryIssueDraft.id){
    inventoryIssueDraft.issueNo=inventoryIssueNextNumber();
