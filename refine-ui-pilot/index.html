@@ -1322,12 +1322,23 @@ function inventoryIssueAutocompleteRender(input){
   const name=document.createElement('span');name.style.cssText='overflow:hidden;text-overflow:ellipsis;white-space:nowrap';name.appendChild(document.createTextNode(x.item_name||''));const warehouse=document.createElement('small');warehouse.textContent=x.warehouse||'';warehouse.style.cssText='display:block;color:#647789';name.appendChild(warehouse);
   const unit=document.createElement('small');unit.textContent=x.unit||'';unit.style.cssText='color:#536b80;text-align:left';
   option.append(code,name,unit);
-  option.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();e.stopPropagation();if(e.stopImmediatePropagation)e.stopImmediatePropagation();inventoryIssueAutocompleteChoose(i,e);});
-  option.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(e.stopImmediatePropagation)e.stopImmediatePropagation();});
+  option.style.touchAction='manipulation';
+  option.setAttribute('tabindex','0');
   menu.appendChild(option);
  });
- menu.addEventListener('pointerdown',e=>{const option=e.target.closest('[data-ii-option]');if(!option)return;e.preventDefault();e.stopPropagation();inventoryIssueAutocompleteChoose(Number(option.dataset.iiOption),e);},true);
- menu.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();},true);
+ // Keep the suggestion layer isolated from the voucher/table click handlers.
+ // Pointer-down only stops bubbling; selection runs once on the synthesized click.
+ menu.addEventListener('pointerdown',e=>{
+  if(e.target.closest('[data-ii-option]'))e.stopPropagation();
+ },true);
+ menu.addEventListener('click',e=>{
+  const option=e.target.closest('[data-ii-option]');
+  if(!option)return;
+  e.preventDefault();e.stopPropagation();
+  if(e.stopImmediatePropagation)e.stopImmediatePropagation();
+  inventoryIssueAutocompleteChoose(Number(option.dataset.iiOption),e);
+ },true);
+ menu.addEventListener('submit',e=>{e.preventDefault();e.stopPropagation()},true);
  document.body.appendChild(menu)
 }
 function inventoryIssueAutocompleteChoose(index,event){
@@ -4059,4 +4070,10 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
 </style>
 
 <style id="iasinvt003-live-autocomplete">#iiItemAutocompleteMenu [data-ii-option]:hover,#iiItemAutocompleteMenu [data-ii-option].active{background:#dcecf8!important}#iiItemAutocompleteMenu [data-ii-option]:last-child{border-bottom:0}@media(max-width:700px){#iiItemAutocompleteMenu{font-size:12px!important;max-height:42vh!important}#iiItemAutocompleteMenu [data-ii-option]{padding:10px 8px!important}}</style>
+<style id="iasinvt003-autocomplete-click-isolation">
+/* IASINVT003: autocomplete choices must never bubble into voucher actions or print controls. */
+#iiItemAutocompleteMenu{pointer-events:auto!important;touch-action:pan-y!important}
+#iiItemAutocompleteMenu [data-ii-option]{pointer-events:auto!important;touch-action:manipulation!important;-webkit-tap-highlight-color:transparent}
+@media print{#iiItemAutocompleteMenu{display:none!important}}
+</style>
 </body></html>
