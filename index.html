@@ -859,7 +859,7 @@ function storesPage(){
 }
 
 /* IASINVT003 — أمر الصرف المخزني: تخزين سحابي مباشر عبر Supabase */
-let inventoryIssueRecords=[],inventoryIssueCurrent=-1,inventoryIssueDraft=null,inventoryIssueUndo=null,inventoryIssueEditorMode='عرض',inventoryIssuePosting=false;
+let inventoryIssueRecords=[],inventoryIssueCurrent=-1,inventoryIssueDraft=null,inventoryIssueUndo=null,inventoryIssueEditorMode='عرض',inventoryIssuePosting=false,inventoryIssueSaving=false;
 const INVENTORY_ISSUE_RELATION='stock_issue_items';
 function inventoryIssueError(prefix,error){
  console.error(prefix,error);
@@ -932,7 +932,7 @@ function inventoryIssueShell(content,status='جاهز',fullscreen=false){
  '<button title="أول سجل" onclick="inventoryIssueFirst()">⇤<small>أول سجل</small></button>'+
  '<button title="آخر سجل" onclick="inventoryIssueLast()">⇥<small>آخر سجل</small></button>'+
  '<button title="بحث" onclick="inventoryIssueFind()">⌕<small>بحث</small></button>'+
- '<button class="primary" title="حفظ" '+((!inventoryIssueDraft||inventoryIssueDraft.posted||!['إدخال','تعديل'].includes(inventoryIssueEditorMode))?'disabled ':'')+'onclick="inventoryIssueSave()">▣<small>حفظ</small></button>'+
+ '<button class="primary" data-ii-save title="حفظ" '+((!inventoryIssueDraft||inventoryIssueDraft.posted||inventoryIssueSaving||!['إدخال','تعديل'].includes(inventoryIssueEditorMode))?'disabled ':'')+'onclick="inventoryIssueSave()">▣<small>'+(inventoryIssueSaving?'جارٍ الحفظ…':'حفظ')+'</small></button>'+
  (inventoryIssueDraft?.id&&!inventoryIssueDraft?.posted?'<button class="success" title="ترحيل مخزني" data-ii-post onclick="inventoryIssuePost()" '+(inventoryIssuePosting?'disabled':'')+'>⇧<small>ترحيل</small></button>':'')+
  '<button title="تراجع" onclick="inventoryIssueUndoAction()">↶<small>تراجع</small></button>'+
  '<button title="طباعة" onclick="inventoryIssuePrint()">▤<small>طباعة</small></button>'+
@@ -1045,6 +1045,7 @@ function inventoryIssueMarkRow(tr){document.querySelectorAll('#iiItems tr').forE
 function inventoryIssueRecalc(){const rows=[...document.querySelectorAll('#iiItems .ii-qty')];const total=rows.reduce((a,x)=>a+Math.max(0,Number(x.value)||0),0);const el=document.getElementById('iiGrandTotal');if(el)el.value=total.toLocaleString('en-US',{maximumFractionDigits:3});}
 function inventoryIssueItemLookup(input){const item=(db.inventoryItems||[]).find(x=>String(x.code).toLowerCase()===input.value.trim().toLowerCase());if(!item)return;const tr=input.closest('tr');tr.querySelector('.ii-name').value=item.name||'';tr.querySelector('.ii-unit').value=item.unit||'';}
 async function inventoryIssueSave(){
+ if(inventoryIssueSaving)return;
  if(!inventoryIssueDraft){alert('لا يوجد مستند مفتوح للحفظ.');return}
  const d=inventoryIssueCapture();
  if(!d.issueNo||!d.date||!d.beneficiary){alert('أدخل رقم أمر الصرف والتاريخ والمستفيد.');return}
@@ -1053,6 +1054,9 @@ async function inventoryIssueSave(){
  if(!Number.isFinite(d.items.reduce((a,x)=>a+Number(x.qty),0))){alert('إجمالي الكميات غير صالح. راجع كميات البنود.');return}
  if(d.posted){alert('الأمر مرحّل ومقفل؛ لا يمكن حفظ تعديلات عليه.');return}
  const total=d.items.reduce((a,x)=>a+Number(x.qty),0);
+ inventoryIssueSaving=true;
+ const saveButton=document.querySelector('#view .gl-inventory-issue [data-ii-save]');
+ if(saveButton){saveButton.disabled=true;saveButton.textContent='جارٍ الحفظ…';}
  const head={id:d.id||null,workspace_id:currentAccess.workspace_id,issue_type:d.issueType,issue_no:d.issueNo,issue_date:d.date,posted:false,print_count:d.printCount,cost_center_code:d.costCenter,cost_center_name:d.costCenterName,memo:d.memo,reference_no:d.referenceNo,beneficiary:d.beneficiary,from_request:d.fromRequest,automatic:d.automatic,document_type:d.documentType,document_no:d.documentNo,cost_method:d.costMethod,total_qty:total};
  const lines=d.items.map((x,i)=>({line_no:i+1,item_code:x.itemCode,item_name:x.itemName,unit:x.unit,warehouse:x.warehouse,expiry_date:x.expiryDate,batch_no:x.batchNo,quantity:Number(x.qty)}));
  try{
@@ -1065,6 +1069,15 @@ async function inventoryIssueSave(){
   inventoryIssueRenderEditor('نجح الحفظ في Supabase');
   alert('تم حفظ أمر الصرف وبنوده بنجاح في قاعدة بيانات المؤسسة.');
  }catch(e){inventoryIssueError('فشل حفظ أمر الصرف في Supabase. لم يتم إعلان نجاح العملية.',e)}
+ finally{
+  inventoryIssueSaving=false;
+  const button=document.querySelector('#view .gl-inventory-issue [data-ii-save]');
+  if(button){
+   const canSave=!!inventoryIssueDraft&&!inventoryIssueDraft.posted&&['إدخال','تعديل'].includes(inventoryIssueEditorMode);
+   button.disabled=!canSave;
+   button.innerHTML='▣<small>حفظ</small>';
+  }
+ }
 }
 function inventoryIssueOpeningBalance(){
  const body='<div class="formgrid"><label>رمز الصنف<input id="iibCode" required></label><label>اسم الصنف<input id="iibName" required></label><label>الوحدة<input id="iibUnit" value="قطعة"></label><label>المخزن<input id="iibWarehouse" required></label><label>الرصيد الافتتاحي<input id="iibQty" type="number" min="0" step="0.001" value="0" required></label></div><div class="notice">ينشأ الرصيد مرة واحدة لكل صنف ومخزن، ويسجل كحركة وارد افتتاحية. بعد تسجيل أول حركة لا يمكن استبدال الرصيد بهذه الوظيفة؛ تتم التسويات من خلال مسار جرد معتمد.</div>';
