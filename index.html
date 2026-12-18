@@ -195,6 +195,11 @@ nav details button:before{color:#168ba2}
  .gl-inventory-issue .gl-issue-request-row label:has(#iiDocType),
  .gl-inventory-issue .gl-issue-request-row label:has(#iiDocNo){grid-column:1!important}
 }
+
+/* Keep the final cost-method row in the last row despite legacy child selectors. */
+.gl-inventory-issue .gl-issue-form>label:has(#iiCostMethod){grid-column:1/5!important;grid-row:7!important;max-width:430px!important}
+@media(max-width:900px){.gl-inventory-issue .gl-issue-form>label:has(#iiCostMethod){grid-column:auto!important;grid-row:auto!important}}
+@media(max-width:620px){.gl-inventory-issue .gl-issue-form>label:has(#iiCostMethod){grid-column:1!important;grid-row:auto!important}}
 </style><meta name="theme-color" content="#172231">
 <meta name="description" content="أفق ERP - نظام إدارة الموارد والمؤسسة">
 <link rel="manifest" href="./manifest.webmanifest">
