@@ -12,8 +12,8 @@ module.exports = defineConfig({
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
   },
+  // User requested phone-only verification for this phase.
   projects: [
     { name: 'chromium-mobile', use: { ...devices['Pixel 7'] } },
-    { name: 'chromium-desktop', use: { ...devices['Desktop Chrome'] } },
   ],
 });
