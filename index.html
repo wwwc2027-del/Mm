@@ -955,6 +955,7 @@ function inventoryIssueRenderList(status='جاهز'){
    '<td><span class="ii-state '+(r.posted?'posted':'draft')+'">'+(r.posted?'مُرحّل':'غير مُرحّل')+'</span></td>'+
    '<td class="num">'+money(qty)+'</td><td>'+((r.items||[]).length)+'</td></tr>';
  }).join('');
+ const count=inventoryIssueRecords.length;
  const empty='<tr class="ii-empty-row"><td colspan="8"><div class="ii-empty-state"><strong>لا توجد أوامر صرف مسجلة حتى الآن</strong><span>ابدأ بإنشاء أمر صرف جديد. سيظهر المستند هنا بعد حفظه.</span><button class="primary" onclick="inventoryIssueNew()">＋ إنشاء أول أمر صرف</button></div></td></tr>';
  const body='<div class="ii-list-head"><div><h2>سجل أوامر الصرف المخزني</h2><p>استعراض المستندات ومتابعة حالتها وحركة الكميات المصروفة</p></div><div class="ii-list-actions no-print">'+
   '<button class="primary" onclick="inventoryIssueNew()">＋ أمر صرف جديد</button><button onclick="inventoryIssueFind()">بحث برقم الأمر</button><button onclick="inventoryIssueRefresh()">تحديث السجل</button><button onclick="inventoryIssuePrint()">طباعة</button></div></div>'+
