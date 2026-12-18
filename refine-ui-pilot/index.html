@@ -3185,7 +3185,7 @@ function renderAccountTreeNode(a,childrenByParent,depth=1,path=new Set()){
    '<button onclick="event.preventDefault();event.stopPropagation();toggleAccount(\''+esc(code)+'\')">'+(a.isActive===false?'تفعيل':'إيقاف')+'</button>'+
    '<button class="danger" onclick="event.preventDefault();event.stopPropagation();delAccount(\''+esc(code)+'\')">حذف</button></span>';
  const label='<span class="coa-code">'+esc(code)+'</span><span class="coa-name">'+esc(a.name)+'</span>'+
-  '<span class="coa-level">'+(a.parent?'فرعي':'رئيسي')+' · مستوى '+accountLevel(a)+'</span>'+
+  '<span class="coa-level">'+esc(a.type||(a.parent?'فرعي':'رئيسي'))+' · مستوى '+accountLevel(a)+'</span>'+
   '<span class="coa-kind">'+esc(a.nature||'—')+' · '+esc(a.report||'—')+'</span>'+
   '<span class="coa-report">'+(a.isPostable?'قابل للترحيل':'تجميعي')+' · '+(a.isActive===false?'موقوف':'نشط')+'</span>'+actions;
  const search=esc((code+' '+a.name+' '+(a.parent||'')+' '+(a.nature||'')+' '+(a.report||'')).toLowerCase());
