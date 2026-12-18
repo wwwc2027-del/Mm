@@ -1,0 +1,36 @@
+name: Refine UI Pilot Build
+
+on:
+  push:
+    branches:
+      - refine-ui-pilot
+    paths:
+      - "refine-ui-pilot/**"
+      - ".github/workflows/refine-ui-pilot.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "refine-ui-pilot/**"
+      - ".github/workflows/refine-ui-pilot.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: refine-ui-pilot
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm run build
+      - name: Upload built preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: ofuq-refine-ui-pilot-dist
+          path: refine-ui-pilot/dist/
+          if-no-files-found: error
+          retention-days: 14
