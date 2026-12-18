@@ -4661,7 +4661,7 @@ async function sysAdminDeleteGroup(id){
 function sysAdminGroupSelect(id,selected=""){return '<select id="'+id+'" onchange="sysAdminSelectedGroup=this.value;sysAdminDrawWorkspace()"><option value="">اختر المجموعة</option>'+sysAdminGroupsOptions(selected)+'</select>'}
 function sysAdminScreenTreeMarkup(){
  const known=SYS_ADMIN_SCREENS.filter(x=>x.code.toLowerCase().includes(sysAdminTreeFilter.toLowerCase())||x.name.includes(sysAdminTreeFilter));
- const unknown=[...new Set(sysAdminData.screens.map(x=>x.screen_code))].filter(code=>!SYS_SCREEN_META[code]&&code.toLowerCase().includes(sysAdminTreeFilter.toLowerCase())).map(code=>({code,name:"شاشة مسجلة",module:"OTHER"}));
+ const unknown=[...new Set([...SYS_SCREEN_CODES,...sysAdminData.screens.map(x=>x.screen_code)])].filter(code=>!SYS_SCREEN_META[code]&&code.toLowerCase().includes(sysAdminTreeFilter.toLowerCase())).map(code=>({code,name:"شاشة مسجلة",module:"OTHER"}));
  const all=[...known,...unknown];const groups=[["SYS_ADMIN","إدارة النظام"],["GL","المحاسبة"],["INV","المخزون"],["OTHER","شاشات أخرى"]];
  return groups.map(([module,label])=>{const items=all.filter(x=>x.module===module);if(!items.length)return "";return '<div class="sys-tree-group">'+label+'</div>'+items.map(x=>'<button type="button" class="sys-tree-node '+(sysAdminSelectedScreen===x.code?'selected':'')+'" onclick="sysAdminSelectScreen(\''+esc(x.code)+'\')"><span dir="ltr">'+esc(x.code)+'</span><small>'+esc(x.name)+'</small></button>').join("")}).join("")||'<div class="empty">لا توجد شاشات مطابقة للبحث.</div>';
 }
