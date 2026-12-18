@@ -3700,4 +3700,113 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
 }
 </style>
 
+
+<style id="iasinvt003-final-mobile-usability">
+/* IASINVT003 only: final mobile pass for toolbar labels, voucher density, grid scrolling, totals, audit footer and date visibility. */
+@media(max-width:700px){
+ /* Give the vertical toolbar enough width for readable Arabic labels below each icon. */
+ #view .gl-inventory-issue .gl-classic-work{grid-template-columns:60px minmax(0,1fr)!important}
+ #view .gl-inventory-issue .gl-classic-side{width:60px!important;min-width:60px!important;padding:5px 3px!important;gap:5px!important}
+ #view .gl-inventory-issue .gl-classic-side button{
+  width:54px!important;min-width:54px!important;max-width:54px!important;
+  height:58px!important;min-height:58px!important;flex:0 0 58px!important;
+  box-sizing:border-box!important;position:relative!important;
+  display:flex!important;align-items:flex-start!important;justify-content:center!important;
+  padding:0 1px 20px!important;font-size:0!important;line-height:1!important;
+ }
+ #view .gl-inventory-issue .gl-classic-side button:before{
+  position:absolute!important;top:2px!important;left:0!important;right:0!important;
+  height:30px!important;line-height:29px!important;font-size:21px!important;text-align:center!important;
+ }
+ #view .gl-inventory-issue .gl-classic-side button small{
+  display:flex!important;position:absolute!important;left:1px!important;right:1px!important;bottom:2px!important;
+  min-height:20px!important;align-items:center!important;justify-content:center!important;
+  white-space:normal!important;overflow:visible!important;text-overflow:clip!important;
+  overflow-wrap:anywhere!important;text-align:center!important;
+  color:#173b60!important;font:8px/9px Tahoma,Arial,sans-serif!important;
+ }
+ #view .gl-inventory-issue .gl-classic-side button[title="حذف"] small{color:#fff!important}
+
+ /* Compact two-column fields while reserving full width for long and date fields. */
+ #view .gl-inventory-issue .gl-classic-content{padding:3px!important}
+ #view .gl-inventory-issue .ii-head-panel>.panel-body{padding:5px!important}
+ #view .gl-inventory-issue .gl-issue-form{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:5px 7px!important;align-content:start!important;
+ }
+ #view .gl-inventory-issue .gl-issue-form>.gl-issue-field{
+  grid-column:auto!important;grid-row:auto!important;display:flex!important;
+  flex-direction:row!important;align-items:center!important;gap:4px!important;
+  min-width:0!important;max-width:100%!important;
+ }
+ #view .gl-inventory-issue .gl-issue-form>.gl-issue-field>span{
+  flex:0 0 56px!important;min-width:0!important;font-size:9px!important;
+  line-height:1.15!important;white-space:normal!important;overflow-wrap:anywhere!important;
+ }
+ #view .gl-inventory-issue .gl-issue-form>.gl-issue-field input:not([type=checkbox]),
+ #view .gl-inventory-issue .gl-issue-form>.gl-issue-field select{
+  flex:1 1 auto!important;width:1%!important;min-width:0!important;max-width:100%!important;
+  height:29px!important;box-sizing:border-box!important;font-size:12px!important;
+ }
+ #view .gl-inventory-issue .gl-issue-form>.gl-issue-field:has(#iiType),
+ #view .gl-inventory-issue .gl-issue-form>.gl-issue-field:has(#iiDate),
+ #view .gl-inventory-issue .gl-issue-form>.gl-issue-field:has(#iiMemo),
+ #view .gl-inventory-issue .gl-issue-form>.gl-issue-field:has(#iiBeneficiary),
+ #view .gl-inventory-issue .gl-issue-form>.gl-issue-request-row,
+ #view .gl-inventory-issue .gl-issue-form>.gl-issue-cost-method{grid-column:1/-1!important}
+ #view .gl-inventory-issue .gl-issue-form>.gl-issue-field:has(#iiDate)>span{flex-basis:72px!important}
+ #view .gl-inventory-issue .gl-issue-form>.gl-issue-field:has(#iiDate) input{
+  min-width:190px!important;width:100%!important;font-size:14px!important;
+ }
+ #view .gl-inventory-issue .gl-issue-form>.gl-issue-field:has(#iiMemo),
+ #view .gl-inventory-issue .gl-issue-form>.gl-issue-field:has(#iiBeneficiary){align-items:flex-start!important}
+ #view .gl-inventory-issue .gl-issue-form>.gl-issue-field:has(#iiMemo) input,
+ #view .gl-inventory-issue .gl-issue-form>.gl-issue-field:has(#iiBeneficiary) input{min-height:38px!important}
+ #view .gl-inventory-issue .gl-issue-form>.gl-issue-request-row{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:6px!important;padding:6px!important;
+ }
+ #view .gl-inventory-issue .gl-issue-form>.gl-issue-request-row .gl-issue-field>span{flex-basis:72px!important}
+ #view .gl-inventory-issue .gl-issue-form>.gl-issue-cost-method{margin-top:0!important}
+
+ /* Keep every stock column available through a clearly visible horizontal swipe/scroll area. */
+ #view .gl-inventory-issue .gl-issue-table-wrap{
+  display:block!important;width:100%!important;max-width:100%!important;
+  overflow-x:auto!important;overflow-y:auto!important;
+  -webkit-overflow-scrolling:touch!important;touch-action:pan-x pan-y!important;
+  overscroll-behavior-x:contain!important;scrollbar-width:auto!important;
+ }
+ #view .gl-inventory-issue .gl-issue-table{width:max-content!important;min-width:1050px!important;table-layout:auto!important}
+ #view .gl-inventory-issue .gl-issue-table th,
+ #view .gl-inventory-issue .gl-issue-table td{white-space:nowrap!important}
+ #view .gl-inventory-issue .gl-issue-table-wrap::-webkit-scrollbar{height:12px!important}
+ #view .gl-inventory-issue .gl-issue-table-wrap::-webkit-scrollbar-thumb{background:#416da8!important;border-radius:8px!important}
+
+ /* Make total and print-second-form row visible immediately after the grid. */
+ #view .gl-inventory-issue .gl-issue-total{
+  display:flex!important;flex-direction:row!important;align-items:center!important;
+  justify-content:space-between!important;gap:6px!important;flex-wrap:wrap!important;
+  min-height:44px!important;margin:5px 0 0!important;padding:6px!important;
+ }
+ #view .gl-inventory-issue .gl-issue-total label{font-size:10px!important;gap:5px!important}
+ #view .gl-inventory-issue .gl-issue-total input{max-width:118px!important;height:28px!important}
+
+ /* Keep audit data in a compact, readable footer rather than allowing clipped single-line text. */
+ #view .gl-inventory-issue .gl-classic-foot{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:2px!important;min-height:0!important;height:auto!important;
+  padding:4px!important;overflow:visible!important;align-items:start!important;
+ }
+ #view .gl-inventory-issue .gl-classic-foot>div{
+  display:flex!important;flex-direction:column!important;gap:2px!important;
+  min-width:0!important;overflow-wrap:anywhere!important;
+ }
+ #view .gl-inventory-issue .gl-classic-foot>div:last-child{grid-column:1/-1!important}
+ #view .gl-inventory-issue .gl-classic-foot span{
+  display:block!important;white-space:normal!important;overflow-wrap:anywhere!important;
+  font-size:9px!important;line-height:1.25!important;padding:2px 3px!important;
+ }
+}
+</style>
+
 </body></html>
