@@ -3546,6 +3546,61 @@ body:has(.gl-inventory-issue) #view{width:100%!important;max-width:none!importan
 }
 </style>
 
+<style id="iasinvt003-dedicated-mobile-screen">
+/* When IASINVT003 is selected, make it the entire application on mobile.
+   Hide the ERP shell around it; retain the module's own header, commands and return action. */
+@media(max-width:900px){
+ body:has(#view .gl-inventory-issue){overflow:hidden!important;width:100%!important;height:100%!important}
+ body:has(#view .gl-inventory-issue)>header,
+ body:has(#view .gl-inventory-issue)>.statusbar,
+ body:has(#view .gl-inventory-issue)>.shell>.classic-tree,
+ body:has(#view .gl-inventory-issue)>.shell>main>.classic-toolbar{display:none!important}
+ body:has(#view .gl-inventory-issue)>.shell{
+  display:block!important;position:static!important;width:100%!important;min-height:0!important;
+  height:auto!important;margin:0!important;padding:0!important;
+ }
+ body:has(#view .gl-inventory-issue)>.shell>main{
+  display:block!important;position:static!important;width:100%!important;min-width:0!important;
+  height:auto!important;min-height:0!important;margin:0!important;padding:0!important;
+ }
+ body:has(#view .gl-inventory-issue) #view{
+  display:block!important;position:fixed!important;inset:0!important;z-index:10000!important;
+  width:100%!important;max-width:none!important;height:100%!important;height:100dvh!important;
+  min-height:0!important;margin:0!important;padding:0!important;overflow:hidden!important;
+  background:#c8d9eb!important;
+ }
+ #view .gl-inventory-issue{
+  position:relative!important;inset:auto!important;display:flex!important;flex-direction:column!important;
+  width:100%!important;max-width:none!important;height:100%!important;height:100dvh!important;
+  min-height:0!important;margin:0!important;padding:0!important;overflow:hidden!important;
+ }
+ #view .gl-inventory-issue .gl-classic-head{flex:0 0 auto!important}
+ #view .gl-inventory-issue .gl-classic-work{
+  display:flex!important;flex:1 1 0!important;flex-direction:column!important;
+  width:100%!important;min-width:0!important;min-height:0!important;overflow:hidden!important;
+ }
+ #view .gl-inventory-issue .gl-classic-side{
+  display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;
+  grid-auto-rows:minmax(42px,auto)!important;gap:5px!important;
+  flex:0 0 auto!important;width:100%!important;height:auto!important;max-height:none!important;
+  min-width:0!important;margin:0!important;padding:6px!important;overflow:visible!important;
+ }
+ #view .gl-inventory-issue .gl-classic-side button{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  width:100%!important;min-width:0!important;min-height:40px!important;height:auto!important;
+  margin:0!important;padding:4px 2px!important;font-size:11px!important;line-height:1.2!important;
+  white-space:normal!important;text-align:center!important;overflow-wrap:anywhere!important;
+ }
+ #view .gl-inventory-issue .gl-classic-side .gl-classic-back{grid-column:1/-1!important}
+ #view .gl-inventory-issue .gl-classic-content{
+  display:block!important;flex:1 1 0!important;width:100%!important;min-width:0!important;
+  min-height:0!important;height:auto!important;margin:0!important;padding:6px!important;overflow:auto!important;
+ }
+ #view .gl-inventory-issue .gl-classic-foot{display:flex!important;flex:0 0 auto!important;width:100%!important;max-height:38px!important;overflow:auto!important}
+ #view .gl-inventory-issue .gl-issue-table-wrap{width:100%!important;max-width:100%!important;overflow:auto!important}
+}
+</style>
+
 </body></html>
 
 
