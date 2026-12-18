@@ -592,7 +592,7 @@ const SUPABASE_KEY="sb_publishable_Ri3ogHxD3VaA8ZQzMc-htg_aiMfGPyj";
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
 let currentUser=null,currentAccess=null;
 const PAGE_PERMISSION={home:"dashboard",accounts:"accounting",banks:"accounting",opening:"accounting",journal:"accounting",receipts:"accounting",payments:"accounting",ledger:"accounting",reports:"accounting",audit:"accounting",backup:"backup",users:"accounting",settings:"settings",glSetup:"accounting",hr:"hr",assets:"assets",stores:"stores",purchases:"purchases",sales:"sales",projects:"projects",manufacturing:"manufacturing",cheques:"accounting",inventoryIssue:"stores"};
-const MODULES=[["dashboard","لوحة التحكم"],["accounting","النظام المالي — للمدير فقط مؤقتاً"],["reports","التقارير المالية — للمدير فقط مؤقتاً"],["stores","المخازن"],["purchases","المشتريات"],["sales","المبيعات"],["hr","الموارد البشرية"],["assets","الأصول"],["projects","المشاريع"],["manufacturing","المعامل والورش"],["audit","التدقيق المركزي — المدير فقط"],["backup","النسخ الاحتياطي"],["settings","الإعدادات"],["users","إدارة المستخدمين — المدير فقط"]];
+const MODULES=[["dashboard","لوحة التحكم"],["accounting","النظام المالي — للمدير فقط مؤقتاً"],["reports","التقارير المالية — للمدير فقط مؤقتاً"],["stores","المخازن"],["purchases","المشتريات"],["sales","المبيعات"],["hr","الموارد البشرية"],["assets","الأصول"],["projects","المشاريع"],["manufacturing","المعامل والورش"],["stock_issue_unpost","إلغاء ترحيل أمر الصرف المخزني"],["audit","التدقيق المركزي — المدير فقط"],["backup","النسخ الاحتياطي"],["settings","الإعدادات"],["users","إدارة المستخدمين — المدير فقط"]];
 function isAdmin(){return currentAccess?.role==="admin"}
 function hasPermission(key){return isAdmin()||(!["accounting","reports","users"].includes(key)&&currentAccess?.permissions?.[key]===true)}
 function applyPermissions(){document.querySelectorAll("#nav button[data-page]").forEach(b=>{const k=PAGE_PERMISSION[b.dataset.page];b.hidden=!!k&&!hasPermission(k)});document.querySelectorAll("#nav details").forEach(d=>{d.hidden=!Array.from(d.querySelectorAll("button[data-page]")).some(b=>!b.hidden)});}
@@ -1077,7 +1077,7 @@ function inventoryIssueMeta(){
  return {branch:(currentAccess&&(currentAccess.workspace_name||currentAccess.branch_name))||'الفرع الحالي',year:n.getFullYear(),date:n.toLocaleDateString('ar'),user:inventoryIssueUser()};
 }
 function inventoryIssueFromCloud(row){
- return {id:row.id,workspaceId:row.workspace_id,issueType:row.issue_type,issueNo:row.issue_no,date:row.issue_date,posted:row.posted,printCount:row.print_count,costCenter:row.cost_center_code||'',costCenterName:row.cost_center_name||'',memo:row.memo||'',referenceNo:row.reference_no||'',beneficiary:row.beneficiary,fromRequest:row.from_request,automatic:row.automatic,documentType:row.document_type||'',documentNo:row.document_no||'',costMethod:row.cost_method,items:(row[INVENTORY_ISSUE_RELATION]||[]).sort((a,b)=>a.line_no-b.line_no).map(x=>({itemCode:x.item_code,itemName:x.item_name,unit:x.unit||'',warehouse:x.warehouse,expiryDate:x.expiry_date||'',batchNo:x.batch_no||'',qty:String(x.quantity)})),createdAt:row.created_at,createdBy:row.created_by,updatedAt:row.updated_at,updatedBy:row.updated_by};
+ return {id:row.id,workspaceId:row.workspace_id,issueType:row.issue_type,issueNo:row.issue_no,date:row.issue_date,posted:row.posted,unpostedAt:row.unposted_at||null,unpostedBy:row.unposted_by||null,unpostReason:row.unpost_reason||'',printCount:row.print_count,costCenter:row.cost_center_code||'',costCenterName:row.cost_center_name||'',memo:row.memo||'',referenceNo:row.reference_no||'',beneficiary:row.beneficiary,fromRequest:row.from_request,automatic:row.automatic,documentType:row.document_type||'',documentNo:row.document_no||'',costMethod:row.cost_method,items:(row[INVENTORY_ISSUE_RELATION]||[]).sort((a,b)=>a.line_no-b.line_no).map(x=>({itemCode:x.item_code,itemName:x.item_name,unit:x.unit||'',warehouse:x.warehouse,expiryDate:x.expiry_date||'',batchNo:x.batch_no||'',qty:String(x.quantity)})),createdAt:row.created_at,createdBy:row.created_by,updatedAt:row.updated_at,updatedBy:row.updated_by};
 }
 async function inventoryIssueLoad(){
  if(!currentUser||!currentAccess?.workspace_id)throw new Error('حساب المستخدم غير مرتبط بمؤسسة.');
@@ -1149,6 +1149,7 @@ function inventoryIssueShell(content,status='جاهز',fullscreen=false){
  '<button title="رجوع إلى البرامج" onclick="showPage(&quot;home&quot;)">↩<small>رجوع</small></button>'+
  '<button title="طباعة" onclick="inventoryIssuePrint()">▤<small>طباعة</small></button>'+
  '<button class="success" title="ترحيل مخزني" data-ii-post onclick="inventoryIssuePost()" '+((!inventoryIssueDraft?.id||inventoryIssueDraft?.posted||inventoryIssueSaving||inventoryIssuePosting||['إدخال','تعديل'].includes(inventoryIssueEditorMode))?'disabled':'')+'>⇧<small>ترحيل</small></button>'+
+ (hasPermission('stock_issue_unpost')?'<button class="danger" title="إلغاء الترحيل" data-ii-unpost onclick="inventoryIssueUnpost()" '+((!inventoryIssueDraft?.id||!inventoryIssueDraft?.posted||inventoryIssueSaving||inventoryIssuePosting)?'disabled':'')+'>↶<small>إلغاء الترحيل</small></button>':'')+
  '</aside></div>'+
  '<footer class="gl-classic-foot"><div><span>تاريخ الإدخال: '+esc(inventoryIssueDraft?.createdAt||'—')+'</span><span>تاريخ آخر تعديل: '+esc(inventoryIssueDraft?.updatedAt||'—')+'</span></div><div><span>مدخل السجل: '+esc(inventoryIssueDraft?.createdBy||'—')+'</span><span>معدل السجل: '+esc(inventoryIssueDraft?.updatedBy||'—')+'</span></div><div><span>كود الشاشة: IASINVT003</span><span>الإصدار: 1.0</span><span>الحالة: '+esc(status)+'</span></div></footer></section>';
 }
@@ -1379,6 +1380,36 @@ function inventoryIssueOpeningBalance(){
    closeModal();alert('تم تأسيس الرصيد الافتتاحي وتسجيل حركة الوارد في دفتر المخزون.');inventoryIssueRenderEditor('تم تأسيس رصيد المخزن');
   }catch(e){inventoryIssueError('تعذر تأسيس الرصيد الافتتاحي.',e)}
  });
+}
+async function inventoryIssueUnpost(){
+ const d=inventoryIssueDraft;
+ if(!hasPermission('stock_issue_unpost')){alert('لا تملك صلاحية إلغاء الترحيل. راجع مدير النظام.');return}
+ if(!d?.id||!d.posted){alert('افتح سنداً مرحّلاً لإلغاء ترحيله.');return}
+ if(inventoryIssueSaving||inventoryIssuePosting)return;
+ if(!confirm('سيتم عكس حركة الصرف وإعادة الكميات إلى المخزون. إذا وُجدت حركات لاحقة للصنف/المخزن فسيُرفض الإلغاء لحماية الأرصدة. هل تريد المتابعة؟'))return;
+ const reason=prompt('اكتب سبب إلغاء الترحيل (5 أحرف على الأقل):','تصحيح مستند الصرف');
+ if(reason===null)return;
+ if(reason.trim().length<5||reason.trim().length>500){alert('سبب الإلغاء يجب أن يكون من 5 إلى 500 حرف.');return}
+ inventoryIssuePosting=true;inventoryIssueSetBusyUi(true);
+ try{
+  const {data,error}=await sb.rpc('unpost_stock_issue_order',{p_order_id:d.id,p_reason:reason.trim()});
+  if(error)throw error;
+  await inventoryIssueLoad();
+  const i=inventoryIssueRecords.findIndex(x=>x.id===d.id);
+  if(i>=0){inventoryIssueCurrent=i;inventoryIssueDraft=JSON.parse(JSON.stringify(inventoryIssueRecords[i]));}
+  inventoryIssueEditorMode='عرض';
+  inventoryIssueRenderEditor('تم إلغاء الترحيل وإعادة الكميات');
+  alert('تم إلغاء ترحيل الأمر '+(data?.issue_no||d.issueNo)+' وإعادة الكميات للمخزون. السند مقفل ولا يمكن تعديله أو ترحيله مجدداً.');
+ }catch(e){
+  console.error('IASINVT003 unpost failed',e);
+  const msg=String(e?.message||e);
+  let friendly='تعذر إلغاء الترحيل: '+msg;
+  if(msg.includes('STOCK_ISSUE_HAS_SUBSEQUENT_MOVEMENTS'))friendly='رُفض الإلغاء: توجد حركة مخزنية لاحقة على أحد الأصناف/المخازن. لا يمكن عكس السند بأمان.';
+  else if(msg.includes('STOCK_UNPOST_PERMISSION_DENIED'))friendly='لا تملك صلاحية إلغاء الترحيل لهذا السند.';
+  else if(msg.includes('STOCK_ISSUE_MOVEMENTS_INCOMPLETE'))friendly='تعذر الإلغاء: سجل حركات الصرف غير مكتمل، ويلزم فحصه قبل عكس الرصيد.';
+  else if(msg.includes('STOCK_ISSUE_ALREADY_UNPOSTED'))friendly='سبق إلغاء ترحيل هذا السند.';
+  alert(friendly);
+ }finally{inventoryIssuePosting=false;inventoryIssueSetBusyUi(false);}
 }
 async function inventoryIssuePost(){
  if(inventoryIssueSaving){alert('انتظر حتى ينتهي الحفظ.');return}
@@ -3933,5 +3964,10 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
 #view .gl-inventory-issue .gl-classic-side button[title="ترحيل مخزني"] small{color:#175b35!important;font-weight:bold!important;}
 #view .gl-inventory-issue .gl-classic-side button[title="رجوع إلى البرامج"]{margin-top:0!important;}
 @media(max-width:700px){#view .gl-inventory-issue .gl-classic-side{max-height:calc(100dvh - 150px)!important;}#view .gl-inventory-issue .gl-classic-side button{flex-basis:48px!important;width:48px!important;min-width:48px!important;max-width:48px!important;height:48px!important;min-height:48px!important;padding:0 1px 13px!important;}}
+<style id="iasinvt003-unpost-action">
+#view .gl-inventory-issue .gl-classic-side button[title="إلغاء الترحيل"]{order:100!important;border:2px solid #9a5b19!important;background:linear-gradient(#fff4df,#f0d09c)!important}
+#view .gl-inventory-issue .gl-classic-side button[title="إلغاء الترحيل"]:before{color:#8a4b0b!important}
+#view .gl-inventory-issue .gl-classic-side button[title="إلغاء الترحيل"] small{color:#713b08!important;font-weight:bold!important}
+</style>
 </style>
 </body></html>
