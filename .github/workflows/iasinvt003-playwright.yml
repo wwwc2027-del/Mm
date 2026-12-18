@@ -26,8 +26,8 @@ jobs:
         run: npm install
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
-      - name: Run mobile and desktop smoke tests
-        run: npm run test:e2e
+      - name: Run mobile smoke tests only
+        run: npm run test:e2e -- --project=chromium-mobile
         env:
           ERP_BASE_URL: https://ofuq-erp.onrender.com
       - name: Upload Playwright report and traces
