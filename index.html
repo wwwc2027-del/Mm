@@ -1136,6 +1136,19 @@ function inventoryIssueMove(dir){
  if(!inventoryIssueRecords.length){alert('لا توجد سجلات للتنقل.');return}
  let i=inventoryIssueCurrent<0?0:inventoryIssueCurrent+dir;i=Math.max(0,Math.min(inventoryIssueRecords.length-1,i));inventoryIssueSelect(i);
 }
+function inventoryIssueFirst(){if(!inventoryIssueRecords.length){alert('لا توجد سجلات محفوظة.');return}inventoryIssueSelect(0)}
+function inventoryIssueLast(){if(!inventoryIssueRecords.length){alert('لا توجد سجلات محفوظة.');return}inventoryIssueSelect(inventoryIssueRecords.length-1)}
+function inventoryIssueFind(){
+ const rows=inventoryIssueRecords.map((r,i)=>'<button type="button" class="ii-search-result" onclick="closeModal();inventoryIssueSelect('+i+')"><b>'+esc(r.issueNo||'—')+'</b><span>'+esc(r.date||'—')+'</span><span>'+esc(r.beneficiary||'—')+'</span><span>'+(r.posted?'مرحّل':'غير مرحّل')+'</span></button>').join('');
+ const body='<input id="iiSearchQuery" placeholder="ابحث برقم الأمر أو التاريخ أو المستفيد" oninput="inventoryIssueSearchFilter()" style="width:100%;padding:12px;margin-bottom:10px"><div id="iiSearchResults">'+(rows||'<p>لا توجد سندات محفوظة.</p>')+'</div>';
+ openModal('بحث وقائمة أوامر الصرف',body,()=>closeModal());
+}
+function inventoryIssueSearchFilter(){
+ const q=(document.getElementById('iiSearchQuery')?.value||'').trim().toLowerCase();
+ const target=document.getElementById('iiSearchResults');if(!target)return;
+ const rows=inventoryIssueRecords.map((r,i)=>({r,i})).filter(({r})=>[r.issueNo,r.date,r.beneficiary,r.costCenter,r.costCenterName,r.referenceNo].join(' ').toLowerCase().includes(q));
+ target.innerHTML=rows.length?rows.map(({r,i})=>'<button type="button" class="ii-search-result" onclick="closeModal();inventoryIssueSelect('+i+')"><b>'+esc(r.issueNo||'—')+'</b><span>'+esc(r.date||'—')+'</span><span>'+esc(r.beneficiary||'—')+'</span><span>'+(r.posted?'مرحّل':'غير مرحّل')+'</span></button>').join(''):'<p>لا توجد نتائج مطابقة.</p>';
+}
 function inventoryIssueEditStart(){if(inventoryIssueCurrent<0){alert('اختر مستنداً محفوظاً أولاً.');return}if(inventoryIssueRecords[inventoryIssueCurrent]?.posted){alert('هذا الأمر مرحّل ومقفل؛ لا يمكن تعديله.');return}inventoryIssueUndo=JSON.parse(JSON.stringify(inventoryIssueRecords[inventoryIssueCurrent]));inventoryIssueDraft=JSON.parse(JSON.stringify(inventoryIssueRecords[inventoryIssueCurrent]));inventoryIssueRenderEditor('تعديل');}
 function inventoryIssuePrint(){if(!inventoryIssueDraft){if(inventoryIssueCurrent>=0)inventoryIssueSelect(inventoryIssueCurrent);else{inventoryIssueRenderList();return}}inventoryIssueCapture();window.print()}
 async function inventoryIssueSecondPrint(){
@@ -3698,6 +3711,10 @@ body:has(.gl-inventory-issue) #view{width:100%!important;max-width:none!importan
  #view .gl-inventory-issue .gl-classic-foot{grid-template-columns:1fr!important;gap:2px!important;font-size:8px!important;padding:3px!important}
  #view .gl-inventory-issue .gl-classic-foot>div{justify-content:space-between!important}
 }
+</style>
+<style id="iasinvt003-search-modal">
+.ii-search-result{display:grid!important;grid-template-columns:1fr 1fr 1.5fr .8fr!important;gap:8px!important;width:100%!important;text-align:right!important;padding:10px!important;margin:3px 0!important;background:#edf3f8!important;border:1px solid #a7bacb!important;color:#1d405e!important}
+.ii-search-result b{font-weight:700!important}
 </style>
 </body></html>
 
