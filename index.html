@@ -2931,7 +2931,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
 const SYS_ADMIN_TEST_URL="https://uvozbdhhxfepehfoybly.supabase.co";
 const SYS_ADMIN_TEST_KEY="sb_publishable_4WNYgXO1tjHqmq3MA66G-Q_xZgQ7Ov6";
 const sysAdminSb=window.supabase.createClient(SYS_ADMIN_TEST_URL,SYS_ADMIN_TEST_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
-let sysAdminUser=null,sysAdminProfile=null,sysAdminData={users:[],groups:[],screens:[],entities:[],sales:[],audit:[],sessions:[]},sysAdminTab="users";
+let sysAdminUser=null,sysAdminProfile=null,sysAdminData={users:[],groups:[],screens:[],entities:[],sales:[],audit:[],sessions:[]},sysAdminTab="users",sysAdminSelectedGroup="";
 const SYS_SCREEN_CODES=["IASINVT003","IASGLI001","IASADM001","IASADM002","IASADM003","IASADM005","IASADM006","IASADM009"];
 const SYS_SCREEN_ACTIONS=[["can_view","عرض"],["can_add","إضافة"],["can_edit","تعديل"],["can_delete","حذف"],["can_post","ترحيل"],["can_unpost","إلغاء الترحيل"],["can_print","طباعة"]];
 const SYS_ENTITY_ACTIONS=[["can_view","عرض"],["can_add","إضافة"],["can_edit","تعديل"],["can_delete","حذف"]];
@@ -3058,9 +3058,9 @@ async function sysAdminDeleteGroup(id){
  if(error)return sysAdminMsg("تعذر الحذف: "+error.message,true);
  await sysAdminRefresh();
 }
-function sysAdminGroupSelect(id,selected=""){return '<select id="'+id+'"><option value="">اختر المجموعة</option>'+sysAdminGroupsOptions(selected)+'</select>'}
+function sysAdminGroupSelect(id,selected=""){return '<select id="'+id+'" onchange="sysAdminSelectedGroup=this.value;sysAdminDrawWorkspace()"><option value="">اختر المجموعة</option>'+sysAdminGroupsOptions(selected)+'</select>'}
 function sysAdminScreensView(){
- const groupId=document.getElementById("sysScreenGroup")?.value||sysAdminData.groups[0]?.id||"";
+ const groupId=sysAdminSelectedGroup||sysAdminData.groups[0]?.id||"";
  const codes=[...new Set([...SYS_SCREEN_CODES,...sysAdminData.screens.map(x=>x.screen_code)])];
  return '<div class="panel"><div class="panel-body"><div class="sys-formrow"><div class="field"><label>المجموعة</label>'+sysAdminGroupSelect("sysScreenGroup",groupId)+'</div><div class="field"><label>إضافة رمز شاشة</label><input id="sysNewScreenCode" dir="ltr" placeholder="IASXXX001"></div><button onclick="sysAdminAddScreenCode()">إضافة رمز</button></div></div></div>'+codes.map(code=>{const p=sysAdminData.screens.find(x=>x.group_id===groupId&&x.screen_code===code)||{};return '<div class="panel"><div class="panel-title" dir="ltr">'+esc(code)+'</div><div class="panel-body"><div class="sys-checks">'+SYS_SCREEN_ACTIONS.map(([k,l])=>'<label class="sys-check"><input type="checkbox" '+(p[k]?'checked':'')+' onchange="sysAdminSaveScreen(\''+esc(groupId)+'\',\''+esc(code)+'\',\''+k+'\',this.checked)"> '+l+'</label>').join("")+'</div></div></div>'}).join("");
 }
@@ -3075,7 +3075,7 @@ async function sysAdminSaveScreen(group_id,screen_code,key,value){
  await sysAdminLoadData();sysAdminMsg("تم حفظ صلاحية "+screen_code+".");
 }
 function sysAdminEntitiesView(){
- const groupId=document.getElementById("sysEntityGroup")?.value||sysAdminData.groups[0]?.id||"";
+ const groupId=sysAdminSelectedGroup||sysAdminData.groups[0]?.id||"";
  return '<div class="panel"><div class="panel-body"><div class="sys-formrow"><div class="field"><label>المجموعة</label>'+sysAdminGroupSelect("sysEntityGroup",groupId)+'</div><div class="field"><label>نوع الكيان</label><input id="sysEntityType" dir="ltr" placeholder="ITEM"></div><div class="field"><label>رمز الكيان</label><input id="sysEntityCode" dir="ltr" placeholder="ITEM_MASTER"></div><button class="primary" onclick="sysAdminAddEntityPermission()">إضافة صلاحية كيان</button></div></div></div><div class="panel"><div class="panel-title">صلاحيات الكيانات</div><div class="sys-table"><table><thead><tr><th>نوع الكيان</th><th>الرمز</th><th>المجموعة</th><th>الصلاحيات</th></tr></thead><tbody>'+sysAdminData.entities.filter(x=>x.group_id===groupId).map(p=>'<tr><td dir="ltr">'+esc(p.entity_type)+'</td><td dir="ltr">'+esc(p.entity_code)+'</td><td>'+esc(sysAdminData.groups.find(g=>g.id===p.group_id)?.group_name||"")+'</td><td>'+SYS_ENTITY_ACTIONS.map(([k,l])=>'<label class="sys-check"><input type="checkbox" '+(p[k]?'checked':'')+' onchange="sysAdminUpdateEntity(\''+p.id+'\',\''+k+'\',this.checked)"> '+l+'</label>').join("")+'</td></tr>').join("")||'<tr><td colspan="4" class="empty">لا توجد صلاحيات كيانات لهذه المجموعة</td></tr>'+'</tbody></table></div></div>';
 }
 async function sysAdminAddEntityPermission(){
@@ -3091,7 +3091,7 @@ async function sysAdminUpdateEntity(id,key,value){
  await sysAdminLoadData();sysAdminMsg("تم حفظ صلاحية الكيان.");
 }
 function sysAdminSalesView(){
- const groupId=document.getElementById("sysSalesGroup")?.value||sysAdminData.groups[0]?.id||"";
+ const groupId=sysAdminSelectedGroup||sysAdminData.groups[0]?.id||"";
  return '<div class="panel"><div class="panel-body"><div class="sys-formrow"><div class="field"><label>المجموعة</label>'+sysAdminGroupSelect("sysSalesGroup",groupId)+'</div><div class="field"><label>رمز العملية</label><input id="sysSalesCode" dir="ltr" placeholder="SALES_RETURN_APPROVE"></div><button class="primary" onclick="sysAdminAddSalesOperation()">إضافة عملية</button></div></div></div><div class="panel"><div class="panel-title">صلاحيات عمليات المبيعات</div><div class="sys-table"><table><thead><tr><th>رمز العملية</th><th>المجموعة</th><th>مسموح</th></tr></thead><tbody>'+sysAdminData.sales.filter(x=>x.group_id===groupId).map(p=>'<tr><td dir="ltr">'+esc(p.operation_code)+'</td><td>'+esc(sysAdminData.groups.find(g=>g.id===p.group_id)?.group_name||"")+'</td><td><input type="checkbox" '+(p.is_allowed?'checked':'')+' onchange="sysAdminUpdateSales(\''+p.id+'\',this.checked)"></td></tr>').join("")||'<tr><td colspan="3" class="empty">لا توجد عمليات لهذه المجموعة</td></tr>'+'</tbody></table></div></div>';
 }
 async function sysAdminAddSalesOperation(){
