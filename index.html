@@ -1200,10 +1200,22 @@ async function inventoryIssueDelete(){
  const d=inventoryIssueRecords[inventoryIssueCurrent];if(d.posted){alert('لا يمكن حذف مستند مؤشر كمرحل.');return}
  if(!confirm('سيتم حذف أمر الصرف وبنوده المرتبطة به نهائياً من قاعدة البيانات. هل تريد المتابعة؟'))return;
  try{
-  const {data,error}=await sb.from('stock_issue_orders').delete().eq('id',d.id).eq('workspace_id',currentAccess.workspace_id).select('id');
-  if(error)throw error;if(!data?.length)throw new Error('لم يُحذف أي سجل؛ قد لا تملك الصلاحية أو أن السجل غير موجود.');
-  await inventoryIssueLoad();inventoryIssueCurrent=-1;inventoryIssueDraft=null;inventoryIssueRenderList('تم الحذف من قاعدة البيانات');alert('تم حذف أمر الصرف وبنوده من Supabase.');
- }catch(e){inventoryIssueError('فشل حذف أمر الصرف من Supabase.',e)}
+  const {data,error}=await sb.from('stock_issue_orders').delete().eq('id',d.id).eq('workspace_id',currentAccess.workspace_id).eq('posted',false).select('id');
+  if(error)throw error;
+  if(!data?.length)throw new Error('لم يُحذف أي سجل؛ قد لا تملك الصلاحية أو أن السجل غير موجود أو أنه مرحّل.');
+  /* Deletion is committed; a later refresh failure must not report it as a failed delete. */
+  inventoryIssueRecords=inventoryIssueRecords.filter(x=>x.id!==d.id);
+  inventoryIssueCurrent=-1;inventoryIssueDraft=null;
+  try{
+   await inventoryIssueLoad();
+   inventoryIssueRenderList('تم الحذف من قاعدة البيانات');
+   alert('تم حذف أمر الصرف وبنوده من قاعدة البيانات بنجاح.');
+  }catch(readError){
+   console.error('تم حذف أمر الصرف لكن تعذرت إعادة تحميل السجلات.',readError);
+   inventoryIssueRenderList('تم الحذف؛ تعذرت إعادة تحميل السجل');
+   alert('تم حذف أمر الصرف بنجاح. تعذر تحديث القائمة؛ استخدم تحديث السجل للتحقق.');
+  }
+ }catch(e){inventoryIssueError('فشل حذف أمر الصرف من قاعدة البيانات.',e)}
 }
 function inventoryIssueUndoAction(){
  if(inventoryIssueUndo){
