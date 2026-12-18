@@ -4700,7 +4700,20 @@ function sysAdminScreenMatrixMarkup(groupId,codes){
  }).join("");
  return '<div class="panel"><div class="panel-title">مصفوفة صلاحيات الشاشات</div><div class="panel-body"><div class="sys-formrow"><button type="button" class="primary" onclick="sysAdminSetAllScreenPermissions(\''+esc(groupId)+'\','+ 'sysAdminGetScreenCodes()' +',true)">منح جميع الصلاحيات</button><button type="button" class="danger" onclick="sysAdminSetAllScreenPermissions(\''+esc(groupId)+'\','+ 'sysAdminGetScreenCodes()' +',false)">إلغاء جميع الصلاحيات</button></div><div class="sys-table sys-matrix"><table><thead><tr><th>الشاشة</th>'+headers+'</tr></thead><tbody>'+rows+'</tbody></table></div></div></div>';
 }
-async function sysAdminAddScreenCode(){const code=document.getElementById("sysNewScreenCode").value.trim().toUpperCase();if(!/^[A-Z0-9_]{3,32}$/.test(code))return sysAdminMsg("رمز الشاشة غير صالح.",true);if(!SYS_SCREEN_CODES.includes(code))SYS_SCREEN_CODES.push(code);sysAdminTab="screens";sysAdminDrawWorkspace();}
+async function sysAdminAddScreenCode(){
+ const code=document.getElementById("sysNewScreenCode")?.value.trim().toUpperCase();
+ const group_id=sysAdminSelectedGroup||sysAdminData.groups[0]?.id||"";
+ if(!/^[A-Z0-9_]{3,32}$/.test(code||""))return sysAdminMsg("رمز الشاشة غير صالح.",true);
+ if(!group_id)return sysAdminMsg("أنشئ مجموعة مستخدمين أولاً قبل إضافة شاشة.",true);
+ if(!SYS_SCREEN_CODES.includes(code))SYS_SCREEN_CODES.push(code);
+ const existing=sysAdminData.screens.find(x=>x.group_id===group_id&&x.screen_code===code);
+ if(!existing){
+  const {error}=await sysAdminSb.from("sys_screen_permissions").upsert({group_id,screen_code:code,can_view:false,can_add:false,can_edit:false,can_delete:false,can_post:false,can_unpost:false,can_print:false},{onConflict:"group_id,screen_code"});
+  if(error)return sysAdminMsg("تعذر تسجيل رمز الشاشة: "+error.message,true);
+  await sysAdminLoadData();
+ }
+ sysAdminSelectedGroup=group_id;sysAdminSelectedScreen=code;sysAdminTab="screens";sysAdminDrawWorkspace();sysAdminMsg("تم تسجيل الشاشة ضمن صلاحيات المجموعة دون منح أي صلاحية.");
+}
 async function sysAdminSaveScreen(group_id,screen_code,key,value){
  if(!group_id)return sysAdminMsg("اختر المجموعة أولاً.",true);
  const current=sysAdminData.screens.find(x=>x.group_id===group_id&&x.screen_code===screen_code)||{};
