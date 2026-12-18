@@ -1079,8 +1079,8 @@ function inventoryIssueCapture(){
  d.items=[...document.querySelectorAll('#iiItems tr')].map(tr=>({itemCode:tr.querySelector('.ii-code')?.value.trim()||'',itemName:tr.querySelector('.ii-name')?.value.trim()||'',unit:tr.querySelector('.ii-unit')?.value.trim()||'',warehouse:tr.querySelector('.ii-warehouse')?.value.trim()||'',expiryDate:tr.querySelector('.ii-expiry')?.value||'',batchNo:tr.querySelector('.ii-batch')?.value.trim()||'',qty:tr.querySelector('.ii-qty')?.value||''}));
  return d;
 }
-function inventoryIssueAddRow(){inventoryIssueCapture();inventoryIssueDraft.items.push({itemCode:'',itemName:'',unit:'',warehouse:'',expiryDate:'',batchNo:'',qty:''});inventoryIssueRenderEditor('إدخال');}
-function inventoryIssueRemoveRow(){const row=document.querySelector('#iiItems tr.selected');if(!row){alert('حدد سطر الصنف المراد حذفه.');return}inventoryIssueCapture();inventoryIssueDraft.items.splice(Number(row.dataset.row),1);if(!inventoryIssueDraft.items.length)inventoryIssueDraft.items.push({itemCode:'',itemName:'',unit:'',warehouse:'',expiryDate:'',batchNo:'',qty:''});inventoryIssueRenderEditor('إدخال');}
+function inventoryIssueAddRow(){const mode=inventoryIssueEditorMode==='تعديل'?'تعديل':'إدخال';inventoryIssueCapture();inventoryIssueDraft.items.push({itemCode:'',itemName:'',unit:'',warehouse:'',expiryDate:'',batchNo:'',qty:''});inventoryIssueRenderEditor(mode);}
+function inventoryIssueRemoveRow(){const row=document.querySelector('#iiItems tr.selected');if(!row){alert('حدد سطر الصنف المراد حذفه.');return}const mode=inventoryIssueEditorMode==='تعديل'?'تعديل':'إدخال';inventoryIssueCapture();inventoryIssueDraft.items.splice(Number(row.dataset.row),1);if(!inventoryIssueDraft.items.length)inventoryIssueDraft.items.push({itemCode:'',itemName:'',unit:'',warehouse:'',expiryDate:'',batchNo:'',qty:''});inventoryIssueRenderEditor(mode);}
 function inventoryIssueMarkRow(tr){document.querySelectorAll('#iiItems tr').forEach(x=>x.classList.remove('selected'));tr.classList.add('selected');}
 function inventoryIssueRecalc(){const rows=[...document.querySelectorAll('#iiItems .ii-qty')];const total=rows.reduce((a,x)=>a+Math.max(0,Number(x.value)||0),0);const el=document.getElementById('iiGrandTotal');if(el)el.value=total.toLocaleString('en-US',{maximumFractionDigits:3});}
 function inventoryIssueItemLookup(input){const item=(db.inventoryItems||[]).find(x=>String(x.code).toLowerCase()===input.value.trim().toLowerCase());if(!item)return;const tr=input.closest('tr');tr.querySelector('.ii-name').value=item.name||'';tr.querySelector('.ii-unit').value=item.unit||'';}
@@ -1105,7 +1105,7 @@ async function inventoryIssueSave(){
   await inventoryIssueLoad();
   const index=inventoryIssueRecords.findIndex(x=>x.id===data);
   if(index<0)throw new Error('تمت الكتابة لكن تعذر إعادة قراءة المستند المحفوظ من قاعدة البيانات.');
-  inventoryIssueCurrent=index;inventoryIssueDraft=JSON.parse(JSON.stringify(inventoryIssueRecords[index]));
+  inventoryIssueCurrent=index;inventoryIssueDraft=JSON.parse(JSON.stringify(inventoryIssueRecords[index]));inventoryIssueUndo=null;
   inventoryIssueRenderEditor('نجح الحفظ في Supabase');
   alert('تم حفظ أمر الصرف وبنوده بنجاح في قاعدة بيانات المؤسسة.');
  }catch(e){inventoryIssueError('فشل حفظ أمر الصرف في Supabase. لم يتم إعلان نجاح العملية.',e)}
