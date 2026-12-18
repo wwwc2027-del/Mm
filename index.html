@@ -3494,6 +3494,58 @@ body:has(.gl-inventory-issue) #view{width:100%!important;max-width:none!importan
 }
 </style>
 
+<style id="iasinvt003-workarea-final-pass">
+/* Final layout pass: prevent inherited ERP form padding from squeezing the voucher */
+#view .gl-inventory-issue{inset:0!important;width:100vw!important;height:100dvh!important;max-width:none!important}
+#view .gl-inventory-issue .gl-classic-head{width:100%!important;min-height:62px!important;flex:0 0 auto!important}
+#view .gl-inventory-issue .gl-classic-work{width:100%!important;display:flex!important;flex:1 1 0!important;flex-direction:column!important;min-height:0!important;height:auto!important}
+#view .gl-inventory-issue .gl-classic-side{
+ width:100%!important;min-width:0!important;max-width:none!important;
+ display:grid!important;grid-template-columns:repeat(10,minmax(0,1fr))!important;
+ grid-auto-rows:minmax(42px,auto)!important;align-items:stretch!important;justify-items:stretch!important;
+ flex:0 0 auto!important;gap:5px!important;padding:6px 8px!important;overflow:visible!important;
+}
+#view .gl-inventory-issue .gl-classic-side button{
+ width:100%!important;min-width:0!important;max-width:none!important;min-height:40px!important;
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ margin:0!important;padding:4px!important;font-size:11px!important;line-height:1.2!important;
+}
+#view .gl-inventory-issue .gl-classic-side .gl-classic-back{grid-column:auto!important;margin:0!important}
+#view .gl-inventory-issue .gl-classic-content{
+ display:block!important;width:100%!important;max-width:none!important;min-width:0!important;
+ flex:1 1 0!important;min-height:0!important;height:auto!important;overflow:auto!important;
+ padding:8px!important;
+}
+#view .gl-inventory-issue .panel{width:100%!important;max-width:none!important;margin:0 0 8px!important}
+#view .gl-inventory-issue .panel-body{width:100%!important;max-width:none!important;padding:10px!important}
+#view .gl-inventory-issue .gl-issue-form{
+ width:100%!important;max-width:none!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;
+ gap:7px 10px!important;padding:0!important;margin:0!important;
+}
+#view .gl-inventory-issue .gl-issue-field{min-width:0!important;width:100%!important}
+#view .gl-inventory-issue .gl-issue-table-wrap{width:100%!important;max-width:none!important;overflow:auto!important}
+#view .gl-inventory-issue .gl-classic-foot{width:100%!important;flex:0 0 auto!important}
+@media(max-width:900px){
+ #view .gl-inventory-issue .gl-classic-side{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+ #view .gl-inventory-issue .gl-issue-form{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(max-width:650px){
+ #view .gl-inventory-issue .gl-classic-head{min-height:0!important;padding:6px 8px!important}
+ #view .gl-inventory-issue .gl-classic-side{grid-template-columns:repeat(5,minmax(0,1fr))!important;grid-auto-rows:minmax(38px,auto)!important;gap:4px!important;padding:5px!important}
+ #view .gl-inventory-issue .gl-classic-side button{min-height:38px!important;font-size:10px!important;padding:3px 1px!important}
+ #view .gl-inventory-issue .gl-classic-content{padding:5px!important}
+ #view .gl-inventory-issue .panel-body{padding:7px!important}
+ #view .gl-inventory-issue .gl-issue-form{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px!important}
+ #view .gl-inventory-issue .gl-issue-field{display:flex!important;flex-direction:column!important;align-items:stretch!important}
+ #view .gl-inventory-issue .gl-issue-field>span{width:100%!important;max-width:none!important;flex:initial!important}
+ #view .gl-inventory-issue .gl-issue-field input:not([type=checkbox]),
+ #view .gl-inventory-issue .gl-issue-field select{width:100%!important;max-width:none!important}
+ #view .gl-inventory-issue .gl-issue-request-row{grid-column:1/-1!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #view .gl-inventory-issue .gl-issue-cost-method{grid-column:1/-1!important}
+ #view .gl-inventory-issue .gl-issue-table-wrap{max-height:32vh!important;min-height:125px!important}
+}
+</style>
+
 </body></html>
 
 
