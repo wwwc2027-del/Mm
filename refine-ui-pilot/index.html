@@ -409,6 +409,64 @@ nav details button:before{color:#168ba2}
 .gl-inventory-issue .gl-issue-table tbody td:first-child,
 .gl-inventory-issue .gl-issue-table tbody td:nth-child(2){background:#edf6fc!important}
 </style>
+<style id="iasinvt003-onyx-reference-refinement">
+/* IASINVT003 only: match the Onyx Pro voucher field map and toolbar semantics. */
+.gl-inventory-issue .gl-issue-form{grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:5px 8px!important}
+.gl-inventory-issue .gl-issue-form>.ii-row-spacer{display:none!important}
+.gl-inventory-issue .gl-issue-form>label.gl-issue-field:has(#iiType){grid-column:4!important;grid-row:1!important}
+.gl-inventory-issue .gl-issue-form>label.gl-issue-field:has(#iiNo){grid-column:3!important;grid-row:1!important}
+.gl-inventory-issue .gl-issue-form>label.gl-issue-field:has(#iiDate){grid-column:2!important;grid-row:1!important}
+.gl-inventory-issue .gl-issue-form>label.gl-issue-field.ii-posted{grid-column:1!important;grid-row:1!important}
+.gl-inventory-issue .gl-issue-form>label.gl-issue-field:has(#iiPrintCount){grid-column:2!important;grid-row:2!important}
+.gl-inventory-issue .gl-issue-form>label.gl-issue-field:has(#iiCostCenter){grid-column:4!important;grid-row:3!important}
+.gl-inventory-issue .gl-issue-form>label.gl-issue-field:has(#iiCostCenterName){grid-column:2/4!important;grid-row:3!important}
+.gl-inventory-issue .gl-issue-form>label.gl-issue-field:has(#iiReference){grid-column:1!important;grid-row:3!important}
+.gl-inventory-issue .gl-issue-form>label.gl-issue-field:has(#iiMemo){grid-column:1/5!important;grid-row:4!important}
+.gl-inventory-issue .gl-issue-form>label.gl-issue-field:has(#iiBeneficiary){grid-column:1/5!important;grid-row:5!important}
+.gl-inventory-issue .gl-issue-form>.gl-issue-request-row{grid-column:1/5!important;grid-row:6!important;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:6px!important;padding:7px 8px!important;background:#c5c5e2!important;border:1px solid #a4a4c8!important}
+.gl-inventory-issue .gl-issue-form>label.gl-issue-cost-method{grid-column:1/5!important;grid-row:7!important;max-width:100%!important;padding:4px 6px!important;background:#c7e2f7!important;border:1px solid #a1bad0!important}
+.gl-inventory-issue .gl-issue-form .gl-issue-request-row .gl-issue-field{min-width:0!important}
+.gl-inventory-issue .gl-issue-form .gl-issue-request-row .gl-issue-field>span{flex-basis:112px!important}
+.gl-inventory-issue .gl-classic-side button[title="إضافة"]:before{content:"✚"!important;color:#238b48!important}
+.gl-inventory-issue .gl-classic-side button[title="تعديل"]:before{content:"✎"!important;color:#285b91!important}
+.gl-inventory-issue .gl-classic-side button[title="حذف"]:before{content:"✖"!important;color:#fff!important}
+.gl-inventory-issue .gl-classic-side button[title="السابق"]:before{content:"◀"!important}
+.gl-inventory-issue .gl-classic-side button[title="التالي"]:before{content:"▶"!important}
+.gl-inventory-issue .gl-classic-side button[title="أول سجل"]:before{content:"◀◀"!important}
+.gl-inventory-issue .gl-classic-side button[title="آخر سجل"]:before{content:"▶▶"!important}
+.gl-inventory-issue .gl-classic-side button[title="بحث"]:before{content:"⌕"!important}
+.gl-inventory-issue .gl-classic-side button[title="حفظ"]:before{content:"▣"!important;color:#b08a00!important}
+.gl-inventory-issue .gl-classic-side button[title="ترحيل مخزني"]:before{content:"⇧"!important;color:#28734a!important}
+.gl-inventory-issue .gl-classic-side button[title="تراجع"]:before{content:"↶"!important}
+.gl-inventory-issue .gl-classic-side button[title="طباعة"]:before,
+.gl-inventory-issue .gl-classic-side button[title="النموذج الثاني"]:before{content:"▤"!important}
+.gl-inventory-issue .gl-classic-side button[title="قائمة السندات"]:before{content:"☷"!important}
+.gl-inventory-issue .gl-classic-side button[title="رجوع إلى البرامج"]:before{content:"↩"!important}
+.gl-inventory-issue .gl-issue-table-wrap{max-height:42vh!important;min-height:165px!important}
+.gl-inventory-issue .gl-issue-total{margin-top:4px!important;min-height:38px!important}
+.gl-inventory-issue .gl-classic-foot{display:grid!important;grid-template-columns:1.1fr 1.1fr 1fr!important;align-items:center!important}
+.gl-inventory-issue .gl-classic-foot>div{display:flex!important;min-width:0!important;flex-wrap:wrap!important;align-items:center!important}
+.gl-inventory-issue .gl-classic-foot span{font-size:10px!important;padding:5px 6px!important}
+@media(max-width:700px){
+ .gl-inventory-issue .gl-issue-form{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .gl-inventory-issue .gl-issue-form>label.gl-issue-field:has(#iiType){grid-column:1/-1!important;grid-row:auto!important}
+ .gl-inventory-issue .gl-issue-form>label.gl-issue-field:has(#iiNo),
+ .gl-inventory-issue .gl-issue-form>label.gl-issue-field:has(#iiDate),
+ .gl-inventory-issue .gl-issue-form>label.gl-issue-field.ii-posted,
+ .gl-inventory-issue .gl-issue-form>label.gl-issue-field:has(#iiPrintCount),
+ .gl-inventory-issue .gl-issue-form>label.gl-issue-field:has(#iiCostCenter),
+ .gl-inventory-issue .gl-issue-form>label.gl-issue-field:has(#iiCostCenterName),
+ .gl-inventory-issue .gl-issue-form>label.gl-issue-field:has(#iiReference){grid-column:auto!important;grid-row:auto!important}
+ .gl-inventory-issue .gl-issue-form>label.gl-issue-field:has(#iiMemo),
+ .gl-inventory-issue .gl-issue-form>label.gl-issue-field:has(#iiBeneficiary),
+ .gl-inventory-issue .gl-issue-form>.gl-issue-request-row,
+ .gl-inventory-issue .gl-issue-form>label.gl-issue-cost-method{grid-column:1/-1!important;grid-row:auto!important}
+ .gl-inventory-issue .gl-issue-form>.gl-issue-request-row{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .gl-inventory-issue .gl-classic-foot{grid-template-columns:1fr!important}
+ .gl-inventory-issue .gl-classic-foot>div{border-bottom:1px solid #91abc2!important}
+ .gl-inventory-issue .gl-issue-table-wrap{max-height:38vh!important}
+}
+</style>
 </head>
 <body class="logged-out"><section class="login-screen" id="loginScreen"><div class="login-card"><div class="login-top"><h2>مركز أفق — نظام أونكس برو ERP</h2><small>نظام الإدارة المالية والإدارية المتكامل</small></div><div class="login-content"><div class="login-brand"><div><strong>ONYX Pro</strong><br><span>ERP Solutions</span><p>حلول إدارة وتنظيم الموارد</p></div></div><div><div class="login-fields"><div class="field"><label for="loginYear">السنة</label><select id="loginYear"></select></div><div class="field"><label for="loginLang">اللغة</label><select id="loginLang"><option value="ar">1 — عربي</option><option value="en">2 — English</option></select></div><div class="field"><label for="loginCompany">الوحدة المحاسبية</label><select id="loginCompany"><option value="1">1 — مركز أفق</option></select></div><div class="field"><label for="loginUser">البريد الإلكتروني</label><input id="loginUser" type="email" dir="ltr" placeholder="name@example.com" autocomplete="username"></div><div class="field"><label for="loginBranch">رقم الفرع</label><select id="loginBranch"><option value="1">1 — الفرع الرئيسي</option></select></div><div class="field"><label for="loginCompanyName">الشركة</label><select id="loginCompanyName"><option value="1">1 — مركز أفق للاستشارات والإدارة</option></select></div><div class="field"><label for="loginPassword">كلمة المرور</label><input id="loginPassword" type="password" placeholder="أدخل كلمة المرور" autocomplete="current-password"></div></div><div class="login-error" id="loginError"></div><div class="login-actions"><button class="primary" onclick="login()">موافق</button><button onclick="document.getElementById('loginPassword').value='';document.getElementById('loginUser').value=''">مسح</button></div><p class="muted" style="text-align:center">تسجيل دخول آمن عبر حساب المؤسسة</p></div></div></div></section>
 <header><div class="brand"><div class="logo">أفـق</div><div><h1>نظام أفق لإدارة الموارد ERP</h1><small>نظام الإدارة المالية والإدارية المتكامل</small></div></div><div class="headinfo">الإصدار 2.0 — واجهة تشغيل محلية<br><span id="today"></span><button onclick="logout()">خروج</button></div></header>
