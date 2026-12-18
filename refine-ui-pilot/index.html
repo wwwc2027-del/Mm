@@ -1137,20 +1137,18 @@ function inventoryIssueShell(content,status='جاهز',fullscreen=false){
  '<button title="إضافة" onclick="inventoryIssueNew()">＋<small>إضافة</small></button>'+
  '<button title="تعديل" onclick="inventoryIssueEdit()">✎<small>تعديل</small></button>'+
  '<button title="حذف" onclick="inventoryIssueDelete()" style="background:#c62828!important;background-image:linear-gradient(180deg,#ef5350,#c62828)!important;color:#fff!important;border:1px solid #8f1717!important"><span style="color:#fff!important">✕</span><small style="color:#fff!important">حذف</small></button>'+
- '<button title="طباعة" onclick="inventoryIssuePrint()">▤<small>طباعة</small></button>'+
- '<button class="success" title="ترحيل مخزني" data-ii-post onclick="inventoryIssuePost()" '+((!inventoryIssueDraft?.id||inventoryIssueDraft?.posted||inventoryIssueSaving||inventoryIssuePosting||['إدخال','تعديل'].includes(inventoryIssueEditorMode))?'disabled':'')+'>⇧<small>ترحيل</small></button>'+
  '<button title="السابق" onclick="inventoryIssueMove(-1)">◀<small>السابق</small></button>'+
  '<button title="التالي" onclick="inventoryIssueMove(1)">▶<small>التالي</small></button>'+
  '<button title="أول سجل" onclick="inventoryIssueFirst()">⇤<small>أول سجل</small></button>'+
  '<button title="آخر سجل" onclick="inventoryIssueLast()">⇥<small>آخر سجل</small></button>'+
  '<button title="بحث" onclick="inventoryIssueFind()">⌕<small>بحث</small></button>'+
  '<button class="primary" data-ii-save title="حفظ" '+((!inventoryIssueDraft||inventoryIssueDraft.posted||inventoryIssueSaving||!['إدخال','تعديل'].includes(inventoryIssueEditorMode))?'disabled ':'')+'onclick="inventoryIssueSave()">▣<small>'+(inventoryIssueSaving?'جارٍ الحفظ…':'حفظ')+'</small></button>'+
-
  '<button title="تراجع" onclick="inventoryIssueUndoAction()">↶<small>تراجع</small></button>'+
-
  '<button title="النموذج الثاني" onclick="inventoryIssueSecondPrint()">▤<small>النموذج ٢</small></button>'+
  '<button title="قائمة السندات" onclick="inventoryIssueBackToList()">☷<small>السندات</small></button>'+
- '<button class="gl-classic-back" title="رجوع إلى البرامج" onclick="showPage(&quot;home&quot;)">↩<small>رجوع</small></button>'+
+ '<button title="رجوع إلى البرامج" onclick="showPage(&quot;home&quot;)">↩<small>رجوع</small></button>'+
+ '<button title="طباعة" onclick="inventoryIssuePrint()">▤<small>طباعة</small></button>'+
+ '<button class="success" title="ترحيل مخزني" data-ii-post onclick="inventoryIssuePost()" '+((!inventoryIssueDraft?.id||inventoryIssueDraft?.posted||inventoryIssueSaving||inventoryIssuePosting||['إدخال','تعديل'].includes(inventoryIssueEditorMode))?'disabled':'')+'>⇧<small>ترحيل</small></button>'+
  '</aside></div>'+
  '<footer class="gl-classic-foot"><div><span>تاريخ الإدخال: '+esc(inventoryIssueDraft?.createdAt||'—')+'</span><span>تاريخ آخر تعديل: '+esc(inventoryIssueDraft?.updatedAt||'—')+'</span></div><div><span>مدخل السجل: '+esc(inventoryIssueDraft?.createdBy||'—')+'</span><span>معدل السجل: '+esc(inventoryIssueDraft?.updatedBy||'—')+'</span></div><div><span>كود الشاشة: IASINVT003</span><span>الإصدار: 1.0</span><span>الحالة: '+esc(status)+'</span></div></footer></section>';
 }
@@ -3923,4 +3921,17 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
 }
 </style>
 
+
+<style id="iasinvt003-toolbar-order-and-visibility">
+/* IASINVT003 only: show every action in a stable vertical list; print is second-last and posting is the final bottom action. */
+#view .gl-inventory-issue .gl-classic-side{display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;gap:5px!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain!important;scrollbar-width:thin!important;}
+#view .gl-inventory-issue .gl-classic-side button{display:flex!important;flex:0 0 48px!important;min-height:48px!important;height:48px!important;max-height:48px!important;align-items:center!important;justify-content:flex-start!important;position:relative!important;}
+#view .gl-inventory-issue .gl-classic-side button small{display:block!important;position:absolute!important;left:1px!important;right:1px!important;bottom:2px!important;text-align:center!important;white-space:normal!important;overflow-wrap:anywhere!important;font:9px/10px Tahoma,Arial,sans-serif!important;color:#173b60!important;}
+#view .gl-inventory-issue .gl-classic-side button[title="طباعة"]{order:98!important;border-color:#66849f!important;background:linear-gradient(#fff,#d6e5f1)!important;}
+#view .gl-inventory-issue .gl-classic-side button[title="ترحيل مخزني"]{order:99!important;border:2px solid #28734a!important;background:linear-gradient(#e7f7ed,#b9dfc8)!important;}
+#view .gl-inventory-issue .gl-classic-side button[title="ترحيل مخزني"]:before{color:#28734a!important;}
+#view .gl-inventory-issue .gl-classic-side button[title="ترحيل مخزني"] small{color:#175b35!important;font-weight:bold!important;}
+#view .gl-inventory-issue .gl-classic-side button[title="رجوع إلى البرامج"]{margin-top:0!important;}
+@media(max-width:700px){#view .gl-inventory-issue .gl-classic-side{max-height:calc(100dvh - 150px)!important;}#view .gl-inventory-issue .gl-classic-side button{flex-basis:48px!important;width:48px!important;min-width:48px!important;max-width:48px!important;height:48px!important;min-height:48px!important;padding:0 1px 13px!important;}}
+</style>
 </body></html>
