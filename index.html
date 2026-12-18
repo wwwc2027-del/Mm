@@ -955,14 +955,9 @@ function inventoryIssueRenderList(status='جاهز'){
    '<td><span class="ii-state '+(r.posted?'posted':'draft')+'">'+(r.posted?'مُرحّل':'غير مُرحّل')+'</span></td>'+
    '<td class="num">'+money(qty)+'</td><td>'+((r.items||[]).length)+'</td></tr>';
  }).join('');
- const count=inventoryIssueRecords.length;
- const posted=inventoryIssueRecords.filter(x=>x.posted).length;
- const open=count-posted;
- const total=inventoryIssueRecords.reduce((a,r)=>a+(r.items||[]).reduce((n,x)=>n+Number(x.qty||0),0),0);
  const empty='<tr class="ii-empty-row"><td colspan="8"><div class="ii-empty-state"><strong>لا توجد أوامر صرف مسجلة حتى الآن</strong><span>ابدأ بإنشاء أمر صرف جديد. سيظهر المستند هنا بعد حفظه.</span><button class="primary" onclick="inventoryIssueNew()">＋ إنشاء أول أمر صرف</button></div></td></tr>';
  const body='<div class="ii-list-head"><div><h2>سجل أوامر الصرف المخزني</h2><p>استعراض المستندات ومتابعة حالتها وحركة الكميات المصروفة</p></div><div class="ii-list-actions no-print">'+
   '<button class="primary" onclick="inventoryIssueNew()">＋ أمر صرف جديد</button><button onclick="inventoryIssueFind()">بحث برقم الأمر</button><button onclick="inventoryIssueRefresh()">تحديث السجل</button><button onclick="inventoryIssuePrint()">طباعة</button></div></div>'+
-  '<div class="ii-summary-cards"><div><span>عدد الأوامر</span><strong>'+count+'</strong></div><div><span>غير مُرحّلة</span><strong>'+open+'</strong></div><div><span>مُرحّلة</span><strong>'+posted+'</strong></div><div><span>إجمالي الكميات</span><strong>'+money(total)+'</strong></div></div>'+
   '<section class="ii-register"><div class="ii-register-bar"><strong>قائمة المستندات</strong><label>تصفية السجل <input id="iiListSearch" type="search" placeholder="رقم الأمر أو المستفيد أو التاريخ..." oninput="inventoryIssueFilterList(this.value)"></label><span>عدد النتائج: <b id="iiVisibleCount">'+count+'</b></span></div>'+
   '<div class="tablewrap"><table class="gl-issue-list-table"><thead><tr><th>م</th><th>رقم أمر الصرف</th><th>التاريخ</th><th>المستفيد</th><th>مركز التكلفة</th><th>حالة المستند</th><th>إجمالي الكمية</th><th>عدد البنود</th></tr></thead><tbody>'+(rows||empty)+'</tbody></table></div>'+
   '<div class="ii-list-hint">اختر أي أمر من الجدول لفتح تفاصيله، ثم استخدم أزرار العمليات للتعديل أو الطباعة أو الترحيل حسب حالة المستند.</div></section>';
