@@ -3030,7 +3030,7 @@ async function sysAdminSaveUser(id){
 async function sysAdminToggleUser(id,active){
  const u=sysAdminData.users.find(x=>x.id===id);if(!u||u.user_no===1)return;
  if(u.role==="owner"&&sysAdminProfile.role!=="owner")return sysAdminMsg("لا يمكن تعطيل مالك النظام.",true);
- if(!confirm(active?"تأكيد تفعيل المستخدم؟":"تأكيد إيقاف وصول المستخدم إلى نظام ERP؟"))return;
+ if(!confirm(active?"تأكيد تفعيل المستخدم؟":"تأكيد تعطيل ملف المستخدم في نظام الصلاحيات؟ لن يُحذف حساب Auth."))return;
  const {error}=await sysAdminSb.from("sys_users").update({is_active:active}).eq("id",id);
  if(error)return sysAdminMsg("تعذر تغيير الحالة: "+error.message,true);
  await sysAdminRefresh();sysAdminMsg("تم تحديث حالة المستخدم.");
