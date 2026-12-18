@@ -4495,7 +4495,9 @@ const SYS_ADMIN_TEST_URL="https://uvozbdhhxfepehfoybly.supabase.co";
 const SYS_ADMIN_TEST_KEY="sb_publishable_4WNYgXO1tjHqmq3MA66G-Q_xZgQ7Ov6";
 const sysAdminSb=window.supabase.createClient(SYS_ADMIN_TEST_URL,SYS_ADMIN_TEST_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
 let sysAdminUser=null,sysAdminProfile=null,sysAdminData={users:[],groups:[],screens:[],entities:[],sales:[],audit:[],sessions:[]},sysAdminTab="users",sysAdminSelectedGroup="";
-const SYS_SCREEN_CODES=["IASINVT003","IASGLI001","IASADM001","IASADM002","IASADM003","IASADM005","IASADM006","IASADM009"];
+const SYS_ADMIN_SCREENS=[{code:"IASADM005",name:"صلاحيات المستخدمين",module:"SYS_ADMIN"},{code:"IASADM006",name:"صلاحية الحسابات",module:"SYS_ADMIN"},{code:"IASADM009",name:"صلاحيات العمليات",module:"SYS_ADMIN"},{code:"IASGLI001",name:"الدليل المحاسبي",module:"GL"},{code:"IASINVT003",name:"أمر الصرف المخزني",module:"INV"}];
+const SYS_SCREEN_CODES=SYS_ADMIN_SCREENS.map(x=>x.code);
+const SYS_SCREEN_META=Object.fromEntries(SYS_ADMIN_SCREENS.map(x=>[x.code,x]));
 const SYS_SCREEN_ACTIONS=[["can_view","عرض"],["can_add","إضافة"],["can_edit","تعديل"],["can_delete","حذف"],["can_post","ترحيل"],["can_unpost","إلغاء الترحيل"],["can_print","طباعة"]];
 const SYS_ENTITY_ACTIONS=[["can_view","عرض"],["can_add","إضافة"],["can_edit","تعديل"],["can_delete","حذف"]];
 function sysAdminMsg(message,isError=false){const el=document.getElementById("sysAdminMessage");if(el){el.textContent=message;el.style.color=isError?"#a22":"#126b4f";}}
