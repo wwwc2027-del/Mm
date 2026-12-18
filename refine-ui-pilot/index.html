@@ -1148,7 +1148,7 @@ function inventoryIssueShell(content,status='جاهز',fullscreen=false){
  '<button title="قائمة السندات" onclick="inventoryIssueBackToList()">☷<small>السندات</small></button>'+
  '<button title="رجوع إلى البرامج" onclick="showPage(&quot;home&quot;)">↩<small>رجوع</small></button>'+
  '<button title="طباعة" onclick="inventoryIssuePrint()">▤<small>طباعة</small></button>'+
- '<button class="success" title="ترحيل مخزني" data-ii-post onclick="inventoryIssuePost()" '+((!inventoryIssueDraft?.id||inventoryIssueDraft?.posted||inventoryIssueDraft?.unpostedAt||inventoryIssueSaving||inventoryIssuePosting||['إدخال','تعديل'].includes(inventoryIssueEditorMode))?'disabled':'')+'>⇧<small>ترحيل</small></button>'+
+ '<button class="success" title="ترحيل مخزني" data-ii-post onclick="inventoryIssuePost()" '+((!inventoryIssueDraft?.id||inventoryIssueDraft?.posted||inventoryIssueSaving||inventoryIssuePosting||['إدخال','تعديل'].includes(inventoryIssueEditorMode))?'disabled':'')+'>⇧<small>ترحيل</small></button>'+
  (hasPermission('stock_issue_unpost')?'<button class="danger" title="إلغاء الترحيل" data-ii-unpost onclick="inventoryIssueUnpost()" '+((!inventoryIssueDraft?.id||!inventoryIssueDraft?.posted||inventoryIssueSaving||inventoryIssuePosting)?'disabled':'')+'>↶<small>إلغاء الترحيل</small></button>':'')+
  '</aside></div>'+
  '<footer class="gl-classic-foot"><div><span>تاريخ الإدخال: '+esc(inventoryIssueDraft?.createdAt||'—')+'</span><span>تاريخ آخر تعديل: '+esc(inventoryIssueDraft?.updatedAt||'—')+'</span></div><div><span>مدخل السجل: '+esc(inventoryIssueDraft?.createdBy||'—')+'</span><span>معدل السجل: '+esc(inventoryIssueDraft?.updatedBy||'—')+'</span></div><div><span>كود الشاشة: IASINVT003</span><span>الإصدار: 1.0</span><span>الحالة: '+esc(status)+'</span></div></footer></section>';
@@ -1160,7 +1160,7 @@ function inventoryIssueRenderList(status='جاهز'){
   return '<tr data-issue-row="'+i+'" data-search="'+esc(search)+'" onclick="inventoryIssueSelect('+i+')">'+
    '<td class="num">'+String(i+1).padStart(3,'0')+'</td><td><strong>'+esc(r.issueNo)+'</strong></td><td>'+esc(r.date)+'</td>'+
    '<td>'+esc(r.beneficiary||'—')+'</td><td>'+esc(r.costCenterName||r.costCenter||'—')+'</td>'+
-   '<td><span class="ii-state '+(r.posted?'posted':(r.unpostedAt?'unposted':'draft'))+'">'+(r.posted?'مُرحّل':(r.unpostedAt?'ملغى الترحيل — مقفل':'غير مُرحّل'))+'</span></td>'+
+   '<td><span class="ii-state '+(r.posted?'posted':(r.unpostedAt?'draft':'draft'))+'">'+(r.posted?'مُرحّل':(r.unpostedAt?'غير مُرحّل — عاد للمسودة':'غير مُرحّل'))+'</span></td>'+
    '<td class="num">'+money(qty)+'</td><td>'+((r.items||[]).length)+'</td></tr>';
  }).join('');
  const count=inventoryIssueRecords.length;
@@ -1204,7 +1204,7 @@ function inventoryIssueEdit(){
  if(inventoryIssueBusyGuard())return;
  if(inventoryIssueEditorMode==='تعديل'&&inventoryIssueCurrent>=0){alert('السند في وضع التعديل بالفعل. احفظ التغييرات أو استخدم تراجع قبل إعادة فتحه.');return}
  if(inventoryIssueCurrent>=0){inventoryIssueEditStart();return}
- if(inventoryIssueDraft?.posted||inventoryIssueDraft?.unpostedAt){alert(inventoryIssueDraft?.unpostedAt?'تم إلغاء ترحيل هذا السند وهو مقفل نهائياً.':'الأمر المرحّل مقفل ولا يمكن تعديله.');return}
+ if(inventoryIssueDraft?.posted){alert('الأمر المرحّل مقفل؛ ألغِ ترحيله أولاً قبل التعديل.');return}
  if(!inventoryIssueDraft){alert('اختر أمراً محفوظاً أو أنشئ أمراً جديداً أولاً.');return}
  inventoryIssueUndo=JSON.parse(JSON.stringify(inventoryIssueDraft));inventoryIssueRenderEditor('تعديل');
 }
@@ -1212,11 +1212,11 @@ function inventoryIssueField(label,id,value,type='text',extra=''){return '<label
 function inventoryIssueRenderEditor(mode='إدخال'){
  const d=inventoryIssueDraft;if(!d){inventoryIssueRenderList();return}
  inventoryIssueEditorMode=mode;
- const locked=!!d.posted||!!d.unpostedAt;
+ const locked=!!d.posted;
  const editable=!locked&&(mode==='إدخال'||mode==='تعديل');
  const items=(d.items||[]).map((x,i)=>inventoryIssueItemRow(x,i)).join('');
  const itemOptions=(db.inventoryItems||[]).map(x=>'<option value="'+esc(x.code)+'">'+esc(x.name)+'</option>').join('');
- let body=(d.unpostedAt?'<div class="notice"><b>ملغى الترحيل — السند مقفل نهائياً.</b> السبب: '+esc(d.unpostReason||'غير محدد')+' — بتاريخ '+esc(d.unpostedAt)+'</div>':'')+'<datalist id="iiItemCodes">'+itemOptions+'</datalist>'+
+ let body=(d.unpostedAt&&!d.posted?'<div class="notice"><b>أُلغي الترحيل وعاد السند إلى المسودة.</b> يمكنك تعديله وحفظه ثم إعادة ترحيله. سبب الإلغاء: '+esc(d.unpostReason||'غير محدد')+'</div>':'')+'<datalist id="iiItemCodes">'+itemOptions+'</datalist>'+
  '<section class="panel ii-head-panel"><div class="panel-title">رأس أمر الصرف المخزني <b>'+esc(d.issueNo||'جديد')+'</b></div><div class="panel-body"><div class="gl-issue-form ii-form-onyx">'+
  '<label class="gl-issue-field"><span>نوع الصرف</span><select id="iiType"><option value="1" '+(d.issueType==='1'?'selected':'')+'>أمر صرف مخزني</option></select></label>'+
  inventoryIssueField('رقم أمر الصرف','iiNo',d.issueNo)+inventoryIssueField('التاريخ','iiDate',d.date,'date')+
@@ -1399,7 +1399,7 @@ async function inventoryIssueUnpost(){
   if(i>=0){inventoryIssueCurrent=i;inventoryIssueDraft=JSON.parse(JSON.stringify(inventoryIssueRecords[i]));}
   inventoryIssueEditorMode='عرض';
   inventoryIssueRenderEditor('تم إلغاء الترحيل وإعادة الكميات');
-  alert('تم إلغاء ترحيل الأمر '+(data?.issue_no||d.issueNo)+' وإعادة الكميات للمخزون. السند مقفل ولا يمكن تعديله أو ترحيله مجدداً.');
+  alert('تم إلغاء ترحيل الأمر '+(data?.issue_no||d.issueNo)+' وإعادة الكميات للمخزون. عاد السند إلى حالة ما قبل الترحيل، ويمكنك تعديله وحفظه ثم إعادة ترحيله.');
  }catch(e){
   console.error('IASINVT003 unpost failed',e);
   const msg=String(e?.message||e);
@@ -1417,7 +1417,7 @@ async function inventoryIssuePost(){
  if(['إدخال','تعديل'].includes(inventoryIssueEditorMode)){alert('احفظ التعديلات أولاً، ثم افتح السند للاستعراض قبل الترحيل.');return}
  if(inventoryIssuePosting)return;
  if(!d?.id){alert('احفظ أمر الصرف أولاً قبل الترحيل.');return}
- if(d.posted){alert('هذا الأمر مرحّل مسبقاً ولا يمكن تكرار ترحيله.');return}
+ if(d.posted){alert('هذا الأمر مرحّل مسبقاً؛ ألغِ ترحيله أولاً قبل إعادة الترحيل.');return}
  if(!confirm('سيتم التحقق من أرصدة جميع الأصناف والمخازن ثم خصمها وتسجيل الحركات وترحيل الأمر كوحدة ذرية واحدة. هل تريد المتابعة؟'))return;
  inventoryIssuePosting=true;
  inventoryIssueSetBusyUi(true);
@@ -1480,7 +1480,7 @@ async function inventoryIssueDelete(){
  if(inventoryIssueBusyGuard())return;
  if(['إدخال','تعديل'].includes(inventoryIssueEditorMode)&&inventoryIssueDraft?.id){alert('احفظ التعديلات أو تراجع عنها قبل حذف السند.');return}
  if(inventoryIssueCurrent<0||!inventoryIssueRecords[inventoryIssueCurrent]){alert('اختر مستنداً محفوظاً للحذف.');return}
- const d=inventoryIssueRecords[inventoryIssueCurrent];if(d.posted||d.unpostedAt){alert(d.unpostedAt?'لا يمكن حذف سند سبق إلغاء ترحيله؛ احتفظ به كسجل تدقيقي.':'لا يمكن حذف مستند مؤشر كمرحل.');return}
+ const d=inventoryIssueRecords[inventoryIssueCurrent];if(d.posted||d.unpostedAt){alert(d.posted?'لا يمكن حذف مستند مؤشر كمرحل.':'لا يمكن حذف سند سبق إلغاء ترحيله حفاظاً على سجل الحركات، لكنه قابل للتعديل وإعادة الترحيل.');return}
  if(!confirm('سيتم حذف أمر الصرف وبنوده المرتبطة به نهائياً من قاعدة البيانات. هل تريد المتابعة؟'))return;
  try{
   const {data,error}=await sb.from('stock_issue_orders').delete().eq('id',d.id).eq('workspace_id',currentAccess.workspace_id).eq('posted',false).select('id');
@@ -1531,7 +1531,7 @@ function inventoryIssueSearchFilter(){
  const rows=inventoryIssueRecords.map((r,i)=>({r,i})).filter(({r})=>[r.issueNo,r.date,r.beneficiary,r.costCenter,r.costCenterName,r.referenceNo].join(' ').toLowerCase().includes(q));
  target.innerHTML=rows.length?rows.map(({r,i})=>'<button type="button" class="ii-search-result" onclick="closeModal();inventoryIssueSelect('+i+')"><b>'+esc(r.issueNo||'—')+'</b><span>'+esc(r.date||'—')+'</span><span>'+esc(r.beneficiary||'—')+'</span><span>'+(r.posted?'مرحّل':'غير مرحّل')+'</span></button>').join(''):'<p>لا توجد نتائج مطابقة.</p>';
 }
-function inventoryIssueEditStart(){if(inventoryIssueBusyGuard())return;if(inventoryIssueCurrent<0){alert('اختر مستنداً محفوظاً أولاً.');return}if(inventoryIssueRecords[inventoryIssueCurrent]?.posted||inventoryIssueRecords[inventoryIssueCurrent]?.unpostedAt){alert(inventoryIssueRecords[inventoryIssueCurrent]?.unpostedAt?'تم إلغاء ترحيل هذا السند وهو مقفل نهائياً.':'هذا الأمر مرحّل ومقفل؛ لا يمكن تعديله.');return}inventoryIssueUndo=JSON.parse(JSON.stringify(inventoryIssueRecords[inventoryIssueCurrent]));inventoryIssueDraft=JSON.parse(JSON.stringify(inventoryIssueRecords[inventoryIssueCurrent]));inventoryIssueRenderEditor('تعديل');}
+function inventoryIssueEditStart(){if(inventoryIssueBusyGuard())return;if(inventoryIssueCurrent<0){alert('اختر مستنداً محفوظاً أولاً.');return}if(inventoryIssueRecords[inventoryIssueCurrent]?.posted){alert('الأمر المرحّل مقفل؛ ألغِ ترحيله أولاً قبل التعديل.');return}inventoryIssueUndo=JSON.parse(JSON.stringify(inventoryIssueRecords[inventoryIssueCurrent]));inventoryIssueDraft=JSON.parse(JSON.stringify(inventoryIssueRecords[inventoryIssueCurrent]));inventoryIssueRenderEditor('تعديل');}
 async function inventoryIssueRecordPrintCount(d){
  if(!d)return;
  if(d.id){
