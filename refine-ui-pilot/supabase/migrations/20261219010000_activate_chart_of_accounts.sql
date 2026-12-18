@@ -35,7 +35,7 @@ insert into public.chart_of_accounts
 select m.workspace_id,a->>'code',nullif(a->>'parent',''),coalesce(a->>'name',''),
 case when coalesce(a->>'nature','مدين')='دائن' then 'دائن' else 'مدين' end,
 case when coalesce(a->>'reportCode',a->>'report') in ('2','الأرباح والخسائر') then 'الأرباح والخسائر' else 'الميزانية العمومية' end,
-case when nullif(a->>'parent','') is null then 'رئيسي' else 'فرعي' end,
+case when coalesce(a->>'typeCode','1')='2' then 'فرعي' else 'رئيسي' end,
 (coalesce(a->>'typeCode','1')='2' and coalesce((a->>'structuralRepair')::boolean,false)=false),
 true,a->>'source',a,coalesce((a->>'structuralRepair')::boolean,false)
 from public.erp_module_data m cross join lateral jsonb_array_elements(m.payload->'accounts') a
