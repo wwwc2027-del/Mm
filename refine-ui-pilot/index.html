@@ -1148,7 +1148,7 @@ function inventoryIssueShell(content,status='جاهز',fullscreen=false){
  '<button title="قائمة السندات" onclick="inventoryIssueBackToList()">☷<small>السندات</small></button>'+
  '<button title="رجوع إلى البرامج" onclick="showPage(&quot;home&quot;)">↩<small>رجوع</small></button>'+
  '<button title="طباعة" onclick="inventoryIssuePrint()">▤<small>طباعة</small></button>'+
- '<button class="success" title="ترحيل مخزني" data-ii-post onclick="inventoryIssuePost()" '+((!inventoryIssueDraft?.id||inventoryIssueDraft?.posted||inventoryIssueSaving||inventoryIssuePosting||['إدخال','تعديل'].includes(inventoryIssueEditorMode))?'disabled':'')+'>⇧<small>ترحيل</small></button>'+
+ '<button class="success" title="ترحيل مخزني" data-ii-post onclick="inventoryIssuePost()" '+((!inventoryIssueDraft?.id||inventoryIssueDraft?.posted||inventoryIssueDraft?.unpostedAt||inventoryIssueSaving||inventoryIssuePosting||['إدخال','تعديل'].includes(inventoryIssueEditorMode))?'disabled':'')+'>⇧<small>ترحيل</small></button>'+
  (hasPermission('stock_issue_unpost')?'<button class="danger" title="إلغاء الترحيل" data-ii-unpost onclick="inventoryIssueUnpost()" '+((!inventoryIssueDraft?.id||!inventoryIssueDraft?.posted||inventoryIssueSaving||inventoryIssuePosting)?'disabled':'')+'>↶<small>إلغاء الترحيل</small></button>':'')+
  '</aside></div>'+
  '<footer class="gl-classic-foot"><div><span>تاريخ الإدخال: '+esc(inventoryIssueDraft?.createdAt||'—')+'</span><span>تاريخ آخر تعديل: '+esc(inventoryIssueDraft?.updatedAt||'—')+'</span></div><div><span>مدخل السجل: '+esc(inventoryIssueDraft?.createdBy||'—')+'</span><span>معدل السجل: '+esc(inventoryIssueDraft?.updatedBy||'—')+'</span></div><div><span>كود الشاشة: IASINVT003</span><span>الإصدار: 1.0</span><span>الحالة: '+esc(status)+'</span></div></footer></section>';
@@ -3964,6 +3964,7 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
 #view .gl-inventory-issue .gl-classic-side button[title="ترحيل مخزني"] small{color:#175b35!important;font-weight:bold!important;}
 #view .gl-inventory-issue .gl-classic-side button[title="رجوع إلى البرامج"]{margin-top:0!important;}
 @media(max-width:700px){#view .gl-inventory-issue .gl-classic-side{max-height:calc(100dvh - 150px)!important;}#view .gl-inventory-issue .gl-classic-side button{flex-basis:48px!important;width:48px!important;min-width:48px!important;max-width:48px!important;height:48px!important;min-height:48px!important;padding:0 1px 13px!important;}}
+</style>
 </style>
 <style id="iasinvt003-unpost-action">
 #view .gl-inventory-issue .gl-classic-side button[title="إلغاء الترحيل"]{order:100!important;border:2px solid #9a5b19!important;background:linear-gradient(#fff4df,#f0d09c)!important}
