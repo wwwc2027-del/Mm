@@ -120,7 +120,7 @@ nav details button:before{color:#168ba2}
 .sys-admin{direction:rtl;color:#1d2b38}
 .sys-admin .sys-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px;background:linear-gradient(#e7eef4,#d6e1e9);border:1px solid #aebbc5;margin-bottom:12px}
 .sys-admin .sys-title{font-weight:bold;font-size:17px;color:#20374a}
-.sys-admin .sys-tabs{display:flex;gap:5px;flex-wrap:wrap;border-bottom:1px solid #aebbc5;margin:10px 0}
+.sys-admin .sys-sales-settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px 18px}.sys-sales-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 10px;border:1px solid #d6dde4;background:#f8fafc;border-radius:4px}.sys-sales-row select,.sys-sales-row input{min-width:150px;max-width:190px;padding:7px;border:1px solid #aeb8c2;border-radius:3px;background:#fff}.sys-sales-flags{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px 16px;margin-top:16px}.sys-sales-flag{display:flex;align-items:center;gap:8px;padding:7px 9px;border-bottom:1px solid #e1e6eb}.sys-sales-flag input{width:16px;height:16px}@media(max-width:600px){.sys-sales-row{align-items:flex-start;flex-direction:column}.sys-sales-row select,.sys-sales-row input{width:100%;max-width:none}}.sys-tabs{display:flex;gap:5px;flex-wrap:wrap;border-bottom:1px solid #aebbc5;margin:10px 0}
 .sys-admin .sys-tabs button{border-radius:2px 2px 0 0;padding:8px 12px}
 .sys-admin .sys-tabs button.active{background:#263b50;color:#fff;border-color:#263b50}
 .sys-admin .sys-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
@@ -4655,13 +4655,52 @@ async function sysAdminUpdateEntity(id,key,value){
  if(error)return sysAdminMsg("تعذر حفظ الصلاحية: "+error.message,true);
  await sysAdminLoadData();sysAdminMsg("تم حفظ صلاحية الكيان.");
 }
+const SYS_SALES_MODE_FIELDS=[
+ ["credit_limit_mode","تجاوز حد الدين"],
+ ["below_cost_mode","البيع بأقل من التكلفة"],
+ ["below_min_mode","البيع بأقل من الحد الأدنى"],
+ ["above_max_mode","البيع بأعلى من الحد الأعلى"],
+ ["item_min_mode","تعدي الحد الأدنى للأصناف"]
+];
+const SYS_SALES_FLAG_FIELDS=[
+ ["hide_cost","إخفاء التكلفة"],
+ ["view_master_statement","استعراض كشف حساب رئيسي"],
+ ["require_order_in_invoice","إلزامية أمر الطلب في الفاتورة"],
+ ["allow_discount_edit","السماح بتعديل الخصم والمجاني في الفاتورة"],
+ ["manual_price_entry","إدخال يدوي للأسعار"],
+ ["allow_bill_amount_edit","السماح بتعديل مبلغ الكمبيالة"],
+ ["allow_cash","نقداً"],["allow_credit","آجل"],["allow_pos","نقاط بيع"],
+ ["allow_check","شيك"],["allow_transfer","تحويل"],["allow_cash_check","نقد/شيك"],
+ ["allow_inv_reports","استعراض تقارير المخزون"],["allow_notes","ملاحظات"]
+];
+const SYS_SALES_DEFAULTS={credit_limit_mode:1,below_cost_mode:1,below_min_mode:1,above_max_mode:1,item_min_mode:1,max_discount_pct:0,hide_cost:false,view_master_statement:false,require_order_in_invoice:false,allow_discount_edit:false,manual_price_entry:false,allow_bill_amount_edit:false,allow_cash:false,allow_credit:false,allow_pos:false,allow_check:false,allow_transfer:false,allow_cash_check:false,allow_inv_reports:false,allow_notes:false};
 function sysAdminSalesView(){
  const groupId=sysAdminSelectedGroup||sysAdminData.groups[0]?.id||"";
- return '<div class="panel"><div class="panel-body"><div class="sys-formrow"><div class="field"><label>المجموعة</label>'+sysAdminGroupSelect("sysSalesGroup",groupId)+'</div><div class="field"><label>رمز العملية</label><input id="sysSalesCode" dir="ltr" placeholder="SALES_RETURN_APPROVE"></div><button class="primary" onclick="sysAdminAddSalesOperation()">إضافة عملية</button></div></div></div><div class="panel"><div class="panel-title">صلاحيات عمليات المبيعات</div><div class="sys-table"><table><thead><tr><th>رمز العملية</th><th>المجموعة</th><th>مسموح</th></tr></thead><tbody>'+sysAdminData.sales.filter(x=>x.group_id===groupId).map(p=>'<tr><td dir="ltr">'+esc(p.operation_code)+'</td><td>'+esc(sysAdminData.groups.find(g=>g.id===p.group_id)?.group_name||"")+'</td><td><input type="checkbox" '+(p.is_allowed?'checked':'')+' onchange="sysAdminUpdateSales(\''+p.id+'\',this.checked)"></td></tr>').join("")||'<tr><td colspan="3" class="empty">لا توجد عمليات لهذه المجموعة</td></tr>'+'</tbody></table></div></div>';
+ const saved=sysAdminData.sales.find(x=>x.group_id===groupId&&x.operation_code==="SALES_DEFAULTS")||{};
+ const cfg={...SYS_SALES_DEFAULTS,...saved};
+ const modes=SYS_SALES_MODE_FIELDS.map(([key,label])=>'<label class="sys-sales-row"><span>'+label+'</span><select onchange="sysAdminSaveSalesSetting(\''+esc(groupId)+'\',\''+key+'\',Number(this.value))"><option value="1" '+(Number(cfg[key])===1?'selected':'')+'>1- لا يسمح</option><option value="2" '+(Number(cfg[key])===2?'selected':'')+'>2- يسمح مع التنبيه</option><option value="3" '+(Number(cfg[key])===3?'selected':'')+'>3- يسمح</option></select></label>').join("");
+ const flags=SYS_SALES_FLAG_FIELDS.map(([key,label])=>'<label class="sys-sales-flag"><input type="checkbox" '+(cfg[key]?'checked':'')+' onchange="sysAdminSaveSalesSetting(\''+esc(groupId)+'\',\''+key+'\',this.checked)"> <span>'+label+'</span></label>').join("");
+ const discount='<label class="sys-sales-row"><span>أعلى نسبة تخفيض مسموح بها (%)</span><input type="number" min="0" max="100" step="0.01" value="'+Number(cfg.max_discount_pct||0)+'" onchange="sysAdminSaveSalesSetting(\''+esc(groupId)+'\',\'max_discount_pct\',this.value)"></label>';
+ return '<div class="panel"><div class="panel-body"><div class="sys-formrow"><div class="field"><label>المجموعة</label>'+sysAdminGroupSelect("sysSalesGroup",groupId)+'</div></div></div></div>'+
+ '<div class="panel"><div class="panel-title">ضوابط عمليات البيع للمجموعة</div><div class="panel-body"><div class="sys-sales-settings">'+modes+discount+'</div><div class="sys-sales-flags">'+flags+'</div><p class="sys-muted">يتم حفظ كل تغيير مباشرة في قاعدة الاختبار. القيم: 1 لا يسمح، 2 يسمح مع التنبيه، 3 يسمح.</p></div></div>'+
+ '<div class="panel"><div class="panel-title">صلاحيات عمليات المبيعات الإضافية</div><div class="panel-body"><div class="sys-formrow"><div class="field"><label>رمز العملية</label><input id="sysSalesCode" dir="ltr" placeholder="SALES_RETURN_APPROVE"></div><button class="primary" onclick="sysAdminAddSalesOperation()">إضافة عملية</button></div></div><div class="sys-table"><table><thead><tr><th>رمز العملية</th><th>مسموح</th></tr></thead><tbody>'+sysAdminData.sales.filter(x=>x.group_id===groupId&&x.operation_code!=="SALES_DEFAULTS").map(p=>'<tr><td dir="ltr">'+esc(p.operation_code)+'</td><td><input type="checkbox" '+(p.is_allowed?'checked':'')+' onchange="sysAdminUpdateSales(\''+p.id+'\',this.checked)"></td></tr>').join("")||'<tr><td colspan="2" class="empty">لا توجد عمليات إضافية لهذه المجموعة</td></tr>'+'</tbody></table></div></div>';
+}
+async function sysAdminSaveSalesSetting(group_id,key,value){
+ if(!group_id)return sysAdminMsg("اختر المجموعة أولاً.",true);
+ if(key==="max_discount_pct"){value=Number(value);if(!Number.isFinite(value)||value<0||value>100)return sysAdminMsg("نسبة التخفيض يجب أن تكون بين 0 و100.",true);}
+ if(SYS_SALES_MODE_FIELDS.some(x=>x[0]===key)){value=Number(value);if(![1,2,3].includes(value))return sysAdminMsg("قيمة سياسة البيع غير صالحة.",true);}
+ if(!SYS_SALES_MODE_FIELDS.some(x=>x[0]===key)&&key!=="max_discount_pct"&&!SYS_SALES_FLAG_FIELDS.some(x=>x[0]===key))return sysAdminMsg("حقل غير معروف.",true);
+ const current=sysAdminData.sales.find(x=>x.group_id===group_id&&x.operation_code==="SALES_DEFAULTS")||{};
+ const row={...SYS_SALES_DEFAULTS,...current,group_id,operation_code:"SALES_DEFAULTS",is_allowed:true,[key]:value};
+ const {error}=await sysAdminSb.from("sys_sales_operation_permissions").upsert(row,{onConflict:"group_id,operation_code"});
+ if(error)return sysAdminMsg("تعذر حفظ إعدادات عمليات البيع: "+error.message,true);
+ await sysAdminLoadData();
+ sysAdminMsg("تم حفظ إعدادات عمليات البيع للمجموعة.");
 }
 async function sysAdminAddSalesOperation(){
- const group_id=document.getElementById("sysSalesGroup").value,operation_code=document.getElementById("sysSalesCode").value.trim().toUpperCase();
- if(!group_id||!/^[A-Z0-9_]{3,50}$/.test(operation_code))return sysAdminMsg("اختر مجموعة وأدخل رمز عملية صالحاً.",true);
+ const group_id=document.getElementById("sysSalesGroup")?.value||sysAdminSelectedGroup||sysAdminData.groups[0]?.id;
+ const operation_code=document.getElementById("sysSalesCode")?.value.trim().toUpperCase();
+ if(!group_id||!/^[A-Z0-9_]{3,50}$/.test(operation_code)||operation_code==="SALES_DEFAULTS")return sysAdminMsg("اختر مجموعة وأدخل رمز عملية صالحاً.",true);
  const {error}=await sysAdminSb.from("sys_sales_operation_permissions").upsert({group_id,operation_code,is_allowed:true},{onConflict:"group_id,operation_code"});
  if(error)return sysAdminMsg("تعذر الإضافة: "+error.message,true);
  await sysAdminRefresh();
