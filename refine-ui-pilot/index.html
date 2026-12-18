@@ -779,6 +779,7 @@ async function loadCloudData(){
    }
   }
  }
+ try{await loadChartAccountsFromSupabase()}catch(chartError){console.warn('تعذر تحميل جدول الدليل المستقل؛ سيتم استخدام نسخة وحدة المحاسبة الحالية.',chartError)}
  cloudReady=true;
  const status=document.getElementById('status');
  if(status)status.textContent='تم تحميل بيانات المؤسسة وإصدارات الوحدات من Supabase — '+new Date().toLocaleTimeString('ar');
@@ -791,7 +792,7 @@ function save(){
 function money(n){return (Number(n)||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function account(code){return db.accounts.find(a=>a.code===code)}
-function leafAccounts(){return db.accounts.filter(a=>!a.structuralRepair&&!db.accounts.some(x=>x.parent===a.code)&&(a.source!=='Noble Excel'||Number(a.typeCode)===2))}
+function leafAccounts(){return db.accounts.filter(a=>a.isActive!==false&&!a.structuralRepair&&!db.accounts.some(x=>x.parent===a.code)&&(a.isPostable!==undefined?!!a.isPostable:(a.source!=='Noble Excel'||Number(a.typeCode)===2)))}
 function opts(selected=''){return db.accounts.map(a=>`<option value="${esc(a.code)}" ${a.code===selected?'selected':''}>${esc(a.code)} — ${esc(a.name)}</option>`).join('')}
 
 function inventoryInit(){db.inventoryItems=db.inventoryItems||[];db.stockMoves=db.stockMoves||[]}
