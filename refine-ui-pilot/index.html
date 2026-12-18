@@ -4109,6 +4109,9 @@ body.iasinvt003-route .gl-inventory-issue{height:100dvh!important;min-height:0!i
  const oldEnterApp=enterApp;
  enterApp=async function(user,year){await oldEnterApp(user,year);if(active())await openRoute()};
  window.addEventListener('hashchange',()=>openRoute().catch(e=>console.error('IASINVT003 route',e)));
+ document.addEventListener('click',e=>{const b=e.target.closest('#nav button[data-page="inventoryIssue"]');if(b){e.preventDefault();e.stopImmediatePropagation();location.hash=prefix}},true);
+ const backHtml='onclick="showPage(&quot;home&quot;)"';
+ s=s.replace(backHtml,'onclick="location.hash=\'\';showPage(\'home\')"');
  window.iasinvt003Open=id=>{location.hash=prefix+(id?'/'+encodeURIComponent(id):'')};
  if(active())openRoute().catch(e=>console.error('IASINVT003 route',e));
 })();
