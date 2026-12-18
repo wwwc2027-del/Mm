@@ -1265,14 +1265,14 @@ function inventoryIssueUndoAction(){
  }
  inventoryIssueDraft=null;inventoryIssueRenderList();
 }
-function inventoryIssueFindDocument(){const q=prompt('أدخل رقم المستند المرجعي:');if(q!==null){const el=document.getElementById('iiDocNo');if(el)el.value=q.trim()}}
-function inventoryIssueMove(dir){
+function inventoryIssueFindDocument(){if(inventoryIssueBusyGuard())return;const q=prompt('أدخل رقم المستند المرجعي:');if(q!==null){const el=document.getElementById('iiDocNo');if(el)el.value=q.trim()}}
+function inventoryIssueMove(dir){if(inventoryIssueBusyGuard())return;
  if(!inventoryIssueRecords.length){alert('لا توجد سجلات للتنقل.');return}
  let i=inventoryIssueCurrent<0?0:inventoryIssueCurrent+dir;i=Math.max(0,Math.min(inventoryIssueRecords.length-1,i));inventoryIssueSelect(i);
 }
-function inventoryIssueFirst(){if(!inventoryIssueRecords.length){alert('لا توجد سجلات محفوظة.');return}inventoryIssueSelect(0)}
-function inventoryIssueLast(){if(!inventoryIssueRecords.length){alert('لا توجد سجلات محفوظة.');return}inventoryIssueSelect(inventoryIssueRecords.length-1)}
-function inventoryIssueFind(){
+function inventoryIssueFirst(){if(inventoryIssueBusyGuard())return;if(!inventoryIssueRecords.length){alert('لا توجد سجلات محفوظة.');return}inventoryIssueSelect(0)}
+function inventoryIssueLast(){if(inventoryIssueBusyGuard())return;if(!inventoryIssueRecords.length){alert('لا توجد سجلات محفوظة.');return}inventoryIssueSelect(inventoryIssueRecords.length-1)}
+function inventoryIssueFind(){if(inventoryIssueBusyGuard())return;
  const rows=inventoryIssueRecords.map((r,i)=>'<button type="button" class="ii-search-result" onclick="closeModal();inventoryIssueSelect('+i+')"><b>'+esc(r.issueNo||'—')+'</b><span>'+esc(r.date||'—')+'</span><span>'+esc(r.beneficiary||'—')+'</span><span>'+(r.posted?'مرحّل':'غير مرحّل')+'</span></button>').join('');
  const body='<input id="iiSearchQuery" placeholder="ابحث برقم الأمر أو التاريخ أو المستفيد" oninput="inventoryIssueSearchFilter()" style="width:100%;padding:12px;margin-bottom:10px"><div id="iiSearchResults">'+(rows||'<p>لا توجد سندات محفوظة.</p>')+'</div>';
  openModal('بحث وقائمة أوامر الصرف',body,()=>closeModal());
