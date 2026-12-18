@@ -1176,16 +1176,32 @@ async function inventoryIssuePost(){
   inventoryIssueRenderEditor('تم الترحيل بنجاح');
   alert('تم ترحيل أمر الصرف '+(data?.issue_no||d.issueNo)+' بنجاح.'+(inventoryIssueRecords.some(x=>x.id===d.id)?'':' تعذر تحديث قائمة السندات؛ أعد فتح الشاشة للتحقق من الحالة.'));
  }catch(e){
+  /* A dropped response can hide a committed RPC; verify persisted state before reporting failure. */
+  if(!serverAccepted){
+   try{
+    const {data:confirmed,error:verifyError}=await sb.from('stock_issue_orders').select('id,posted,issue_no').eq('id',d.id).eq('workspace_id',currentAccess.workspace_id).maybeSingle();
+    if(!verifyError&&confirmed?.posted){
+     serverAccepted=true;d.posted=true;
+     if(confirmed.issue_no)d.issueNo=confirmed.issue_no;
+    }
+   }catch(verifyFailure){console.warn('تعذر التحقق من حالة الترحيل بعد انقطاع الاستجابة.',verifyFailure)}
+  }
   if(serverAccepted){
-   d.posted=true;inventoryIssueDraft=d;inventoryIssueRenderEditor('تم الترحيل بنجاح');
-   alert('قبل الخادم الترحيل بنجاح، لكن تعذر تحديث عرض السند. أعد فتح الشاشة للتحقق من حالته.');
+   d.posted=true;inventoryIssueDraft=d;
+   try{
+    await inventoryIssueLoad();
+    const confirmedIndex=inventoryIssueRecords.findIndex(x=>x.id===d.id);
+    if(confirmedIndex>=0){inventoryIssueCurrent=confirmedIndex;inventoryIssueDraft=JSON.parse(JSON.stringify(inventoryIssueRecords[confirmedIndex]));}
+   }catch(readError){console.warn('تعذر تحديث قائمة السندات بعد تأكيد الترحيل.',readError)}
+   inventoryIssueRenderEditor('تم الترحيل بنجاح');
+   alert('تأكد ترحيل أمر الصرف في قاعدة البيانات. أُعيد التحقق من حالته لمنع تكرار الخصم.');
   }else{
    const m=String(e?.message||e||'');
    if(m.includes('INSUFFICIENT_STOCK|'))alert('رفض الترحيل: الرصيد غير كافٍ. لم تُخصم أي كمية.');
    else if(m.includes('STOCK_BALANCE_NOT_INITIALIZED|'))alert('رفض الترحيل: لا يوجد رصيد افتتاحي لأحد الأصناف في المخزن.');
    else if(m.includes('STOCK_ISSUE_ALREADY_POSTED'))alert('رفض الترحيل: هذا الأمر مرحّل مسبقاً. لم تُكرر الحركة.');
    else if(m.includes('STOCK_PERMISSION_DENIED'))alert('رفض الترحيل: لا تملك صلاحية إدارة مخزون هذه المؤسسة.');
-   else inventoryIssueError('فشل ترحيل أمر الصرف؛ لم يتم إعلان النجاح.',e);
+   else inventoryIssueError('تعذر تأكيد نتيجة الترحيل. تحقق من حالة السند قبل إعادة المحاولة.',e);
   }
  }finally{
   inventoryIssuePosting=false;
