@@ -3009,7 +3009,7 @@ async function ensureOfficialChart(){
  const old=db.accounts||[];
  let sourceRows=null,sourceKind='bundled';
  try{
-  if(window.sb&&window.currentAccess?.workspace_id){
+  if(typeof sb!=='undefined'&&sb&&currentAccess?.workspace_id){
    const {data:module,error}=await sb.from('erp_module_data').select('payload').eq('workspace_id',currentAccess.workspace_id).eq('module_key','accounting').maybeSingle();
    if(error)throw error;
    const cloudAccounts=module?.payload?.accounts;
