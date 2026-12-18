@@ -3235,7 +3235,7 @@ function accountModal(code='',parentCode=''){
  '<div class="field"><label>الحساب الأب</label><select id="aparent"><option value="">حساب رئيسي</option>'+parentOptions+'</select></div>'+
  '<div class="field"><label>طبيعة الحساب</label><select id="anature"><option value="مدين" '+((a.nature||'مدين')==='مدين'?'selected':'')+'>مدين</option><option value="دائن" '+(a.nature==='دائن'?'selected':'')+'>دائن</option></select></div>'+
  '<div class="field"><label>نوع التقرير</label><select id="areport"><option value="الميزانية العمومية" '+((a.report||'الميزانية العمومية')==='الميزانية العمومية'?'selected':'')+'>الميزانية العمومية</option><option value="الأرباح والخسائر" '+(a.report==='الأرباح والخسائر'?'selected':'')+'>الأرباح والخسائر</option></select></div>'+
- '<div class="field"><label>قابل للترحيل</label><select id="apostable"><option value="false" '+(a.isPostable?'':'selected')+'>لا — تجميعي</option><option value="true" '+(a.isPostable?'selected':'')+'>نعم — تحليلي</option></select></div>'+
+ '<div class="field"><label>قابل للترحيل</label><select id="apostable"><option value="false" '+((a.isPostable===undefined?!!parent:a.isPostable)?'':'selected')+'>لا — تجميعي</option><option value="true" '+((a.isPostable===undefined?!!parent:a.isPostable)?'selected':'')+'>نعم — تحليلي</option></select></div>'+
  '<div class="field"><label>حالة الحساب</label><select id="aactive"><option value="true" '+(a.isActive===false?'':'selected')+'>نشط</option><option value="false" '+(a.isActive===false?'selected':'')+'>موقوف</option></select></div></div>';
  openModal(code?'تعديل حساب':'إضافة حساب',body,async()=>{
   const c=val('acode').trim(),n=val('aname').trim(),p=val('aparent')||null;
