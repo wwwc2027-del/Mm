@@ -3020,7 +3020,7 @@ function sysAdminEditUser(id){
 }
 async function sysAdminSaveUser(id){
  const u=sysAdminData.users.find(x=>x.id===id),role=document.getElementById("sysEditUserRole").value;
- if(u?.role==="owner"&&sysAdminProfile.role!=="owner")return sysAdminMsg("لا يمكن لمدير النظام تغيير مالك النظام.",true);
+ if(u&&["owner","admin"].includes(u.role)&&sysAdminProfile.role!=="owner")return sysAdminMsg("لا يمكن لمدير النظام تعديل حساب مالك النظام أو مدير نظام آخر.",true);
  const patch={display_name:document.getElementById("sysEditUserName").value.trim(),role,group_id:document.getElementById("sysEditUserGroup").value};
  if(!patch.display_name||!patch.group_id)return sysAdminMsg("الاسم والمجموعة مطلوبان.",true);
  const {error}=await sysAdminSb.from("sys_users").update(patch).eq("id",id);
@@ -3029,7 +3029,7 @@ async function sysAdminSaveUser(id){
 }
 async function sysAdminToggleUser(id,active){
  const u=sysAdminData.users.find(x=>x.id===id);if(!u||u.user_no===1)return;
- if(u.role==="owner"&&sysAdminProfile.role!=="owner")return sysAdminMsg("لا يمكن تعطيل مالك النظام.",true);
+ if(["owner","admin"].includes(u.role)&&sysAdminProfile.role!=="owner")return sysAdminMsg("لا يمكن تعطيل مالك النظام أو مدير نظام آخر.",true);
  if(!confirm(active?"تأكيد تفعيل المستخدم؟":"تأكيد تعطيل ملف المستخدم في نظام الصلاحيات؟ لن يُحذف حساب Auth."))return;
  const {error}=await sysAdminSb.from("sys_users").update({is_active:active}).eq("id",id);
  if(error)return sysAdminMsg("تعذر تغيير الحالة: "+error.message,true);
