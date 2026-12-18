@@ -3844,4 +3844,29 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
 }
 </style>
 
+
+<style id="iasinvt003-mobile-toolbar-independent-height">
+/* IASINVT003 only: the vertical toolbar must not set the height of the voucher content. */
+@media(max-width:620px){
+ #view .gl-inventory-issue .gl-classic-work{
+  position:relative!important;display:block!important;
+  height:auto!important;min-height:0!important;max-height:none!important;
+  flex:0 0 auto!important;overflow:visible!important;
+  padding-inline-end:50px!important;
+ }
+ #view .gl-inventory-issue .gl-classic-content{
+  display:block!important;width:100%!important;
+  height:auto!important;min-height:0!important;max-height:none!important;
+  overflow:visible!important;align-self:auto!important;
+ }
+ #view .gl-inventory-issue .gl-classic-side{
+  position:absolute!important;inset-block:0!important;inset-inline-start:0!important;
+  inset-inline-end:auto!important;grid-column:auto!important;grid-row:auto!important;
+  width:50px!important;min-width:50px!important;height:100%!important;
+  max-height:100%!important;overflow-y:auto!important;overflow-x:hidden!important;
+  align-self:stretch!important;
+ }
+}
+</style>
+
 </body></html>
