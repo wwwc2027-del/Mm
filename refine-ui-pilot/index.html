@@ -1112,12 +1112,12 @@ async function inventoryIssuePage(){
  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
  document.getElementById('pageTitle').textContent='أمر الصرف المخزني';
  /* Open the actual voucher immediately; do not route through the register/dashboard. */
- inventoryIssueNew();
+ if(inventoryIssueCan('stock_issue_create'))inventoryIssueNew();else inventoryIssueRenderList('عرض أوامر الصرف');
  window.currentPage='inventoryIssue';
  try{
   await inventoryIssueLoad();
   /* Keep the new voucher open. Existing documents remain available through "قائمة السندات". */
-  if(inventoryIssueDraft&&!inventoryIssueDraft.id){
+  if(inventoryIssueCan('stock_issue_create')&&inventoryIssueDraft&&!inventoryIssueDraft.id){
    inventoryIssueDraft.issueNo=inventoryIssueNextNumber();
    const no=document.getElementById('iiNo');if(no)no.value=inventoryIssueDraft.issueNo;
   }
@@ -1204,6 +1204,7 @@ function inventoryIssueBackToList(){
 }
 
 function inventoryIssueEdit(){
+ if(!inventoryIssueCan('stock_issue_create')){alert('ليس لديك صلاحية تعديل أوامر الصرف.');return}
  if(inventoryIssueBusyGuard())return;
  if(inventoryIssueEditorMode==='تعديل'&&inventoryIssueCurrent>=0){alert('السند في وضع التعديل بالفعل. احفظ التغييرات أو استخدم تراجع قبل إعادة فتحه.');return}
  if(inventoryIssueCurrent>=0){inventoryIssueEditStart();return}
@@ -1540,6 +1541,7 @@ async function inventoryIssuePost(){
 }
 
 async function inventoryIssueDelete(){
+ if(!inventoryIssueCan('stock_issue_create')){alert('ليس لديك صلاحية حذف أوامر الصرف.');return}
  if(inventoryIssueBusyGuard())return;
  if(['إدخال','تعديل'].includes(inventoryIssueEditorMode)&&inventoryIssueDraft?.id){alert('احفظ التعديلات أو تراجع عنها قبل حذف السند.');return}
  if(inventoryIssueCurrent<0||!inventoryIssueRecords[inventoryIssueCurrent]){alert('اختر مستنداً محفوظاً للحذف.');return}
