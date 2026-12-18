@@ -1304,7 +1304,7 @@ function inventoryIssueAutocomplete(input,lookupBy){
  const token=++inventoryIssueAutocompleteToken;
  inventoryIssueAutocompleteTimer=setTimeout(async()=>{if(token!==inventoryIssueAutocompleteToken||!input.isConnected)return;try{
   let q=sb.from('stock_balances').select('item_code,item_name,unit,warehouse,available_qty').eq('workspace_id',currentAccess.workspace_id).gt('available_qty',0);
-  const escaped=query.replace(/[\\%_]/g,'\\const escaped=query.replace(/[\\%_]/g,'\\$&');q=q.ilike(lookupBy==='name'?'item_name':'item_code',escaped+'%');');q=q.ilike(lookupBy==='name'?'item_name':'item_code','%'+escaped+'%');
+  const escaped=query.replace(/[\\%_]/g,'\\$&');q=q.ilike(lookupBy==='name'?'item_name':'item_code','%'+escaped+'%');
   const warehouse=document.getElementById('iiWarehouse')?.value.trim()||'';if(warehouse)q=q.eq('warehouse',warehouse);
   const {data,error}=await q.order(lookupBy==='name'?'item_name':'item_code',{ascending:true}).limit(30);if(error)throw error;if(token!==inventoryIssueAutocompleteToken||!input.isConnected)return;
   const seen=new Set();inventoryIssueAutocompleteResults=(data||[]).filter(x=>{const k=[x.item_code,x.item_name,x.unit,x.warehouse].join('|');if(seen.has(k))return false;seen.add(k);return true});inventoryIssueAutocompleteActive=0;inventoryIssueAutocompleteRender(input)
