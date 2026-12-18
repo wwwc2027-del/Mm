@@ -1531,18 +1531,6 @@ async function inventoryIssueSave(){
   }
  }
 }
-function inventoryIssueOpeningBalance(){
- const body='<div class="formgrid"><label>رمز الصنف<input id="iibCode" required></label><label>اسم الصنف<input id="iibName" required></label><label>الوحدة<input id="iibUnit" value="قطعة"></label><label>المخزن<input id="iibWarehouse" required></label><label>الرصيد الافتتاحي<input id="iibQty" type="number" min="0" step="0.001" value="0" required></label></div><div class="notice">ينشأ الرصيد مرة واحدة لكل صنف ومخزن، ويسجل كحركة وارد افتتاحية. بعد تسجيل أول حركة لا يمكن استبدال الرصيد بهذه الوظيفة؛ تتم التسويات من خلال مسار جرد معتمد.</div>';
- openModal('تأسيس رصيد مخزني افتتاحي',body,async()=>{
-  const itemCode=val('iibCode').trim(),itemName=val('iibName').trim(),unit=val('iibUnit').trim(),warehouse=val('iibWarehouse').trim(),quantity=Number(val('iibQty'));
-  if(!itemCode||!itemName||!warehouse||!Number.isFinite(quantity)||quantity<0){alert('أدخل رمز الصنف واسمه والمخزن وكمية افتتاحية صحيحة غير سالبة.');return}
-  try{
-   const {error}=await sb.rpc('set_stock_balance_opening',{p_workspace_id:currentAccess.workspace_id,p_item_code:itemCode,p_item_name:itemName,p_unit:unit,p_warehouse:warehouse,p_quantity:quantity});
-   if(error)throw error;
-   closeModal();alert('تم تأسيس الرصيد الافتتاحي وتسجيل حركة الوارد في دفتر المخزون.');inventoryIssueRenderEditor('تم تأسيس رصيد المخزن');
-  }catch(e){inventoryIssueError('تعذر تأسيس الرصيد الافتتاحي.',e)}
- });
-}
 async function inventoryIssueUnpost(){
  const d=inventoryIssueDraft;
  if(!inventoryIssueCan('stock_issue_unpost')){alert('لا تملك صلاحية إلغاء الترحيل. راجع مدير النظام.');return}
