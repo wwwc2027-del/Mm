@@ -1019,14 +1019,43 @@ function inventoryIssueRenderEditor(mode='إدخال'){
  '<label class="gl-issue-field"><span>نوع المستند</span><select id="iiDocType"><option value="">— اختر —</option><option '+(d.documentType==='طلب صرف'?'selected':'')+'>طلب صرف</option><option '+(d.documentType==='أمر عمل'?'selected':'')+'>أمر عمل</option><option '+(d.documentType==='مستند آخر'?'selected':'')+'>مستند آخر</option></select></label>'+
  '<label class="gl-issue-field"><span>رقم المستند</span><div class="gl-issue-inline"><input id="iiDocNo" value="'+esc(d.documentNo)+'"><button type="button" onclick="inventoryIssueFindDocument()">بحث</button></div></label></div>'+
  '<label class="gl-issue-field gl-issue-cost-method"><span>طريقة تكاليف الصرف</span><select id="iiCostMethod"><option value="1" '+(d.costMethod==='1'?'selected':'')+'>التكلفة</option></select></label></div></div></section>'+
- '<section class="panel ii-lines-panel"><div class="panel-title">تفاصيل الأصناف <div class="actions no-print"><button onclick="inventoryIssueAddRow()">＋ إضافة صنف</button><button onclick="inventoryIssueRemoveRow()">حذف السطر</button></div></div><div class="panel-body"><div class="tablewrap gl-issue-table-wrap"><table class="gl-issue-table"><thead><tr><th>م</th><th>رقم الصنف</th><th>اسم الصنف</th><th>الوحدة</th><th>المخزن</th><th>تاريخ الانتهاء</th><th>رقم الدفعة</th><th>الكمية</th></tr></thead><tbody id="iiItems">'+items+'</tbody></table></div>'+
+ '<section class="panel ii-lines-panel"><div class="panel-title">تفاصيل الأصناف <div class="actions no-print"><button class="primary" type="button" onclick="inventoryIssuePickItems()">إنزال الأصناف (F7)</button><button type="button" onclick="inventoryIssueAddRow()">＋ إضافة سطر يدوي</button><button type="button" onclick="inventoryIssueRemoveRow()">حذف السطر</button></div></div><div class="panel-body"><div class="tablewrap gl-issue-table-wrap"><table class="gl-issue-table"><thead><tr><th>م</th><th>رقم الصنف</th><th>اسم الصنف</th><th>الوحدة</th><th>المخزن</th><th>تاريخ الانتهاء</th><th>رقم الدفعة</th><th>الكمية</th></tr></thead><tbody id="iiItems">'+items+'</tbody></table></div>'+
  '<div class="gl-issue-total"><label class="ii-second-print"><input id="iiSecondPrintFlag" type="checkbox"> طباعة النموذج الثاني</label><label>الإجمالي الكلي <input id="iiGrandTotal" readonly value="'+inventoryIssueTotal(d.items)+'"></label></div></div></section>'+
  (locked?'<div class="notice ii-note">هذا الأمر مرحّل ومقفل؛ لا يمكن تعديله أو حذفه.</div>':'');
  if(!editable){body=body.replace(/<input /g,'<input disabled ').replace(/<select /g,'<select disabled ').replace('onclick="inventoryIssueAddRow()"','disabled onclick="inventoryIssueAddRow()"').replace('onclick="inventoryIssueRemoveRow()"','disabled onclick="inventoryIssueRemoveRow()"');}
  document.getElementById('view').innerHTML=inventoryIssueShell(body,locked?'مرحّل ومقفل':(d.id?'محفوظ — غير مرحّل':'إدخال'),true);
 }
+async function inventoryIssuePickItems(initialQuery=''){
+ const d=inventoryIssueDraft;
+ if(!d||!['إدخال','تعديل'].includes(inventoryIssueEditorMode)||d.posted){alert('إنزال الأصناف متاح أثناء إدخال أو تعديل سند غير مرحّل فقط.');return}
+ inventoryIssueCapture();
+ try{
+  const {data,error}=await sb.from('stock_balances').select('item_code,item_name,unit,warehouse,available_qty').eq('workspace_id',currentAccess.workspace_id).gt('available_qty',0).order('item_code',{ascending:true}).limit(1000);
+  if(error)throw error;
+  const rows=(data||[]).filter(x=>!initialQuery||String(x.item_code||'').toLowerCase().includes(String(initialQuery).toLowerCase())||String(x.item_name||'').toLowerCase().includes(String(initialQuery).toLowerCase()));
+  const body='<p class="notice">اختر الأصناف المتاحة في المخزن، وحدد الكمية المطلوب صرفها. يعرض النظام الرصيد الحالي من قاعدة البيانات، ويعيد الخادم التحقق منه عند الترحيل.</p>'+
+   '<input id="iiPickSearch" value="'+esc(initialQuery)+'" placeholder="بحث برقم الصنف أو اسمه أو المخزن" oninput="inventoryIssuePickFilter()" style="width:100%;padding:10px;margin:0 0 10px">'+
+   '<div class="tablewrap"><table><thead><tr><th>اختيار</th><th>رقم الصنف</th><th>اسم الصنف</th><th>الوحدة</th><th>المخزن</th><th>المتاح</th><th>كمية الصرف</th></tr></thead><tbody id="iiPickRows">'+rows.map(x=>'<tr data-search="'+esc([x.item_code,x.item_name,x.warehouse].join(' ').toLowerCase())+'"><td><input class="ii-pick-check" type="checkbox"></td><td>'+esc(x.item_code)+'</td><td>'+esc(x.item_name)+'</td><td>'+esc(x.unit||'')+'</td><td>'+esc(x.warehouse)+'</td><td class="num">'+money(x.available_qty)+'</td><td><input class="ii-pick-qty" type="number" min="0.001" max="'+esc(x.available_qty)+'" step="0.001" value="1" style="width:90px"></td><input class="ii-pick-code" type="hidden" value="'+esc(x.item_code)+'"><input class="ii-pick-name" type="hidden" value="'+esc(x.item_name)+'"><input class="ii-pick-unit" type="hidden" value="'+esc(x.unit||'')+'"><input class="ii-pick-warehouse" type="hidden" value="'+esc(x.warehouse)+'"><input class="ii-pick-available" type="hidden" value="'+esc(x.available_qty)+'"></tr>').join('')||'<tr><td colspan="7" class="empty">لا توجد أصناف بأرصدة متاحة. راجع أرصدة الأصناف والمخازن أولاً.</td></tr>'+'</tbody></table></div>';
+  openModal('إنزال أصناف من أرصدة المخازن',body,()=>{
+   const selected=[...document.querySelectorAll('#iiPickRows tr')].filter(tr=>tr.querySelector('.ii-pick-check')?.checked);
+   if(!selected.length){alert('حدد صنفاً واحداً على الأقل.');return}
+   const additions=[];
+   for(const tr of selected){
+    const qty=Number(tr.querySelector('.ii-pick-qty')?.value),available=Number(tr.querySelector('.ii-pick-available')?.value);
+    if(!Number.isFinite(qty)||qty<=0||qty>available){alert('كمية الصرف يجب أن تكون موجبة ولا تتجاوز الرصيد المعروض للصنف '+(tr.querySelector('.ii-pick-code')?.value||'')+'.');return}
+    additions.push({itemCode:tr.querySelector('.ii-pick-code').value,itemName:tr.querySelector('.ii-pick-name').value,unit:tr.querySelector('.ii-pick-unit').value,warehouse:tr.querySelector('.ii-pick-warehouse').value,expiryDate:'',batchNo:'',qty:String(qty)});
+   }
+   if(d.items.length===1&&!d.items[0].itemCode&&!d.items[0].itemName&&!d.items[0].qty)d.items=[];
+   d.items.push(...additions);closeModal();inventoryIssueRenderEditor(inventoryIssueEditorMode);
+  });
+ }catch(e){inventoryIssueError('تعذر تحميل الأصناف ذات الأرصدة المتاحة.',e)}
+}
+function inventoryIssuePickFilter(){
+ const q=(document.getElementById('iiPickSearch')?.value||'').trim().toLowerCase();
+ document.querySelectorAll('#iiPickRows tr[data-search]').forEach(tr=>tr.hidden=!(tr.dataset.search||'').includes(q));
+}
 function inventoryIssueItemRow(x,i){
- return '<tr data-row="'+i+'" onclick="inventoryIssueMarkRow(this)"><td>'+ (i+1) +'</td><td><input class="ii-code" value="'+esc(x.itemCode)+'" list="iiItemCodes" onchange="inventoryIssueItemLookup(this)"></td><td><input class="ii-name" value="'+esc(x.itemName)+'"></td><td><input class="ii-unit" value="'+esc(x.unit)+'"></td><td><input class="ii-warehouse" value="'+esc(x.warehouse)+'"></td><td><input class="ii-expiry" type="date" value="'+esc(x.expiryDate)+'"></td><td><input class="ii-batch" value="'+esc(x.batchNo)+'"></td><td><input class="ii-qty" type="number" min="0" step="0.001" value="'+esc(x.qty)+'" oninput="inventoryIssueRecalc()"></td></tr>';
+ return '<tr data-row="'+i+'" onclick="inventoryIssueMarkRow(this)"><td>'+ (i+1) +'</td><td><input class="ii-code" value="'+esc(x.itemCode)+'" list="iiItemCodes" onchange="inventoryIssueItemLookup(this)" onkeydown="if(event.key==='F9'){event.preventDefault();inventoryIssuePickItems(this.value)}"></td><td><input class="ii-name" value="'+esc(x.itemName)+'"></td><td><input class="ii-unit" value="'+esc(x.unit)+'"></td><td><input class="ii-warehouse" value="'+esc(x.warehouse)+'"></td><td><input class="ii-expiry" type="date" value="'+esc(x.expiryDate)+'"></td><td><input class="ii-batch" value="'+esc(x.batchNo)+'"></td><td><input class="ii-qty" type="number" min="0" step="0.001" value="'+esc(x.qty)+'" oninput="inventoryIssueRecalc()"></td></tr>';
 }
 function inventoryIssueTotal(items){return (items||[]).reduce((a,x)=>a+Math.max(0,Number(x.qty)||0),0).toLocaleString('en-US',{maximumFractionDigits:3});}
 function inventoryIssueCapture(){
