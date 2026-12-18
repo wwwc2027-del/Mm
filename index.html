@@ -920,7 +920,7 @@ function inventoryIssueShell(content,status='جاهز',fullscreen=false){
  return '<section class="gl-classic-screen gl-inventory-issue'+(fullscreen?' gl-inventory-issue-fullscreen':'')+'">'+
  '<header class="gl-classic-head">'+
  '<div class="gl-classic-head-meta ii-head-right"><span>الفرع: '+esc(m.branch)+'</span><span>المستخدم: '+esc(m.user)+'</span></div>'+
- '<div class="gl-classic-head-title">نظام المخازن<br><b>أمر الصرف المخزني</b></div>'+
+ '<div class="gl-classic-head-title">نظام المخزون<br><b>أمر الصرف المخزني</b></div>'+
  '<div class="gl-classic-head-meta ii-head-left"><span>السنة: '+m.year+'</span><span>التاريخ: '+esc(m.date)+'</span></div></header>'+
  '<div class="gl-classic-work"><main class="gl-classic-content">'+content+'</main>'+
  '<aside class="gl-classic-side" aria-label="أدوات أمر الصرف">'+
@@ -1002,7 +1002,6 @@ function inventoryIssueRenderEditor(mode='إدخال'){
  const editable=!locked&&(mode==='إدخال'||mode==='تعديل');
  const items=(d.items||[]).map((x,i)=>inventoryIssueItemRow(x,i)).join('');
  const itemOptions=(db.inventoryItems||[]).map(x=>'<option value="'+esc(x.code)+'">'+esc(x.name)+'</option>').join('');
- const postButton=d.id&&!locked?'<button class="success no-print" data-ii-post onclick="inventoryIssuePost()" '+(inventoryIssuePosting?'disabled':'')+'>ترحيل مخزني</button>':'';
  let body='<datalist id="iiItemCodes">'+itemOptions+'</datalist>'+
  '<section class="panel ii-head-panel"><div class="panel-title">رأس أمر الصرف المخزني <b>'+esc(d.issueNo||'جديد')+'</b></div><div class="panel-body"><div class="gl-issue-form ii-form-onyx">'+
  '<label class="gl-issue-field"><span>نوع الصرف</span><select id="iiType"><option value="1" '+(d.issueType==='1'?'selected':'')+'>أمر صرف مخزني</option></select></label>'+
@@ -3749,6 +3748,33 @@ body:has(.gl-inventory-issue) #view{width:100%!important;max-width:none!importan
  body:has(#view .gl-inventory-issue) #ofuqAiPanel{max-height:45dvh!important}
 }
 </style>
+
+<style id="iasinvt003-toolbar-order-fix">
+/* Final authoritative order: keep the command rail on the RIGHT in RTL layouts. */
+#view .gl-inventory-issue .gl-classic-work{
+ direction:rtl!important;
+ flex-direction:row!important;
+}
+#view .gl-inventory-issue .gl-classic-side{
+ order:0!important;
+ flex-direction:column!important;
+}
+#view .gl-inventory-issue .gl-classic-content{order:1!important;min-width:0!important}
+@media(max-width:700px){
+ #view .gl-inventory-issue .gl-classic-side{
+  order:0!important;flex:0 0 58px!important;width:58px!important;
+  min-width:58px!important;max-width:58px!important;
+  max-height:100%!important;overflow-y:auto!important;overflow-x:hidden!important;
+ }
+ #view .gl-inventory-issue .gl-classic-side button{
+  min-height:38px!important;height:38px!important;flex:0 0 38px!important;
+ }
+ #view .gl-inventory-issue .gl-classic-content{
+  order:1!important;flex:1 1 0!important;min-width:0!important;
+ }
+}
+</style>
+
 </body></html>
 
 
