@@ -100,6 +100,22 @@ nav details button:before{color:#168ba2}
 .classic-toolbar .crumb{font-size:14px;color:#233748}.classic-toolbar .actions button{min-width:76px;padding:5px 9px;border-radius:2px;font-size:12px}
 .statusbar{border-top:1px solid #9aa7b3;background:#dce3e9!important;color:#263746!important;font-size:11px;padding:5px 10px!important}
 @media(max-width:850px){.classic-tree nav{max-height:330px;display:block!important}.classic-tree{grid-column:1!important}}
+
+/* Chart of accounts: hierarchical tree sourced from the uploaded workbook */
+.coa-tree{direction:rtl;border:1px solid #aeb8c2;background:#f8fafc;padding:8px;max-height:calc(100vh - 330px);overflow:auto}
+.coa-node{margin:3px 0;border:1px solid #d1d9e0;background:#fff}
+.coa-node>summary{display:grid;grid-template-columns:145px minmax(220px,1fr) 85px 95px minmax(130px,auto) auto;gap:8px;align-items:center;list-style:none;cursor:pointer;padding:7px 9px;background:linear-gradient(#f9fcfe,#e8eff5);color:#20364a}
+.coa-node>summary::-webkit-details-marker{display:none}
+.coa-node>summary:before{content:'＋';display:inline-grid;place-items:center;width:16px;height:16px;border:1px solid #94a7b8;background:#fff;color:#284c6b;grid-column:1;grid-row:1;justify-self:start;margin-left:4px}
+.coa-node[open]>summary:before{content:'−'}
+.coa-code{font-weight:bold;font-variant-numeric:tabular-nums;direction:ltr;text-align:right;color:#155b83}
+.coa-name{font-weight:bold}.coa-level,.coa-kind,.coa-report{font-size:11px;color:#536575}
+.coa-actions{display:flex;gap:4px;white-space:nowrap}.coa-actions button{padding:3px 6px;font-size:10px}
+.coa-children{margin:3px 18px 5px 5px;padding:3px 12px 3px 0;border-right:2px dotted #9eb2c3}
+.coa-missing-branch{border:1px dashed #c68b38;background:#fffaf0;padding:7px;margin-top:10px}
+.coa-cycle{padding:8px;color:#a22;background:#fff0f0}
+.coa-node[hidden],.coa-missing-branch[hidden]{display:none!important}
+@media(max-width:850px){.coa-node>summary{grid-template-columns:1fr auto;gap:4px}.coa-code{grid-column:1}.coa-name{grid-column:1}.coa-level,.coa-kind,.coa-report{display:inline-block}.coa-actions{grid-column:1/-1;flex-wrap:wrap}.coa-tree{max-height:none}}
 </style><meta name="theme-color" content="#172231">
 <meta name="description" content="أفق ERP - نظام إدارة الموارد والمؤسسة">
 <link rel="manifest" href="./manifest.webmanifest">
@@ -2986,17 +3002,34 @@ async function loadOfficialChart(){
  return officialChartCache;
 }
 async function ensureOfficialChart(){
- if(db.chartVersion==='noble-excel-560-v1')return;
- const source=await loadOfficialChart();
+ if(db.chartVersion==='noble-excel-560-v2')return;
  const used=new Set();
  (db.opening||[]).forEach(x=>used.add(String(x.code)));
  (db.journals||[]).forEach(j=>(j.lines||[]).forEach(x=>used.add(String(x.code))));
  const old=db.accounts||[];
- const official=source.map(r=>({code:String(r[0]),currencyRaw:r[1],currency:r[1]==='Ry'?'ر.ي':String(r[1]),name:r[2],parent:String(r[3]||''),level:Number(r[4]),typeCode:Number(r[5]),type:Number(r[5])===2?'فرعي':'رئيسي',reportCode:Number(r[6]),report:Number(r[6])===1?'الميزانية العمومية':'الأرباح والخسائر',group:'',natureCode:Number(r[7]),nature:Number(r[7])===1?'مدين':'دائن',source:'Noble Excel'}));
+ let sourceRows=null,sourceKind='bundled';
+ try{
+  if(window.sb&&window.currentAccess?.workspace_id){
+   const {data:module,error}=await sb.from('erp_module_data').select('payload').eq('workspace_id',currentAccess.workspace_id).eq('module_key','accounting').maybeSingle();
+   if(error)throw error;
+   const cloudAccounts=module?.payload?.accounts;
+   if(Array.isArray(cloudAccounts)&&cloudAccounts.length>=500&&cloudAccounts.every(a=>a&&a.code!=null&&a.name!=null)){
+    sourceRows=cloudAccounts;sourceKind='supabase';
+   }
+  }
+ }catch(e){console.warn('تعذر تحميل الدليل من قاعدة البيانات؛ سيتم استخدام نسخة Excel المضمنة.',e)}
+ if(!sourceRows)sourceRows=await loadOfficialChart();
+ const official=sourceRows.map(r=>{
+  if(Array.isArray(r))return {code:String(r[0]),currencyRaw:r[1],currency:r[1]==='Ry'?'ر.ي':String(r[1]),name:r[2],parent:String(r[3]||''),level:Number(r[4]),typeCode:Number(r[5]),type:Number(r[5])===2?'فرعي':'رئيسي',reportCode:Number(r[6]),report:Number(r[6])===1?'الميزانية العمومية':'الأرباح والخسائر',group:'',natureCode:Number(r[7]),nature:Number(r[7])===1?'مدين':'دائن',source:'Noble Excel'};
+  const typeCode=Number(r.typeCode??(r.type==='فرعي'?2:1)),reportCode=Number(r.reportCode??(r.report==='الميزانية العمومية'?1:2)),natureCode=Number(r.natureCode??(r.nature==='مدين'?1:0));
+  const currencyRaw=String(r.currencyRaw??r.currency??'Ry');
+  return {...r,code:String(r.code),currencyRaw,currency:currencyRaw==='Ry'?'ر.ي':String(r.currency??currencyRaw),name:String(r.name),parent:String(r.parent||''),level:Number(r.level)||1,typeCode,type:typeCode===2?'فرعي':'رئيسي',reportCode,report:reportCode===1?'الميزانية العمومية':'الأرباح والخسائر',group:String(r.group||''),natureCode,nature:natureCode===1?'مدين':'دائن',source:'Noble Excel'};
+ });
  const officialCodes=new Set(official.map(x=>x.code));
  const legacyUsed=old.filter(x=>used.has(String(x.code))&&!officialCodes.has(String(x.code))).map(x=>({...x,legacy:true,source:'حساب قديم مرتبط بحركات'}));
  db.accounts=[...official,...legacyUsed];
- db.chartVersion='noble-excel-560-v1';
+ db.chartVersion='noble-excel-560-v2';
+ db.chartSource=sourceKind;
  save();
 }
 function accountLevel(a){return Number(a.level)||(()=>{let level=1,p=a.parent,guard=0;while(p&&guard++<12){level++;p=account(p)?.parent}return level})()}
@@ -3075,19 +3108,50 @@ function accountClassificationModal(code){
  const body='<div class="notice">بيانات تصنيف إضافية للحساب؛ لا تغيّر رقم الحساب أو اسمه أو طبيعته أو بيانات Excel الأصلية. تعيين العملة هنا يحدد العملة الافتراضية للحساب؛ ويمكن اختيار عملات أخرى في سطور القيود كما يسمح دليل النظام.</div><div class="gridform"><div class="field"><label>نوع الحساب</label><select id="amType">'+opts(d.accountTypes,m.typeCode??a.typeCode)+'</select></div><div class="field"><label>مجموعة الحسابات</label><select id="amGroup">'+opts(d.accountGroups,m.groupCode??a.group)+'</select></div><div class="field"><label>نوع تقرير الحساب</label><select id="amReport">'+opts(d.reportTypes,m.reportCode??a.reportCode)+'</select></div><div class="field"><label>العملة الافتراضية للحساب</label><select id="amCurrency">'+currencyOptions+'</select><small>اتركه غير محدد للاعتماد على عملة الحساب الواردة في ملف Excel إن أمكن مطابقتها.</small></div></div>';
  openModal('تصنيف الحساب '+a.code,body,()=>{const typeCode=val('amType'),groupCode=val('amGroup'),reportCode=val('amReport'),currencyCode=val('amCurrency'),store=accountMetaStore();store[code]={...(store[code]||{}),typeCode:typeCode||null,groupCode:groupCode||null,reportCode:reportCode||null,currencyCode:currencyCode||null,updatedAt:new Date().toISOString()};save();closeModal();accountsPage()});
 }
-function filterAccountsTable(q){const term=String(q||'').trim().toLowerCase();document.querySelectorAll('#accountsRows tr').forEach(tr=>{tr.hidden=!!term&&!tr.textContent.toLowerCase().includes(term)})}
+function renderAccountTreeNode(a,childrenByParent,depth=1,path=new Set()){
+ const code=String(a.code),children=childrenByParent.get(code)||[];
+ if(path.has(code))return '<div class="coa-cycle">توقف عرض فرع بسبب حلقة في الحساب '+esc(code)+'</div>';
+ const nextPath=new Set(path);nextPath.add(code);
+ const details=children.map(child=>renderAccountTreeNode(child,childrenByParent,depth+1,nextPath)).join('');
+ const actions='<span class="coa-actions no-print"><button onclick="event.preventDefault();event.stopPropagation();accountClassificationModal(\''+esc(code)+'\')">التصنيف</button><button onclick="event.preventDefault();event.stopPropagation();editAccount(\''+esc(code)+'\')">تعديل</button><button class="danger" onclick="event.preventDefault();event.stopPropagation();delAccount(\''+esc(code)+'\')">حذف</button></span>';
+ const label='<span class="coa-code">'+esc(code)+'</span><span class="coa-name">'+esc(a.name)+(a.legacy?' <small>(قديم)</small>':'')+'</span><span class="coa-level">مستوى '+accountLevel(a)+'</span><span class="coa-kind">'+esc(accountTypeLabel(a))+'</span><span class="coa-report">'+esc(accountReportType(a))+'</span>'+actions;
+ const search=esc((code+' '+a.name+' '+(a.parent||'')+' '+accountTypeLabel(a)+' '+accountReportType(a)).toLowerCase());
+ return '<details class="coa-node" data-account-search="'+search+'" '+(depth<=2?'open':'')+'><summary>'+label+'</summary>'+(children.length?'<div class="coa-children">'+details+'</div>':'')+'</details>';
+}
+function filterAccountsTree(q){
+ const term=String(q||'').trim().toLowerCase(),root=document.getElementById('coaTree');if(!root)return;
+ const nodes=[...root.querySelectorAll('.coa-node')];
+ nodes.forEach(node=>{
+  const own=(node.dataset.accountSearch||'').includes(term),desc=[...node.querySelectorAll('.coa-node,.coa-leaf')].some(child=>(child.dataset.accountSearch||'').includes(term));
+  node.hidden=!!term&&!own&&!desc;
+  if(term&&desc)node.open=true;
+ });
+ root.querySelectorAll('.coa-missing-branch').forEach(branch=>{
+  const found=[...branch.querySelectorAll('.coa-node')].some(node=>!node.hidden);
+  branch.hidden=!!term&&!found;
+ });
+}
 async function accountsPage(){
  try{await ensureOfficialChart()}catch(e){document.getElementById('view').innerHTML='<div class="notice">'+esc(e.message)+'</div>';return}
  const rows=db.accounts.slice().sort((a,b)=>a.code.localeCompare(b.code,undefined,{numeric:true}));
- const officialCount=rows.filter(a=>a.source==='Noble Excel').length;
- const missing=rows.filter(a=>a.source==='Noble Excel'&&a.parent&&!rows.some(p=>p.code===a.parent)).length;
- const missingParents=[...new Set(rows.filter(a=>a.source==='Noble Excel'&&a.parent&&!rows.some(p=>p.code===a.parent)).map(a=>a.parent))];
- const hierarchyNotice=missingParents.length?'<div class="notice danger"><b>تنبيه سلامة شجرة الحسابات:</b> توجد مراجع رئيسية ناقصة في ملف الدليل الأصلي: '+missingParents.map(code=>'<b>'+esc(code)+'</b> — '+rows.filter(a=>a.parent===code).map(a=>esc(a.code+' '+a.name)).join('، ')).join(' | ')+' . تم منع اختيار الحسابات الرئيسية غير التحليلية، وسيُرفض ترحيل أي قيد يستخدم حساباً يتصل بهذا المرجع المفقود. لم تُنشأ حسابات بديلة أو تُعدّل بيانات Excel.</div>':'';
- document.getElementById('view').innerHTML=`<div class="panel"><div class="panel-title">الدليل المحاسبي — شجرة الحسابات المعتمدة</div><div class="panel-body">
- <div class="cards"><div class="metric"><small>حسابات ملف Excel</small><strong>${officialCount}</strong></div><div class="metric"><small>الحسابات الرئيسية</small><strong>${rows.filter(a=>a.source==='Noble Excel'&&a.typeCode===1).length}</strong></div><div class="metric"><small>الحسابات الفرعية</small><strong>${rows.filter(a=>a.source==='Noble Excel'&&a.typeCode===2).length}</strong></div><div class="metric"><small>مراجع رئيسية غير موجودة بالملف</small><strong>${missing}</strong></div></div>
- ${hierarchyNotice}<div class="actions no-print"><button class="primary" onclick="accountModal()">＋ إضافة حساب مخصص</button><button onclick="exportAccounts()">تصدير الدليل CSV</button><input style="max-width:260px" placeholder="بحث برقم أو اسم الحساب" oninput="filterAccountsTable(this.value)"></div>
- <p class="muted">تم استيراد الحسابات كما وردت في ملف Excel. المستوى والحساب الرئيسي ونوع الحساب ونوع التقرير وطبيعة الحساب محفوظة من المصدر. الحسابات القديمة المرتبطة بحركات مالية تظهر كحسابات قديمة ولا تُحذف.</p>
- <div class="tablewrap tree"><table><thead><tr><th>رقم الحساب</th><th>العملة</th><th>اسم الحساب</th><th>المستوى</th><th>النوع</th><th>الحساب الرئيسي</th><th>نوع الحساب</th><th>المجموعة</th><th>نوع التقرير</th><th class="no-print">إجراء</th></tr></thead><tbody id="accountsRows">${rows.map(a=>`<tr><td class="num">${esc(a.code)}</td><td>${esc(accountCurrencyLabel(a))}</td><td style="padding-right:${Math.min(accountLevel(a)*12,96)}px">${esc(a.name)}${a.legacy?' <small>(قديم)</small>':''}</td><td>${accountLevel(a)}</td><td>${esc(accountTypeLabel(a))}</td><td>${esc(accountClass(a))}</td><td>${esc(accountReportType(a))}</td><td class="no-print"><button onclick="accountClassificationModal('${esc(a.code)}')">التصنيف</button> <button onclick="editAccount('${esc(a.code)}')">تعديل</button> <button class="danger" onclick="delAccount('${esc(a.code)}')">حذف</button></td></tr>`).join('')}</tbody></table></div></div></div>`;
+ const official=rows.filter(a=>a.source==='Noble Excel');
+ const byCode=new Map(rows.map(a=>[String(a.code),a])),childrenByParent=new Map();
+ rows.forEach(a=>{const p=String(a.parent||'');if(p&&byCode.has(p)){if(!childrenByParent.has(p))childrenByParent.set(p,[]);childrenByParent.get(p).push(a)}});
+ childrenByParent.forEach(list=>list.sort((a,b)=>a.code.localeCompare(b.code,undefined,{numeric:true})));
+ const roots=rows.filter(a=>!a.parent||a.parent==='0');
+ const orphans=rows.filter(a=>a.parent&&a.parent!=='0'&&!byCode.has(String(a.parent)));
+ const missingParents=[...new Set(orphans.map(a=>String(a.parent)))];
+ const missingCount=orphans.length;
+ const rootHtml=roots.map(a=>renderAccountTreeNode(a,childrenByParent)).join('');
+ const orphanHtml=missingParents.map(parent=>{
+  const children=orphans.filter(a=>String(a.parent)===parent).sort((a,b)=>a.code.localeCompare(b.code,undefined,{numeric:true}));
+  return '<section class="coa-missing-branch"><div class="notice"><b>مرجع أب غير موجود في ملف Excel: '+esc(parent)+'</b> — لم أُنشئ حساباً بديلاً ولم أغيّر ترقيم المصدر.</div>'+children.map(a=>renderAccountTreeNode(a,childrenByParent)).join('')+'</section>';
+ }).join('');
+ document.getElementById('view').innerHTML='<div class="panel"><div class="panel-title">الدليل المحاسبي — الشجرة المرتبطة بملف الدليل المرسل</div><div class="panel-body">'+
+ '<div class="cards"><div class="metric"><small>إجمالي حسابات Excel</small><strong>'+official.length+'</strong></div><div class="metric"><small>حسابات رئيسية</small><strong>'+official.filter(a=>Number(a.typeCode)===1).length+'</strong></div><div class="metric"><small>حسابات تحليلية</small><strong>'+official.filter(a=>Number(a.typeCode)===2).length+'</strong></div><div class="metric"><small>حسابات بأب مفقود</small><strong>'+missingCount+'</strong></div></div>'+
+ '<div class="actions no-print"><button class="primary" onclick="accountModal()">＋ إضافة حساب مخصص</button><button onclick="exportAccounts()">تصدير الدليل CSV</button><input id="coaSearch" style="max-width:300px" placeholder="بحث برقم أو اسم الحساب..." oninput="filterAccountsTree(this.value)"></div>'+
+ '<p class="muted">المصدر: ملف «الدليل المحاسبي.xlsx» — 560 حساباً. يتم تحميل نسخة الحسابات من سجل المحاسبة في Supabase، مع الرجوع إلى نسخة Excel المضمنة عند تعذر الاتصال. الحسابات الرئيسية للتجميع، والحسابات التحليلية فقط تقبل القيود والترحيل.</p>'+
+ '<div id="coaTree" class="coa-tree">'+rootHtml+orphanHtml+'</div></div></div>';
 }
 function accountModal(code=''){let a=account(code)||{};openModal(code?'تعديل حساب':'إضافة حساب',`<div class="gridform"><div class="field"><label>رقم الحساب</label><input id="acode" value="${esc(a.code||'')}"></div><div class="field wide"><label>اسم الحساب</label><input id="aname" value="${esc(a.name||'')}"></div><div class="field"><label>الحساب الأب</label><select id="aparent"><option value="">حساب رئيسي</option>${db.accounts.filter(x=>x.code!==code).map(x=>`<option value="${x.code}" ${x.code===a.parent?'selected':''}>${x.code} — ${esc(x.name)}</option>`).join('')}</select></div><div class="field"><label>طبيعة الحساب</label><select id="anature"><option ${a.nature==='مدين'?'selected':''}>مدين</option><option ${a.nature==='دائن'?'selected':''}>دائن</option></select></div></div>`,()=>{let c=val('acode').trim(),n=val('aname').trim(),p=val('aparent');if(!c||!n)return alert('أدخل رقم الحساب واسمه');if(db.accounts.some(x=>x.code===c&&x.code!==code))return alert('رقم الحساب مستخدم');if(p&&c.startsWith(p)===false)return alert('رمز الحساب يجب أن يبدأ برقم الحساب الأب');if(p&&p.startsWith(c))return alert('لا يمكن جعل الحساب ابناً لأحد فروعه');if(code){let x=account(code);if(c!==code&&(db.accounts.some(a=>a.parent===code)||db.opening.some(o=>o.code===code)||db.journals.some(j=>j.lines.some(l=>l.code===code))))return alert('لا يمكن تغيير رقم حساب مرتبط بفروع أو حركات مالية؛ أنشئ حساباً جديداً ثم عالج الأرصدة بطريقة محاسبية صحيحة');Object.assign(x,{code:c,name:n,parent:p,nature:val('anature'),type:p?'فرعي':'رئيسي'})}else db.accounts.push({code:c,name:n,parent:p,nature:val('anature'),type:p?'فرعي':'رئيسي'});save();closeModal();accountsPage()})}
 function editAccount(c){const a=account(c);if(a?.source==='Noble Excel')return alert('هذا الحساب مستورد من الدليل الرسمي. لا تعدّل بياناته الأصلية؛ أضف حساباً مخصصاً إذا احتجت حساباً إضافياً.');accountModal(c)}function delAccount(c){const a=account(c);if(a?.source==='Noble Excel')return alert('لا يمكن حذف حساب من الدليل الرسمي المعتمد.');if(db.accounts.some(a=>a.parent===c))return alert('لا يمكن حذف حساب له حسابات فرعية');if(db.journals.some(j=>j.lines.some(l=>l.code===c))||db.opening.some(o=>o.code===c))return alert('الحساب مرتبط بحركات ولا يمكن حذفه');if(confirm('تأكيد حذف الحساب؟')){db.accounts=db.accounts.filter(a=>a.code!==c);save();accountsPage()}}
