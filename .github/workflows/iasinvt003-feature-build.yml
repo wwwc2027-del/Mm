@@ -1,0 +1,21 @@
+name: IASINVT003 Feature Build
+on:
+  push:
+    branches:
+      - feature/iasinvt003-valuation-ledger
+    paths:
+      - "refine-ui-pilot/**"
+      - ".github/workflows/iasinvt003-feature-build.yml"
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: refine-ui-pilot
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm run build

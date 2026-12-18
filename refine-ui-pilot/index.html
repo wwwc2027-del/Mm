@@ -1080,6 +1080,49 @@ function inventoryIssueMeta(){
 function inventoryIssueFromCloud(row){
  return {id:row.id,workspaceId:row.workspace_id,issueType:row.issue_type,issueNo:row.issue_no,date:row.issue_date,posted:row.posted,unpostedAt:row.unposted_at||null,unpostedBy:row.unposted_by||null,unpostReason:row.unpost_reason||'',printCount:row.print_count,costCenter:row.cost_center_code||'',costCenterName:row.cost_center_name||'',memo:row.memo||'',referenceNo:row.reference_no||'',beneficiary:row.beneficiary,fromRequest:row.from_request,automatic:row.automatic,documentType:row.document_type||'',documentNo:row.document_no||'',costMethod:row.cost_method,items:(row[INVENTORY_ISSUE_RELATION]||[]).sort((a,b)=>a.line_no-b.line_no).map(x=>({itemCode:x.item_code,itemName:x.item_name,unit:x.unit||'',warehouse:x.warehouse,expiryDate:x.expiry_date||'',batchNo:x.batch_no||'',qty:String(x.quantity)})),createdAt:row.created_at,createdBy:row.created_by,updatedAt:row.updated_at,updatedBy:row.updated_by};
 }
+async function inventoryIssueOpenOpeningBalance(){
+ if(!isAdmin()){alert('تهيئة الأرصدة الافتتاحية متاحة لمدير المؤسسة فقط.');return}
+ try{
+  const {data:module,error}=await sb.from('erp_module_data').select('payload').eq('workspace_id',currentAccess.workspace_id).eq('module_key','accounting').maybeSingle();
+  if(error)throw error;
+  const accounts=Array.isArray(module?.payload?.accounts)?module.payload.accounts:[];
+  const leaves=accounts.filter(a=>String(a.typeCode)==='2');
+  const optionList=items=>'<option value="">— اختر الحساب —</option>'+items.map(a=>'<option value="'+esc(a.code)+'">'+esc(a.code+' — '+a.name)+'</option>').join('');
+  const inventoryAccounts=leaves.filter(a=>a.report==='الميزانية العمومية'&&a.nature==='مدين');
+  const expenseAccounts=leaves.filter(a=>a.report==='الأرباح والخسائر'&&a.nature==='مدين');
+  const offsetAccounts=leaves.filter(a=>a.report==='الميزانية العمومية'&&a.nature==='دائن');
+  if(!inventoryAccounts.length||!expenseAccounts.length||!offsetAccounts.length)throw new Error('دليل الحسابات لا يحتوي على حسابات فرعية كافية لتهيئة المخزون.');
+  const body='<div class="notice"><b>إثبات رصيد مخزني افتتاحي</b><span>ينشئ النظام رصيداً مقيّماً وحركة افتتاحية وقيداً محاسبياً متوازناً. اختر الحساب المقابل بنفسك؛ لن يتم اختيار حساب افتراضي نيابةً عنك.</span></div>'+
+   '<div class="gl-issue-form" style="margin-top:14px">'+
+   inventoryIssueField('رقم الصنف','iiOpenCode','')+inventoryIssueField('اسم الصنف','iiOpenName','')+
+   inventoryIssueField('الوحدة','iiOpenUnit','')+inventoryIssueField('المخزن','iiOpenWarehouse','')+
+   inventoryIssueField('الكمية الافتتاحية','iiOpenQty','','number','min="0.001" step="0.001"')+
+   inventoryIssueField('تكلفة الوحدة','iiOpenCost','','number','min="0.001" step="0.01"')+
+   '<label class="gl-issue-field"><span>حساب المخزون المدين</span><select id="iiOpenInventoryAccount">'+optionList(inventoryAccounts)+'</select></label>'+
+   '<label class="gl-issue-field"><span>حساب تكلفة الصرف</span><select id="iiOpenExpenseAccount">'+optionList(expenseAccounts)+'</select></label>'+
+   '<label class="gl-issue-field"><span>الحساب المقابل للرصيد الافتتاحي (دائن)</span><select id="iiOpenOffsetAccount">'+optionList(offsetAccounts)+'</select></label>'+
+   '<label class="gl-issue-field" style="grid-column:1/-1"><span>سبب/مرجع إثبات الرصيد</span><input id="iiOpenReason" value="إثبات رصيد افتتاحي معتمد"></label></div>'+
+   '<p class="hint">لن يسمح النظام بتكرار الصنف في المخزن نفسه. إدخال المشتريات اللاحقة وتحديث المتوسط المرجح يتم عبر دورة استلام المشتريات، وهي منفصلة عن هذا الرصيد الافتتاحي.</p>';
+  openModal('تهيئة رصيد افتتاحي وتقييم المخزون',body,async()=>{
+   const value=id=>document.getElementById(id)?.value?.trim()||'';
+   const payload={p_workspace_id:currentAccess.workspace_id,p_item_code:value('iiOpenCode'),p_item_name:value('iiOpenName'),p_unit:value('iiOpenUnit'),p_warehouse:value('iiOpenWarehouse'),p_quantity:Number(value('iiOpenQty')),p_unit_cost:Number(value('iiOpenCost')),p_inventory_account_code:value('iiOpenInventoryAccount'),p_issue_expense_account_code:value('iiOpenExpenseAccount'),p_opening_offset_account_code:value('iiOpenOffsetAccount'),p_reason:value('iiOpenReason')};
+   if(!payload.p_item_code||!payload.p_item_name||!payload.p_warehouse||!payload.p_inventory_account_code||!payload.p_issue_expense_account_code||!payload.p_opening_offset_account_code||!payload.p_reason||payload.p_reason.length<5||!Number.isFinite(payload.p_quantity)||payload.p_quantity<=0||!Number.isFinite(payload.p_unit_cost)||payload.p_unit_cost<=0){alert('أكمل بيانات الصنف والمخزن والكمية والتكلفة والحسابات وسبب الإثبات.');return}
+   const save=document.getElementById('modalSave');if(save){save.disabled=true;save.textContent='جارٍ الإثبات…'}
+   try{
+    const {data,error}=await sb.rpc('create_stock_opening_balance',payload);
+    if(error)throw error;
+    if(!data?.success)throw new Error('لم يؤكد الخادم إنشاء الرصيد الافتتاحي.');
+    closeModal();
+    alert('تم إنشاء الرصيد الافتتاحي بنجاح. قيمة المخزون: '+money(data.inventory_value)+'، وتم إنشاء القيد المحاسبي وربط حسابات الصنف.');
+   }catch(e){
+    if(save){save.disabled=false;save.textContent='حفظ'}
+    const m=String(e?.message||e);
+    const friendly=m.includes('STOCK_BALANCE_ALREADY_EXISTS')?'هذا الصنف له رصيد مسجل في المخزن نفسه بالفعل.':m.includes('INVALID_INVENTORY_ACCOUNT')?'اختر حساب مخزون فرعياً مديناً من الميزانية العمومية.':m.includes('INVALID_ISSUE_EXPENSE_ACCOUNT')?'اختر حساب تكلفة فرعياً مديناً من الأرباح والخسائر.':m.includes('INVALID_OPENING_OFFSET_ACCOUNT')?'اختر حساباً فرعياً دائناً من الميزانية العمومية للحساب المقابل.':m.includes('OPENING_BALANCE_ADMIN_ONLY')?'هذه العملية متاحة لمدير المؤسسة فقط.':'تعذر إثبات الرصيد الافتتاحي: '+m;
+    alert(friendly);
+   }
+  });
+ }catch(e){inventoryIssueError('تعذر تحميل دليل الحسابات لتهيئة المخزون.',e)}
+}
 async function inventoryIssueLoad(){
  if(!currentUser||!currentAccess?.workspace_id)throw new Error('حساب المستخدم غير مرتبط بمؤسسة.');
  const {data,error}=await sb.from('stock_issue_orders').select('*,stock_issue_items(*)').eq('workspace_id',currentAccess.workspace_id).order('issue_date',{ascending:false}).order('created_at',{ascending:false});
@@ -1178,7 +1221,7 @@ function inventoryIssueRenderList(status='جاهز'){
  const count=inventoryIssueRecords.length;
  const empty='<tr class="ii-empty-row"><td colspan="8"><div class="ii-empty-state"><strong>لا توجد أوامر صرف مسجلة حتى الآن</strong><span>ابدأ بإنشاء أمر صرف جديد. سيظهر المستند هنا بعد حفظه.</span><button class="primary" onclick="inventoryIssueNew()">＋ إنشاء أول أمر صرف</button></div></td></tr>';
  const body='<div class="ii-list-head"><div><h2>سجل أوامر الصرف المخزني</h2><p>استعراض المستندات ومتابعة حالتها وحركة الكميات المصروفة</p></div><div class="ii-list-actions no-print">'+
-  '<button class="primary" onclick="inventoryIssueNew()">＋ أمر صرف جديد</button><button onclick="inventoryIssueFind()">بحث برقم الأمر</button><button onclick="inventoryIssueRefresh()">تحديث السجل</button><button onclick="inventoryIssuePrint()">طباعة</button></div></div>'+
+  '<button class="primary" onclick="inventoryIssueNew()">＋ أمر صرف جديد</button>'+(isAdmin()?'<button onclick="inventoryIssueOpenOpeningBalance()">＋ رصيد افتتاحي / تقييم</button>':'')+'<button onclick="inventoryIssueFind()">بحث برقم الأمر</button><button onclick="inventoryIssueRefresh()">تحديث السجل</button><button onclick="inventoryIssuePrint()">طباعة</button></div></div>'+
   '<section class="ii-register"><div class="ii-register-bar"><strong>قائمة المستندات</strong><label>تصفية السجل <input id="iiListSearch" type="search" placeholder="رقم الأمر أو المستفيد أو التاريخ..." oninput="inventoryIssueFilterList(this.value)"></label><span>عدد النتائج: <b id="iiVisibleCount">'+count+'</b></span></div>'+
   '<div class="tablewrap"><table class="gl-issue-list-table"><thead><tr><th>م</th><th>رقم أمر الصرف</th><th>التاريخ</th><th>المستفيد</th><th>مركز التكلفة</th><th>حالة المستند</th><th>إجمالي الكمية</th><th>عدد البنود</th></tr></thead><tbody>'+(rows||empty)+'</tbody></table></div>'+
   '<div class="ii-list-hint">اختر أي أمر من الجدول لفتح تفاصيله، ثم استخدم أزرار العمليات للتعديل أو الطباعة أو الترحيل حسب حالة المستند.</div></section>';
@@ -1249,7 +1292,7 @@ function inventoryIssueRenderEditor(mode='إدخال'){
  '<label class="gl-issue-field"><span>نوع المستند</span><select id="iiDocType"><option value="">— اختر —</option><option '+(d.documentType==='طلب صرف'?'selected':'')+'>طلب صرف</option><option '+(d.documentType==='أمر عمل'?'selected':'')+'>أمر عمل</option><option '+(d.documentType==='مستند آخر'?'selected':'')+'>مستند آخر</option></select></label>'+
  '<label class="gl-issue-field"><span>رقم المستند</span><div class="gl-issue-inline"><input id="iiDocNo" value="'+esc(d.documentNo)+'"><button type="button" '+(editable?'':'disabled ')+'onclick="inventoryIssueFindDocument()">بحث</button></div></label></div>'+
  '<label class="gl-issue-field gl-issue-cost-method"><span>طريقة تكاليف الصرف</span><select id="iiCostMethod"><option value="1" '+(d.costMethod==='1'?'selected':'')+'>التكلفة</option></select></label></div></div></section>'+
- '<section class="panel ii-lines-panel"><div class="panel-title">تفاصيل الأصناف <div class="actions no-print"><button class="primary" type="button" '+(editable?'':'disabled ')+'onclick="inventoryIssuePickItems()">إنزال الأصناف (F7)</button><button type="button" '+(editable?'':'disabled ')+'onclick="inventoryIssueAddRow()">＋ إضافة سطر يدوي</button><button type="button" '+(editable?'':'disabled ')+'onclick="inventoryIssueRemoveRow()">حذف السطر</button></div></div><div class="panel-body"><div class="tablewrap gl-issue-table-wrap"><table class="gl-issue-table"><thead><tr><th>م</th><th>رقم الصنف</th><th>اسم الصنف</th><th>الوحدة</th><th>تاريخ الانتهاء</th><th>رقم الدفعة</th><th>الكمية</th></tr></thead><tbody id="iiItems">'+items+'</tbody></table></div>'+
+ '<section class="panel ii-lines-panel"><div class="panel-title">تفاصيل الأصناف <div class="actions no-print"><button class="primary" type="button" '+(editable?'':'disabled ')+'onclick="inventoryIssuePickItems()">إنزال الأصناف (F7)</button>'+(isAdmin()?'<button type="button" onclick="inventoryIssueOpenOpeningBalance()">＋ رصيد افتتاحي / تقييم</button>':'')+'<button type="button" '+(editable?'':'disabled ')+'onclick="inventoryIssueAddRow()">＋ إضافة سطر يدوي</button><button type="button" '+(editable?'':'disabled ')+'onclick="inventoryIssueRemoveRow()">حذف السطر</button></div></div><div class="panel-body"><div class="tablewrap gl-issue-table-wrap"><table class="gl-issue-table"><thead><tr><th>م</th><th>رقم الصنف</th><th>اسم الصنف</th><th>الوحدة</th><th>تاريخ الانتهاء</th><th>رقم الدفعة</th><th>الكمية</th></tr></thead><tbody id="iiItems">'+items+'</tbody></table></div>'+
  '<div class="gl-issue-total"><label class="ii-second-print"><input id="iiSecondPrintFlag" type="checkbox" onchange="if(this.checked){inventoryIssueSecondPrint();this.checked=false}"> طباعة النموذج الثاني</label><label>الإجمالي الكلي <input id="iiGrandTotal" readonly value="'+inventoryIssueTotal(d.items)+'"></label></div></div></section>'+
  (locked?'<div class="notice ii-note">هذا الأمر مرحّل ومقفل؛ لا يمكن تعديله أو حذفه.</div>':'');
  if(!editable){body=body.replace(/<input /g,'<input disabled ').replace(/<select /g,'<select disabled ').replace('onclick="inventoryIssueAddRow()"','disabled onclick="inventoryIssueAddRow()"').replace('onclick="inventoryIssueRemoveRow()"','disabled onclick="inventoryIssueRemoveRow()"');}
@@ -1496,7 +1539,28 @@ async function inventoryIssuePost(){
  if(inventoryIssuePosting)return;
  if(!d?.id){alert('احفظ أمر الصرف أولاً قبل الترحيل.');return}
  if(d.posted){alert('هذا الأمر مرحّل مسبقاً؛ ألغِ ترحيله أولاً قبل إعادة الترحيل.');return}
- if(!confirm('سيتم التحقق من أرصدة جميع الأصناف والمخازن ثم خصمها وتسجيل الحركات وترحيل الأمر كوحدة ذرية واحدة. هل تريد المتابعة؟'))return;
+ let readiness;
+ try{
+  const {data,error}=await sb.rpc('get_stock_issue_readiness',{p_order_id:d.id});
+  if(error)throw error;
+  readiness=data;
+ }catch(e){
+  inventoryIssueError('تعذر فحص جاهزية الصرف والتكلفة والحسابات قبل الترحيل.',e);
+  return;
+ }
+ if(!readiness?.ready){
+  const issues=(readiness?.lines||[]).filter(x=>!x.line_ready).map(x=>{
+   const why=[];
+   if(x.available_qty===null||x.available_qty===undefined)why.push('لا يوجد رصيد في المخزن');
+   else if(Number(x.available_qty)<Number(x.quantity))why.push('الرصيد المتاح أقل من كمية الصرف');
+   if(x.valuation_status!=='valued'||x.average_unit_cost===null)why.push('تكلفة المخزون غير معتمدة');
+   if(!x.inventory_account_code||!x.issue_expense_account_code)why.push('حساب المخزون أو المصروف غير مربوط');
+   return '• '+x.item_code+' — '+x.item_name+' / '+x.warehouse+': '+(why.join('؛ ')||'غير جاهز');
+  });
+  alert('لا يمكن ترحيل أمر الصرف قبل معالجة البنود التالية:\n'+(issues.join('\n')||'تحقق من جاهزية المستند.')+'\n\nلم يتم خصم أي كمية ولم يُنشأ قيد محاسبي.');
+  return;
+ }
+ if(!confirm('جاهزية الترحيل مكتملة. إجمالي تكلفة الصرف التقديرية: '+money(readiness.total_estimated_cost)+'. سيخصم الخادم الكميات وينشئ القيد المحاسبي المتوازن في عملية واحدة. هل تريد المتابعة؟'))return;
  inventoryIssuePosting=true;
  inventoryIssueSetBusyUi(true);
  const postButton=document.querySelector('#view .gl-inventory-issue [data-ii-post]');
@@ -1540,7 +1604,9 @@ async function inventoryIssuePost(){
    alert('تأكد ترحيل أمر الصرف في قاعدة البيانات. أُعيد التحقق من حالته لمنع تكرار الخصم.');
   }else{
    const m=String(e?.message||e||'');
-   if(m.includes('INSUFFICIENT_STOCK|'))alert('رفض الترحيل: الرصيد غير كافٍ. لم تُخصم أي كمية.');
+   if(m.includes('STOCK_ITEM_NOT_VALUED'))alert('رفض الترحيل: تكلفة أحد الأصناف غير معتمدة. لم تُخصم أي كمية ولم يُنشأ قيد.');
+   else if(m.includes('STOCK_ITEM_ACCOUNT_MAPPING_MISSING')||m.includes('STOCK_ITEM_ACCOUNTS_NOT_MAPPED'))alert('رفض الترحيل: لم يتم ربط حساب المخزون والمصروف لأحد الأصناف. لم تُخصم أي كمية.');
+   else if(m.includes('INSUFFICIENT_STOCK|'))alert('رفض الترحيل: الرصيد غير كافٍ. لم تُخصم أي كمية.');
    else if(m.includes('STOCK_BALANCE_NOT_INITIALIZED|'))alert('رفض الترحيل: لا يوجد رصيد افتتاحي لأحد الأصناف في المخزن.');
    else if(m.includes('STOCK_ISSUE_ALREADY_POSTED'))alert('رفض الترحيل: هذا الأمر مرحّل مسبقاً. لم تُكرر الحركة.');
    else if(m.includes('STOCK_ISSUE_POST_PERMISSION_DENIED'))alert('رفض الترحيل: لا تملك صلاحية الترحيل.');
