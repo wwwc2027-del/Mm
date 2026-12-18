@@ -488,6 +488,84 @@ nav details button:before{color:#168ba2}
  .gl-inventory-issue .gl-issue-form>label.gl-issue-field:has(#iiReference){grid-column:auto!important;grid-row:auto!important}
 }
 </style>
+<style id="iasinvt003-mobile-screenshot-correction">
+/* IASINVT003 only: corrections based on the supplied real phone screenshot. */
+@media(max-width:620px){
+ .gl-inventory-issue{
+  height:auto!important;min-height:0!important;max-height:none!important;
+  overflow:visible!important;display:flex!important;flex-direction:column!important;
+  padding-bottom:8px!important;
+ }
+ .gl-inventory-issue .gl-classic-work{
+  display:grid!important;grid-template-columns:50px minmax(0,1fr)!important;
+  flex:0 0 auto!important;min-height:0!important;overflow:visible!important;
+ }
+ .gl-inventory-issue .gl-classic-content{
+  min-height:0!important;height:auto!important;overflow:visible!important;
+  padding:4px!important;padding-bottom:12px!important;
+ }
+ .gl-inventory-issue .ii-head-panel .panel-body{padding:5px!important}
+ .gl-inventory-issue .gl-issue-form{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:5px 6px!important;align-items:center!important;
+ }
+ .gl-inventory-issue .gl-issue-form>.gl-issue-field{
+  grid-column:auto!important;grid-row:auto!important;min-width:0!important;
+  gap:3px!important;font-size:10px!important;
+ }
+ .gl-inventory-issue .gl-issue-form>.gl-issue-field>span{
+  flex:0 0 65px!important;min-width:0!important;font-size:10px!important;
+  white-space:normal!important;line-height:1.2!important;
+ }
+ .gl-inventory-issue .gl-issue-form>.gl-issue-field input:not([type=checkbox]),
+ .gl-inventory-issue .gl-issue-form>.gl-issue-field select{
+  height:29px!important;min-width:0!important;padding:3px 5px!important;font-size:11px!important;
+ }
+ .gl-inventory-issue .gl-issue-form>label:has(#iiMemo),
+ .gl-inventory-issue .gl-issue-form>label:has(#iiBeneficiary){
+  grid-column:1/-1!important;
+ }
+ .gl-inventory-issue .gl-issue-form>label:has(#iiMemo) input,
+ .gl-inventory-issue .gl-issue-form>label:has(#iiBeneficiary) input{
+  height:34px!important;
+ }
+ .gl-inventory-issue .gl-issue-form>.gl-issue-request-row{
+  grid-column:1/-1!important;display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:5px!important;padding:6px!important;min-width:0!important;
+ }
+ .gl-inventory-issue .gl-issue-form>.gl-issue-request-row .gl-issue-field{
+  grid-column:auto!important;grid-row:auto!important;min-width:0!important;
+ }
+ .gl-inventory-issue .gl-issue-form>.gl-issue-request-row .gl-issue-field>span{
+  flex-basis:64px!important;
+ }
+ .gl-inventory-issue .gl-issue-form>label.gl-issue-cost-method{
+  grid-column:1/-1!important;grid-row:auto!important;max-width:none!important;
+ }
+ .gl-inventory-issue .panel:has(.gl-issue-table){margin-top:6px!important}
+ .gl-inventory-issue .gl-issue-table-wrap{
+  min-height:210px!important;max-height:46vh!important;height:auto!important;
+  overflow:auto!important;-webkit-overflow-scrolling:touch!important;
+ }
+ .gl-inventory-issue .gl-issue-total{position:static!important;margin-top:5px!important}
+ .gl-inventory-issue .gl-classic-foot{
+  position:static!important;inset:auto!important;flex:0 0 auto!important;
+  display:grid!important;grid-template-columns:1fr 1fr!important;
+  width:100%!important;height:auto!important;min-height:0!important;
+  max-height:none!important;overflow:visible!important;
+  margin:0!important;z-index:auto!important;
+ }
+ .gl-inventory-issue .gl-classic-foot>div{
+  min-width:0!important;display:flex!important;flex-wrap:wrap!important;
+  align-items:center!important;border-bottom:1px solid #91abc2!important;
+ }
+ .gl-inventory-issue .gl-classic-foot span{
+  min-width:0!important;white-space:normal!important;flex:1 1 auto!important;
+  padding:5px!important;font-size:9px!important;
+ }
+}
+</style>
 </head>
 <body class="logged-out"><section class="login-screen" id="loginScreen"><div class="login-card"><div class="login-top"><h2>مركز أفق — نظام أونكس برو ERP</h2><small>نظام الإدارة المالية والإدارية المتكامل</small></div><div class="login-content"><div class="login-brand"><div><strong>ONYX Pro</strong><br><span>ERP Solutions</span><p>حلول إدارة وتنظيم الموارد</p></div></div><div><div class="login-fields"><div class="field"><label for="loginYear">السنة</label><select id="loginYear"></select></div><div class="field"><label for="loginLang">اللغة</label><select id="loginLang"><option value="ar">1 — عربي</option><option value="en">2 — English</option></select></div><div class="field"><label for="loginCompany">الوحدة المحاسبية</label><select id="loginCompany"><option value="1">1 — مركز أفق</option></select></div><div class="field"><label for="loginUser">البريد الإلكتروني</label><input id="loginUser" type="email" dir="ltr" placeholder="name@example.com" autocomplete="username"></div><div class="field"><label for="loginBranch">رقم الفرع</label><select id="loginBranch"><option value="1">1 — الفرع الرئيسي</option></select></div><div class="field"><label for="loginCompanyName">الشركة</label><select id="loginCompanyName"><option value="1">1 — مركز أفق للاستشارات والإدارة</option></select></div><div class="field"><label for="loginPassword">كلمة المرور</label><input id="loginPassword" type="password" placeholder="أدخل كلمة المرور" autocomplete="current-password"></div></div><div class="login-error" id="loginError"></div><div class="login-actions"><button class="primary" onclick="login()">موافق</button><button onclick="document.getElementById('loginPassword').value='';document.getElementById('loginUser').value=''">مسح</button></div><p class="muted" style="text-align:center">تسجيل دخول آمن عبر حساب المؤسسة</p></div></div></div></section>
 <header><div class="brand"><div class="logo">أفـق</div><div><h1>نظام أفق لإدارة الموارد ERP</h1><small>نظام الإدارة المالية والإدارية المتكامل</small></div></div><div class="headinfo">الإصدار 2.0 — واجهة تشغيل محلية<br><span id="today"></span><button onclick="logout()">خروج</button></div></header>
