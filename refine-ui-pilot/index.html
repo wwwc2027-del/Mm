@@ -1268,7 +1268,7 @@ function inventoryIssuePickFilter(){
  document.querySelectorAll('#iiPickRows tr[data-search]').forEach(tr=>tr.hidden=!(tr.dataset.search||'').includes(q));
 }
 function inventoryIssueItemRow(x,i){
- return '<tr data-row="'+i+'" onclick="inventoryIssueMarkRow(this)"><td>'+ (i+1) +'</td><td><input class="ii-code" value="'+esc(x.itemCode)+'" list="iiItemCodes" onchange="inventoryIssueItemLookup(this)" onkeydown="if(event.key===&quot;F7&quot;){event.preventDefault();inventoryIssuePickItems(this.value)}else if(event.key===&quot;F9&quot;){event.preventDefault();inventoryIssuePickItems(this.value)}else if(event.key===&quot;F8&quot;){event.preventDefault();inventoryIssuePickItems(this.value,\'alpha\')}else if(event.key===&quot;F5&quot;){event.preventDefault();inventoryIssuePickItems(this.value,\'all\')}"></td><td><input class="ii-name" value="'+esc(x.itemName)+'"></td><td><input class="ii-unit" value="'+esc(x.unit)+'"></td><td><input class="ii-warehouse" value="'+esc(x.warehouse)+'"></td><td><input class="ii-expiry" type="date" value="'+esc(x.expiryDate)+'"></td><td><input class="ii-batch" value="'+esc(x.batchNo)+'"></td><td><input class="ii-qty" type="number" min="0" step="0.001" value="'+esc(x.qty)+'" oninput="inventoryIssueRecalc()"></td></tr>';
+ return '<tr data-row="'+i+'" onclick="inventoryIssueMarkRow(this)"><td>'+ (i+1) +'</td><td><input class="ii-code" value="'+esc(x.itemCode)+'" list="iiItemCodes" onchange="inventoryIssueItemLookup(this)" onkeydown="if(event.key===&quot;F7&quot;){event.preventDefault();inventoryIssuePickItems(this.value)}else if(event.key===&quot;F9&quot;){event.preventDefault();inventoryIssuePickItems(this.value)}else if(event.key===&quot;F8&quot;){event.preventDefault();inventoryIssuePickItems(this.value,\'alpha\')}else if(event.key===&quot;F5&quot;){event.preventDefault();inventoryIssuePickItems(this.value,\'all\')}"></td><td><input class="ii-name" value="'+esc(x.itemName)+'" onchange="inventoryIssueItemLookup(this,\'name\')"></td><td><input class="ii-unit" value="'+esc(x.unit)+'"></td><td><input class="ii-warehouse" value="'+esc(x.warehouse)+'"></td><td><input class="ii-expiry" type="date" value="'+esc(x.expiryDate)+'"></td><td><input class="ii-batch" value="'+esc(x.batchNo)+'"></td><td><input class="ii-qty" type="number" min="0" step="0.001" value="'+esc(x.qty)+'" oninput="inventoryIssueRecalc()"></td></tr>';
 }
 function inventoryIssueTotal(items){return (items||[]).reduce((a,x)=>a+Math.max(0,Number(x.qty)||0),0).toLocaleString('en-US',{maximumFractionDigits:3});}
 function inventoryIssueCapture(){
@@ -1287,7 +1287,26 @@ function inventoryIssueAddRow(){if(inventoryIssueBusyGuard())return;const mode=i
 function inventoryIssueRemoveRow(){if(inventoryIssueBusyGuard())return;const row=document.querySelector('#iiItems tr.selected');if(!row){alert('حدد سطر الصنف المراد حذفه.');return}const mode=inventoryIssueEditorMode==='تعديل'?'تعديل':'إدخال';inventoryIssueCapture();inventoryIssueDraft.items.splice(Number(row.dataset.row),1);if(!inventoryIssueDraft.items.length)inventoryIssueDraft.items.push({itemCode:'',itemName:'',unit:'',warehouse:'',expiryDate:'',batchNo:'',qty:''});inventoryIssueRenderEditor(mode);}
 function inventoryIssueMarkRow(tr){document.querySelectorAll('#iiItems tr').forEach(x=>x.classList.remove('selected'));tr.classList.add('selected');}
 function inventoryIssueRecalc(){const rows=[...document.querySelectorAll('#iiItems .ii-qty')];const total=rows.reduce((a,x)=>a+Math.max(0,Number(x.value)||0),0);const el=document.getElementById('iiGrandTotal');if(el)el.value=total.toLocaleString('en-US',{maximumFractionDigits:3});}
-function inventoryIssueItemLookup(input){const item=(db.inventoryItems||[]).find(x=>String(x.code).toLowerCase()===input.value.trim().toLowerCase());if(!item)return;const tr=input.closest('tr');tr.querySelector('.ii-name').value=item.name||'';tr.querySelector('.ii-unit').value=item.unit||'';}
+function inventoryIssueApplyBalanceToRow(tr,item){if(!tr||!item)return;tr.querySelector('.ii-code').value=item.item_code||'';tr.querySelector('.ii-name').value=item.item_name||'';tr.querySelector('.ii-unit').value=item.unit||'';tr.querySelector('.ii-warehouse').value=item.warehouse||'';}
+async function inventoryIssueItemLookup(input,lookupBy='code'){
+ const query=String(input?.value||'').trim();if(!query)return;
+ const tr=input.closest('tr');if(!tr)return;
+ try{
+  let request=sb.from('stock_balances').select('item_code,item_name,unit,warehouse,available_qty').eq('workspace_id',currentAccess.workspace_id).gt('available_qty',0);
+  request=lookupBy==='name'?request.ilike('item_name','%'+query.replace(/[%_]/g,'\\function inventoryIssueItemLookup(input){const item=(db.inventoryItems||[]).find(x=>String(x.code).toLowerCase()===input.value.trim().toLowerCase());if(!item)return;const tr=input.closest('tr');tr.querySelector('.ii-name').value=item.name||'';tr.querySelector('.ii-unit').value=item.unit||'';}')+'%'):request.eq('item_code',query);
+  const {data,error}=await request.order('warehouse',{ascending:true}).limit(100);
+  if(error)throw error;
+  const rows=data||[];
+  if(!rows.length){alert('لم يُعثر على صنف بهذا '+(lookupBy==='name'?'الاسم':'الكود')+' له رصيد متاح.');return}
+  const currentWarehouse=tr.querySelector('.ii-warehouse')?.value.trim()||'';
+  const preferred=currentWarehouse?rows.filter(x=>x.warehouse===currentWarehouse):[];
+  if(preferred.length===1){inventoryIssueApplyBalanceToRow(tr,preferred[0]);return}
+  if(rows.length===1){inventoryIssueApplyBalanceToRow(tr,rows[0]);return}
+  const choices=preferred.length?preferred:rows;
+  const body='<p class="notice">الصنف موجود في أكثر من مخزن. اختر المخزن المطلوب ليتم تعبئة الكود والاسم والوحدة والمخزن تلقائياً.</p><div class="tablewrap"><table><thead><tr><th>اختيار</th><th>الكود</th><th>اسم الصنف</th><th>الوحدة</th><th>المخزن</th><th>المتاح</th></tr></thead><tbody>'+choices.map((x,i)=>'<tr><td><input type="radio" name="iiBalanceChoice" value="'+i+'" '+(i===0?'checked':'')+'></td><td>'+esc(x.item_code)+'</td><td>'+esc(x.item_name)+'</td><td>'+esc(x.unit||'')+'</td><td>'+esc(x.warehouse)+'</td><td>'+money(x.available_qty)+'</td></tr>').join('')+'</tbody></table></div>';
+  openModal('اختيار الصنف والمخزن',body,()=>{const index=Number(document.querySelector('input[name="iiBalanceChoice"]:checked')?.value);if(!Number.isInteger(index)||!choices[index]){alert('اختر مخزناً أولاً.');return}inventoryIssueApplyBalanceToRow(tr,choices[index]);closeModal();});
+ }catch(e){inventoryIssueError('تعذر البحث عن الصنف في أرصدة المخازن.',e)}
+}
 async function inventoryIssueSave(){
  if(inventoryIssuePosting){alert('انتظر حتى ينتهي الترحيل.');return}
  if(inventoryIssueSaving)return;
