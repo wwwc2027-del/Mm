@@ -1496,7 +1496,28 @@ async function inventoryIssuePost(){
  if(inventoryIssuePosting)return;
  if(!d?.id){alert('احفظ أمر الصرف أولاً قبل الترحيل.');return}
  if(d.posted){alert('هذا الأمر مرحّل مسبقاً؛ ألغِ ترحيله أولاً قبل إعادة الترحيل.');return}
- if(!confirm('سيتم التحقق من أرصدة جميع الأصناف والمخازن ثم خصمها وتسجيل الحركات وترحيل الأمر كوحدة ذرية واحدة. هل تريد المتابعة؟'))return;
+ let readiness;
+ try{
+  const {data,error}=await sb.rpc('get_stock_issue_readiness',{p_order_id:d.id});
+  if(error)throw error;
+  readiness=data;
+ }catch(e){
+  inventoryIssueError('تعذر فحص جاهزية الصرف والتكلفة والحسابات قبل الترحيل.',e);
+  return;
+ }
+ if(!readiness?.ready){
+  const issues=(readiness?.lines||[]).filter(x=>!x.line_ready).map(x=>{
+   const why=[];
+   if(x.available_qty===null||x.available_qty===undefined)why.push('لا يوجد رصيد في المخزن');
+   else if(Number(x.available_qty)<Number(x.quantity))why.push('الرصيد المتاح أقل من كمية الصرف');
+   if(x.valuation_status!=='valued'||x.average_unit_cost===null)why.push('تكلفة المخزون غير معتمدة');
+   if(!x.inventory_account_code||!x.issue_expense_account_code)why.push('حساب المخزون أو المصروف غير مربوط');
+   return '• '+x.item_code+' — '+x.item_name+' / '+x.warehouse+': '+(why.join('؛ ')||'غير جاهز');
+  });
+  alert('لا يمكن ترحيل أمر الصرف قبل معالجة البنود التالية:\n'+(issues.join('\n')||'تحقق من جاهزية المستند.')+'\n\nلم يتم خصم أي كمية ولم يُنشأ قيد محاسبي.');
+  return;
+ }
+ if(!confirm('جاهزية الترحيل مكتملة. إجمالي تكلفة الصرف التقديرية: '+money(readiness.total_estimated_cost)+'. سيخصم الخادم الكميات وينشئ القيد المحاسبي المتوازن في عملية واحدة. هل تريد المتابعة؟'))return;
  inventoryIssuePosting=true;
  inventoryIssueSetBusyUi(true);
  const postButton=document.querySelector('#view .gl-inventory-issue [data-ii-post]');
@@ -1540,7 +1561,9 @@ async function inventoryIssuePost(){
    alert('تأكد ترحيل أمر الصرف في قاعدة البيانات. أُعيد التحقق من حالته لمنع تكرار الخصم.');
   }else{
    const m=String(e?.message||e||'');
-   if(m.includes('INSUFFICIENT_STOCK|'))alert('رفض الترحيل: الرصيد غير كافٍ. لم تُخصم أي كمية.');
+   if(m.includes('STOCK_ITEM_NOT_VALUED'))alert('رفض الترحيل: تكلفة أحد الأصناف غير معتمدة. لم تُخصم أي كمية ولم يُنشأ قيد.');
+   else if(m.includes('STOCK_ITEM_ACCOUNT_MAPPING_MISSING'))alert('رفض الترحيل: لم يتم ربط حساب المخزون والمصروف لأحد الأصناف. لم تُخصم أي كمية.');
+   else if(m.includes('INSUFFICIENT_STOCK|'))alert('رفض الترحيل: الرصيد غير كافٍ. لم تُخصم أي كمية.');
    else if(m.includes('STOCK_BALANCE_NOT_INITIALIZED|'))alert('رفض الترحيل: لا يوجد رصيد افتتاحي لأحد الأصناف في المخزن.');
    else if(m.includes('STOCK_ISSUE_ALREADY_POSTED'))alert('رفض الترحيل: هذا الأمر مرحّل مسبقاً. لم تُكرر الحركة.');
    else if(m.includes('STOCK_ISSUE_POST_PERMISSION_DENIED'))alert('رفض الترحيل: لا تملك صلاحية الترحيل.');
