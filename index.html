@@ -901,8 +901,17 @@ async function inventoryIssuePage(){
  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
  document.getElementById('pageTitle').textContent='أمر الصرف المخزني';
  document.getElementById('view').innerHTML='<div class="notice">جارٍ تحميل أوامر الصرف من قاعدة بيانات المؤسسة…</div>';
- try{await inventoryIssueLoad();inventoryIssueRenderList('تم الجلب من قاعدة البيانات السحابية.')}
- catch(e){inventoryIssueRecords=[];document.getElementById('view').innerHTML=inventoryIssueShell('<div class="notice">فشل جلب أوامر الصرف من Supabase: '+esc(e.message||'خطأ غير معروف')+'. لا توجد بيانات محلية بديلة معروضة.</div>','فشل الاتصال');inventoryIssueError('تعذر جلب أوامر الصرف من Supabase.',e)}
+ try{
+  await inventoryIssueLoad();
+  if(inventoryIssueRecords.length){
+   inventoryIssueCurrent=inventoryIssueRecords.length-1;
+   inventoryIssueDraft=JSON.parse(JSON.stringify(inventoryIssueRecords[inventoryIssueCurrent]));
+   inventoryIssueRenderEditor('استعراض من قاعدة البيانات');
+  }else{
+   inventoryIssueNew();
+  }
+ }
+ catch(e){inventoryIssueRecords=[];document.getElementById('view').innerHTML=inventoryIssueShell('<div class="notice">فشل جلب أوامر الصرف من Supabase: '+esc(e.message||'خطأ غير معروف')+'. لا توجد بيانات محلية بديلة معروضة.</div>','فشل الاتصال',true);inventoryIssueError('تعذر جلب أوامر الصرف من Supabase.',e)}
  window.currentPage='inventoryIssue';
 }
 function inventoryIssueShell(content,status='جاهز',fullscreen=false){
