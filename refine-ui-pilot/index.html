@@ -3648,4 +3648,13 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
 }
 </style>
 
+<style id="iasinvt003-mobile-toolbar-touch">
+/* IASINVT003-only: improve touch target size and keyboard focus without changing toolbar actions. */
+@media(max-width:620px){
+ .gl-inventory-issue .gl-classic-side{gap:5px!important;padding:5px 2px!important;overflow-y:auto!important;overscroll-behavior:contain!important}
+ .gl-inventory-issue .gl-classic-side button{width:44px!important;min-width:44px!important;min-height:42px!important;flex-basis:42px!important;touch-action:manipulation!important}
+}
+.gl-inventory-issue .gl-classic-side button:focus-visible{outline:3px solid #ffbf47!important;outline-offset:1px!important;z-index:2!important}
+.gl-inventory-issue .gl-classic-side button:disabled{cursor:not-allowed!important;opacity:.58!important}
+</style>
 </body></html>
