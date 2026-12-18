@@ -136,6 +136,14 @@ nav details button:before{color:#168ba2}
 .sys-admin .sys-status{padding:8px 10px;background:#edf4f7;border:1px solid #c4d1d9;margin:8px 0}
 .sys-admin .sys-status.active{background:#e8f5ed;border-color:#a8d5b6;color:#17643a}
 .sys-admin .sys-status.ended{background:#f1f2f4;border-color:#cbd0d6;color:#5d6670}
+.sys-admin .sys-screen-layout{display:grid;grid-template-columns:minmax(220px,290px) minmax(0,1fr);gap:12px;align-items:start}
+.sys-admin .sys-screen-tree{border:1px solid #c7d0d8;background:#f7f9fb;max-height:560px;overflow:auto}
+.sys-admin .sys-tree-group{padding:8px 10px;background:#e7edf2;font-weight:bold;border-bottom:1px solid #ccd5dc}
+.sys-admin .sys-tree-node{display:block;width:100%;text-align:right;border:0;border-bottom:1px solid #e5e9ed;background:#fff;border-radius:0;padding:9px 12px;color:#243447}
+.sys-admin .sys-tree-node.selected{background:#dceefa;border-right:4px solid #1686a0;font-weight:bold}
+.sys-admin .sys-tree-node small{display:block;color:#647482;margin-top:3px}
+.sys-admin .sys-screen-editor{min-width:0}
+@media(max-width:700px){.sys-admin .sys-screen-layout{grid-template-columns:1fr}.sys-admin .sys-screen-tree{max-height:260px}}
 @media(max-width:700px){.sys-admin .sys-grid{grid-template-columns:1fr 1fr}.sys-admin .sys-head{align-items:flex-start}.sys-admin .sys-tabs{overflow:auto;flex-wrap:nowrap}.sys-admin .sys-tabs button{white-space:nowrap}}
 @media(max-width:460px){.sys-admin .sys-grid{grid-template-columns:1fr}.sys-admin .sys-login{margin:10px auto}}
 
@@ -4497,6 +4505,7 @@ const SYS_ADMIN_TEST_URL="https://uvozbdhhxfepehfoybly.supabase.co";
 const SYS_ADMIN_TEST_KEY="sb_publishable_4WNYgXO1tjHqmq3MA66G-Q_xZgQ7Ov6";
 const sysAdminSb=window.supabase.createClient(SYS_ADMIN_TEST_URL,SYS_ADMIN_TEST_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
 let sysAdminUser=null,sysAdminProfile=null,sysAdminSessionId=null,sysAdminData={users:[],groups:[],screens:[],entities:[],sales:[],audit:[],sessions:[]},sysAdminTab="users",sysAdminSelectedGroup="";
+let sysAdminSelectedScreen="IASINVT003",sysAdminTreeFilter="";
 const SYS_ADMIN_SCREENS=[{code:"IASADM005",name:"صلاحيات المستخدمين",module:"SYS_ADMIN"},{code:"IASADM006",name:"صلاحية الحسابات",module:"SYS_ADMIN"},{code:"IASADM009",name:"صلاحيات العمليات",module:"SYS_ADMIN"},{code:"IASGLI001",name:"الدليل المحاسبي",module:"GL"},{code:"IASINVT003",name:"أمر الصرف المخزني",module:"INV"}];
 const SYS_SCREEN_CODES=SYS_ADMIN_SCREENS.map(x=>x.code);
 const SYS_SCREEN_META=Object.fromEntries(SYS_ADMIN_SCREENS.map(x=>[x.code,x]));
@@ -4650,10 +4659,21 @@ async function sysAdminDeleteGroup(id){
  await sysAdminRefresh();
 }
 function sysAdminGroupSelect(id,selected=""){return '<select id="'+id+'" onchange="sysAdminSelectedGroup=this.value;sysAdminDrawWorkspace()"><option value="">اختر المجموعة</option>'+sysAdminGroupsOptions(selected)+'</select>'}
+function sysAdminScreenTreeMarkup(){
+ const known=SYS_ADMIN_SCREENS.filter(x=>x.code.toLowerCase().includes(sysAdminTreeFilter.toLowerCase())||x.name.includes(sysAdminTreeFilter));
+ const unknown=[...new Set(sysAdminData.screens.map(x=>x.screen_code))].filter(code=>!SYS_SCREEN_META[code]&&code.toLowerCase().includes(sysAdminTreeFilter.toLowerCase())).map(code=>({code,name:"شاشة مسجلة",module:"OTHER"}));
+ const all=[...known,...unknown];const groups=[["SYS_ADMIN","إدارة النظام"],["GL","المحاسبة"],["INV","المخزون"],["OTHER","شاشات أخرى"]];
+ return groups.map(([module,label])=>{const items=all.filter(x=>x.module===module);if(!items.length)return "";return '<div class="sys-tree-group">'+label+'</div>'+items.map(x=>'<button type="button" class="sys-tree-node '+(sysAdminSelectedScreen===x.code?'selected':'')+'" onclick="sysAdminSelectScreen(\''+esc(x.code)+'\')"><span dir="ltr">'+esc(x.code)+'</span><small>'+esc(x.name)+'</small></button>').join("")}).join("")||'<div class="empty">لا توجد شاشات مطابقة للبحث.</div>';
+}
+function sysAdminScreenTreeFilterChanged(value){sysAdminTreeFilter=String(value||"");const host=document.getElementById("sysScreenTree");if(host)host.innerHTML=sysAdminScreenTreeMarkup();}
+function sysAdminSelectScreen(code){sysAdminSelectedScreen=code;sysAdminDrawWorkspace();}
 function sysAdminScreensView(){
  const groupId=sysAdminSelectedGroup||sysAdminData.groups[0]?.id||"";
  const codes=[...new Set([...SYS_SCREEN_CODES,...sysAdminData.screens.map(x=>x.screen_code)])];
- return '<div class="panel"><div class="panel-body"><div class="sys-formrow"><div class="field"><label>المجموعة</label>'+sysAdminGroupSelect("sysScreenGroup",groupId)+'</div><div class="field"><label>إضافة رمز شاشة</label><input id="sysNewScreenCode" dir="ltr" placeholder="IASXXX001"></div><button onclick="sysAdminAddScreenCode()">إضافة رمز</button></div></div></div>'+codes.map(code=>{const p=sysAdminData.screens.find(x=>x.group_id===groupId&&x.screen_code===code)||{};const meta=SYS_SCREEN_META[code]||{name:"شاشة أخرى",module:""};return '<div class="panel"><div class="panel-title"><span dir="ltr">'+esc(code)+'</span> — '+esc(meta.name)+' <span class="sys-muted">'+esc(meta.module)+'</span></div><div class="panel-body"><div class="sys-checks">'+SYS_SCREEN_ACTIONS.map(([k,l])=>'<label class="sys-check"><input type="checkbox" '+(p[k]?'checked':'')+' onchange="sysAdminSaveScreen(\''+esc(groupId)+'\',\''+esc(code)+'\',\''+k+'\',this.checked)"> '+l+'</label>').join("")+'</div></div></div>'}).join("");
+ if(!codes.includes(sysAdminSelectedScreen))sysAdminSelectedScreen=codes[0]||"";
+ const code=sysAdminSelectedScreen,meta=SYS_SCREEN_META[code]||{name:"شاشة أخرى",module:"OTHER"};
+ const p=sysAdminData.screens.find(x=>x.group_id===groupId&&x.screen_code===code)||{};
+ return '<div class="panel"><div class="panel-body"><div class="sys-formrow"><div class="field"><label>المجموعة</label>'+sysAdminGroupSelect("sysScreenGroup",groupId)+'</div><div class="field"><label>إضافة رمز شاشة</label><input id="sysNewScreenCode" dir="ltr" placeholder="IASXXX001"></div><button onclick="sysAdminAddScreenCode()">إضافة رمز</button></div></div></div><div class="field"><label>البحث في شجرة الشاشات</label><input value="'+esc(sysAdminTreeFilter)+'" oninput="sysAdminScreenTreeFilterChanged(this.value)" placeholder="ابحث برمز الشاشة أو اسمها"></div><div class="sys-screen-layout"><div id="sysScreenTree" class="sys-screen-tree">'+sysAdminScreenTreeMarkup()+'</div><div class="sys-screen-editor"><div class="panel"><div class="panel-title"><span dir="ltr">'+esc(code)+'</span> — '+esc(meta.name)+' <span class="sys-muted">'+esc(meta.module)+'</span></div><div class="panel-body"><div class="sys-checks">'+SYS_SCREEN_ACTIONS.map(([k,l])=>'<label class="sys-check"><input type="checkbox" '+(p[k]?'checked':'')+' onchange="sysAdminSaveScreen(\''+esc(groupId)+'\',\''+esc(code)+'\',\''+k+'\',this.checked)"> '+l+'</label>').join("")+'</div></div></div><div class="notice">تُحفظ صلاحيات الشاشة للمجموعة المحددة في قاعدة الاختبار. لا تُطبق هذه الصلاحيات على وحدات الإنتاج حتى الآن.</div></div></div>';
 }
 async function sysAdminAddScreenCode(){const code=document.getElementById("sysNewScreenCode").value.trim().toUpperCase();if(!/^[A-Z0-9_]{3,32}$/.test(code))return sysAdminMsg("رمز الشاشة غير صالح.",true);if(!SYS_SCREEN_CODES.includes(code))SYS_SCREEN_CODES.push(code);sysAdminTab="screens";sysAdminDrawWorkspace();}
 async function sysAdminSaveScreen(group_id,screen_code,key,value){
