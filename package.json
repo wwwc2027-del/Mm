@@ -1,0 +1,12 @@
+{
+  "name": "ofuq-erp-browser-tests",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Isolated Playwright smoke tests for IASINVT003; does not change the ERP runtime.",
+  "scripts": {
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.58.0"
+  }
+}
