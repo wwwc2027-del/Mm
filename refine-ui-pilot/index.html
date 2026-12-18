@@ -1304,16 +1304,17 @@ function inventoryIssueAutocomplete(input,lookupBy){
  const token=++inventoryIssueAutocompleteToken;
  inventoryIssueAutocompleteTimer=setTimeout(async()=>{if(token!==inventoryIssueAutocompleteToken||!input.isConnected)return;try{
   let q=sb.from('stock_balances').select('item_code,item_name,unit,warehouse,available_qty').eq('workspace_id',currentAccess.workspace_id).gt('available_qty',0);
-  const escaped=query.replace(/[\\%_]/g,'\\$&');q=q.ilike(lookupBy==='name'?'item_name':'item_code',escaped+'%');
+  const escaped=query.replace(/[\\%_]/g,'\\const escaped=query.replace(/[\\%_]/g,'\\$&');q=q.ilike(lookupBy==='name'?'item_name':'item_code',escaped+'%');');q=q.ilike(lookupBy==='name'?'item_name':'item_code','%'+escaped+'%');
   const warehouse=document.getElementById('iiWarehouse')?.value.trim()||'';if(warehouse)q=q.eq('warehouse',warehouse);
   const {data,error}=await q.order(lookupBy==='name'?'item_name':'item_code',{ascending:true}).limit(30);if(error)throw error;if(token!==inventoryIssueAutocompleteToken||!input.isConnected)return;
   const seen=new Set();inventoryIssueAutocompleteResults=(data||[]).filter(x=>{const k=[x.item_code,x.item_name,x.unit,x.warehouse].join('|');if(seen.has(k))return false;seen.add(k);return true});inventoryIssueAutocompleteActive=0;inventoryIssueAutocompleteRender(input)
  }catch(e){if(token===inventoryIssueAutocompleteToken)inventoryIssueError('تعذر البحث الفوري عن الصنف.',e)}},250)
 }
 function inventoryIssueAutocompleteRender(input){
- const oldMenu=document.getElementById('iiItemAutocompleteMenu');if(oldMenu)oldMenu.remove();const rows=inventoryIssueAutocompleteResults;if(!rows.length)return;
+ const oldMenu=document.getElementById('iiItemAutocompleteMenu');if(oldMenu)oldMenu.remove();const rows=inventoryIssueAutocompleteResults;
  const rect=input.getBoundingClientRect(),menu=document.createElement('div');menu.id='iiItemAutocompleteMenu';menu.setAttribute('role','listbox');
  menu.style.cssText='position:fixed;z-index:2147483000;top:'+Math.min(rect.bottom+2,window.innerHeight-210)+'px;left:'+Math.max(6,Math.min(rect.left,window.innerWidth-330))+'px;width:'+Math.min(Math.max(rect.width,280),window.innerWidth-12)+'px;max-height:min(260px,45vh);overflow:auto;background:#fff;border:1px solid #6b8eae;border-radius:6px;box-shadow:0 8px 24px #0003;direction:rtl;color:#172b3b;font:13px Arial,sans-serif';
+ if(!rows.length){const empty=document.createElement('div');empty.textContent='لا توجد أصناف مطابقة لها رصيد متاح في المخزن المحدد';empty.style.cssText='padding:12px;text-align:center;color:#657789;background:#fff';menu.appendChild(empty)}
  rows.forEach((x,i)=>{
   const option=document.createElement('button');option.type='button';option.dataset.iiOption=String(i);option.setAttribute('role','option');option.setAttribute('aria-selected',i===0?'true':'false');
   option.style.cssText='display:grid;width:100%;grid-template-columns:minmax(68px,.8fr) minmax(110px,1.5fr) 55px;gap:7px;align-items:center;padding:9px 10px;border:0;border-bottom:1px solid #e5edf3;text-align:right;cursor:pointer;background:'+(i===0?'#e8f3fb':'#fff');option.style.color='#172b3b';option.style.font='inherit';
