@@ -1223,7 +1223,7 @@ function inventoryIssueRenderEditor(mode='إدخال'){
  '<label class="gl-issue-field ii-posted"><span>مرحّل</span><input id="iiPosted" type="checkbox" '+(d.posted?'checked':'')+' disabled></label>'+
  inventoryIssueField('مرات الطباعة','iiPrintCount',d.printCount,'number','min="0" readonly')+
  '<div class="ii-row-spacer"></div>'+
- inventoryIssueField('مركز التكلفة','iiCostCenter',d.costCenter)+inventoryIssueField('اسم المركز','iiCostCenterName',d.costCenterName)+inventoryIssueField('رقم المرجع','iiReference',d.referenceNo)+
+ inventoryIssueField('مركز التكلفة','iiCostCenter',d.costCenter)+inventoryIssueField('اسم المركز','iiCostCenterName',d.costCenterName)+inventoryIssueField('المخزن','iiWarehouse',d.warehouse||d.items?.[0]?.warehouse||'')+inventoryIssueField('رقم المرجع','iiReference',d.referenceNo)+
  inventoryIssueField('البيان','iiMemo',d.memo)+inventoryIssueField('المستفيد','iiBeneficiary',d.beneficiary)+
  '<div class="gl-issue-request-row">'+
  '<label class="gl-issue-field"><span>إنزال من طلب صرف</span><input id="iiFromRequest" type="checkbox" '+(d.fromRequest?'checked':'')+'></label>'+
@@ -1231,7 +1231,7 @@ function inventoryIssueRenderEditor(mode='إدخال'){
  '<label class="gl-issue-field"><span>نوع المستند</span><select id="iiDocType"><option value="">— اختر —</option><option '+(d.documentType==='طلب صرف'?'selected':'')+'>طلب صرف</option><option '+(d.documentType==='أمر عمل'?'selected':'')+'>أمر عمل</option><option '+(d.documentType==='مستند آخر'?'selected':'')+'>مستند آخر</option></select></label>'+
  '<label class="gl-issue-field"><span>رقم المستند</span><div class="gl-issue-inline"><input id="iiDocNo" value="'+esc(d.documentNo)+'"><button type="button" '+(editable?'':'disabled ')+'onclick="inventoryIssueFindDocument()">بحث</button></div></label></div>'+
  '<label class="gl-issue-field gl-issue-cost-method"><span>طريقة تكاليف الصرف</span><select id="iiCostMethod"><option value="1" '+(d.costMethod==='1'?'selected':'')+'>التكلفة</option></select></label></div></div></section>'+
- '<section class="panel ii-lines-panel"><div class="panel-title">تفاصيل الأصناف <div class="actions no-print"><button class="primary" type="button" '+(editable?'':'disabled ')+'onclick="inventoryIssuePickItems()">إنزال الأصناف (F7)</button><button type="button" '+(editable?'':'disabled ')+'onclick="inventoryIssueAddRow()">＋ إضافة سطر يدوي</button><button type="button" '+(editable?'':'disabled ')+'onclick="inventoryIssueRemoveRow()">حذف السطر</button></div></div><div class="panel-body"><div class="tablewrap gl-issue-table-wrap"><table class="gl-issue-table"><thead><tr><th>م</th><th>رقم الصنف</th><th>اسم الصنف</th><th>الوحدة</th><th>المخزن</th><th>تاريخ الانتهاء</th><th>رقم الدفعة</th><th>الكمية</th></tr></thead><tbody id="iiItems">'+items+'</tbody></table></div>'+
+ '<section class="panel ii-lines-panel"><div class="panel-title">تفاصيل الأصناف <div class="actions no-print"><button class="primary" type="button" '+(editable?'':'disabled ')+'onclick="inventoryIssuePickItems()">إنزال الأصناف (F7)</button><button type="button" '+(editable?'':'disabled ')+'onclick="inventoryIssueAddRow()">＋ إضافة سطر يدوي</button><button type="button" '+(editable?'':'disabled ')+'onclick="inventoryIssueRemoveRow()">حذف السطر</button></div></div><div class="panel-body"><div class="tablewrap gl-issue-table-wrap"><table class="gl-issue-table"><thead><tr><th>م</th><th>رقم الصنف</th><th>اسم الصنف</th><th>الوحدة</th><th>تاريخ الانتهاء</th><th>رقم الدفعة</th><th>الكمية</th></tr></thead><tbody id="iiItems">'+items+'</tbody></table></div>'+
  '<div class="gl-issue-total"><label class="ii-second-print"><input id="iiSecondPrintFlag" type="checkbox" onchange="if(this.checked){inventoryIssueSecondPrint();this.checked=false}"> طباعة النموذج الثاني</label><label>الإجمالي الكلي <input id="iiGrandTotal" readonly value="'+inventoryIssueTotal(d.items)+'"></label></div></div></section>'+
  (locked?'<div class="notice ii-note">هذا الأمر مرحّل ومقفل؛ لا يمكن تعديله أو حذفه.</div>':'');
  if(!editable){body=body.replace(/<input /g,'<input disabled ').replace(/<select /g,'<select disabled ').replace('onclick="inventoryIssueAddRow()"','disabled onclick="inventoryIssueAddRow()"').replace('onclick="inventoryIssueRemoveRow()"','disabled onclick="inventoryIssueRemoveRow()"');}
@@ -1244,7 +1244,7 @@ async function inventoryIssuePickItems(initialQuery='',pickMode='available'){
  inventoryIssueCapture();
  try{
   const activeRow=document.querySelector('#iiItems tr.selected');
-  const selectedWarehouse=activeRow?.querySelector('.ii-warehouse')?.value.trim()||'';
+  const selectedWarehouse=document.getElementById('iiWarehouse')?.value.trim()||'';
   let balanceQuery=sb.from('stock_balances').select('item_code,item_name,unit,warehouse,available_qty').eq('workspace_id',currentAccess.workspace_id).gt('available_qty',0);
   if(pickMode!=='all'&&selectedWarehouse)balanceQuery=balanceQuery.eq('warehouse',selectedWarehouse);
   balanceQuery=balanceQuery.order(pickMode==='alpha'?'item_name':'item_code',{ascending:true}).limit(1000);
@@ -1274,7 +1274,7 @@ function inventoryIssuePickFilter(){
  document.querySelectorAll('#iiPickRows tr[data-search]').forEach(tr=>tr.hidden=!(tr.dataset.search||'').includes(q));
 }
 function inventoryIssueItemRow(x,i){
- return '<tr data-row="'+i+'" onclick="inventoryIssueMarkRow(this)"><td>'+ (i+1) +'</td><td><input class="ii-code" value="'+esc(x.itemCode)+'" list="iiItemCodes" onchange="inventoryIssueItemLookup(this)" onkeydown="if(event.key===&quot;F7&quot;){event.preventDefault();inventoryIssuePickItems(this.value)}else if(event.key===&quot;F9&quot;){event.preventDefault();inventoryIssuePickItems(this.value)}else if(event.key===&quot;F8&quot;){event.preventDefault();inventoryIssuePickItems(this.value,\'alpha\')}else if(event.key===&quot;F5&quot;){event.preventDefault();inventoryIssuePickItems(this.value,\'all\')}"></td><td><input class="ii-name" value="'+esc(x.itemName)+'" onchange="inventoryIssueItemLookup(this,\'name\')"></td><td><input class="ii-unit" value="'+esc(x.unit)+'"></td><td><input class="ii-warehouse" value="'+esc(x.warehouse)+'"></td><td><input class="ii-expiry" type="date" value="'+esc(x.expiryDate)+'"></td><td><input class="ii-batch" value="'+esc(x.batchNo)+'"></td><td><input class="ii-qty" type="number" min="0" step="0.001" value="'+esc(x.qty)+'" oninput="inventoryIssueRecalc()"></td></tr>';
+ return '<tr data-row="'+i+'" onclick="inventoryIssueMarkRow(this)"><td>'+ (i+1) +'</td><td><input class="ii-code" value="'+esc(x.itemCode)+'" list="iiItemCodes" onchange="inventoryIssueItemLookup(this)" onkeydown="if(event.key===&quot;F7&quot;){event.preventDefault();inventoryIssuePickItems(this.value)}else if(event.key===&quot;F9&quot;){event.preventDefault();inventoryIssuePickItems(this.value)}else if(event.key===&quot;F8&quot;){event.preventDefault();inventoryIssuePickItems(this.value,\'alpha\')}else if(event.key===&quot;F5&quot;){event.preventDefault();inventoryIssuePickItems(this.value,\'all\')}"></td><td><input class="ii-name" value="'+esc(x.itemName)+'" onchange="inventoryIssueItemLookup(this,\'name\')"></td><td><input class="ii-unit" value="'+esc(x.unit)+'"></td><td><input class="ii-expiry" type="date" value="'+esc(x.expiryDate)+'"></td><td><input class="ii-batch" value="'+esc(x.batchNo)+'"></td><td><input class="ii-qty" type="number" min="0" step="0.001" value="'+esc(x.qty)+'" oninput="inventoryIssueRecalc()"></td></tr>';
 }
 function inventoryIssueTotal(items){return (items||[]).reduce((a,x)=>a+Math.max(0,Number(x.qty)||0),0).toLocaleString('en-US',{maximumFractionDigits:3});}
 function inventoryIssueCapture(){
@@ -1282,11 +1282,11 @@ function inventoryIssueCapture(){
  const get=id=>document.getElementById(id);
  d.issueType=get('iiType')?.value||'1';d.issueNo=get('iiNo')?.value.trim()||'';d.date=get('iiDate')?.value||'';
  d.posted=!!get('iiPosted')?.checked;d.printCount=Number(get('iiPrintCount')?.value||0);
- d.costCenter=get('iiCostCenter')?.value.trim()||'';d.costCenterName=get('iiCostCenterName')?.value.trim()||'';
+ d.costCenter=get('iiCostCenter')?.value.trim()||'';d.costCenterName=get('iiCostCenterName')?.value.trim()||'';d.warehouse=get('iiWarehouse')?.value.trim()||'';
  d.memo=get('iiMemo')?.value||'';d.referenceNo=get('iiReference')?.value.trim()||'';d.beneficiary=get('iiBeneficiary')?.value.trim()||'';
  d.fromRequest=!!get('iiFromRequest')?.checked;d.automatic=!!get('iiAutomatic')?.checked;
  d.documentType=get('iiDocType')?.value||'';d.documentNo=get('iiDocNo')?.value.trim()||'';d.costMethod=get('iiCostMethod')?.value||'1';
- d.items=[...document.querySelectorAll('#iiItems tr')].map(tr=>({itemCode:tr.querySelector('.ii-code')?.value.trim()||'',itemName:tr.querySelector('.ii-name')?.value.trim()||'',unit:tr.querySelector('.ii-unit')?.value.trim()||'',warehouse:tr.querySelector('.ii-warehouse')?.value.trim()||'',expiryDate:tr.querySelector('.ii-expiry')?.value||'',batchNo:tr.querySelector('.ii-batch')?.value.trim()||'',qty:tr.querySelector('.ii-qty')?.value||''}));
+ d.items=[...document.querySelectorAll('#iiItems tr')].map(tr=>({itemCode:tr.querySelector('.ii-code')?.value.trim()||'',itemName:tr.querySelector('.ii-name')?.value.trim()||'',unit:tr.querySelector('.ii-unit')?.value.trim()||'',warehouse:get('iiWarehouse')?.value.trim()||d.warehouse||'',expiryDate:tr.querySelector('.ii-expiry')?.value||'',batchNo:tr.querySelector('.ii-batch')?.value.trim()||'',qty:tr.querySelector('.ii-qty')?.value||''}));
  return d;
 }
 function inventoryIssueAddRow(){if(inventoryIssueBusyGuard())return;const mode=inventoryIssueEditorMode==='تعديل'?'تعديل':'إدخال';inventoryIssueCapture();inventoryIssueDraft.items.push({itemCode:'',itemName:'',unit:'',warehouse:'',expiryDate:'',batchNo:'',qty:''});inventoryIssueRenderEditor(mode);}
@@ -1305,7 +1305,7 @@ async function inventoryIssueItemLookup(input,lookupBy='code'){
   if(error)throw error;
   const rows=data||[];
   if(!rows.length){alert('لم يُعثر على صنف بهذا '+(lookupBy==='name'?'الاسم':'الكود')+' له رصيد متاح.');return}
-  const currentWarehouse=tr.querySelector('.ii-warehouse')?.value.trim()||'';
+  const currentWarehouse=document.getElementById('iiWarehouse')?.value.trim()||'';
   const preferred=currentWarehouse?rows.filter(x=>x.warehouse===currentWarehouse):[];
   if(preferred.length===1){inventoryIssueApplyBalanceToRow(tr,preferred[0]);return}
   if(rows.length===1){inventoryIssueApplyBalanceToRow(tr,rows[0]);return}
