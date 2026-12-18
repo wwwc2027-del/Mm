@@ -1095,7 +1095,7 @@ function inventoryIssueNextNumber(){
  return candidate;
 }
 function inventoryIssueNew(){
- if(!hasPermission('stock_issue_create')){alert('ليس لديك صلاحية إضافة أوامر الصرف.');return}
+ if(!inventoryIssueCan('stock_issue_create')){alert('ليس لديك صلاحية إضافة أوامر الصرف.');return}
  if(inventoryIssueBusyGuard())return;
  if(inventoryIssueDraft&&['إدخال','تعديل'].includes(inventoryIssueEditorMode)){
   if(!confirm('لديك مستند جديد أو تعديلات غير محفوظة. هل تريد تركها وفتح أمر صرف جديد؟'))return;
@@ -1106,7 +1106,7 @@ function inventoryIssueNew(){
  inventoryIssueUndo=null;inventoryIssueRenderEditor();
 }
 async function inventoryIssuePage(){
- if(!hasPermission('stock_issue_view')){alert('ليس لديك صلاحية الوصول إلى نظام المخازن.');return}
+ if(!inventoryIssueCan('stock_issue_view')){alert('ليس لديك صلاحية الوصول إلى نظام المخازن.');return}
  if(!currentAccess?.workspace_id){alert('حسابك غير مرتبط بمؤسسة في قاعدة البيانات.');return}
  inventoryIssueCurrent=-1;inventoryIssueDraft=null;
  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
@@ -1192,13 +1192,14 @@ function inventoryIssueSelect(i){
  if(inventoryIssueBusyGuard())return;
  if(i<0||i>=inventoryIssueRecords.length)return;
  if(['إدخال','تعديل'].includes(inventoryIssueEditorMode)&&inventoryIssueDraft){if(!confirm('لديك مستند أو تعديلات غير محفوظة. هل تريد تركها والانتقال إلى سجل آخر؟'))return;}
- inventoryIssueCurrent=i;inventoryIssueDraft=JSON.parse(JSON.stringify(inventoryIssueRecords[i]));inventoryIssueRenderEditor('استعراض من قاعدة البيانات');
+ inventoryIssueCurrent=i;inventoryIssueDraft=JSON.parse(JSON.stringify(inventoryIssueRecords[i]));if(location.hash.startsWith('#/inventory/issue-vouchers'))history.replaceState(null,'',location.pathname+location.search+'#/inventory/issue-vouchers/'+encodeURIComponent(inventoryIssueDraft.id));inventoryIssueRenderEditor('استعراض من قاعدة البيانات');
 }
 
 function inventoryIssueBackToList(){
  if(inventoryIssueBusyGuard())return;
  if(['إدخال','تعديل'].includes(inventoryIssueEditorMode)&&inventoryIssueDraft){if(!confirm('لديك مستند أو تعديلات غير محفوظة. هل تريد مغادرة الشاشة دون حفظ؟'))return;}
  inventoryIssueDraft=null;
+ if(location.hash.startsWith('#/inventory/issue-vouchers'))history.replaceState(null,'',location.pathname+location.search+'#/inventory/issue-vouchers');
  inventoryIssueRenderList('العودة إلى سجل السندات — بيانات قاعدة البيانات');
 }
 
@@ -1374,7 +1375,7 @@ async function inventoryIssueItemLookup(input,lookupBy='code'){
  }catch(e){inventoryIssueError('تعذر البحث عن الصنف في أرصدة المخازن.',e)}
 }
 async function inventoryIssueSave(){
- if(!hasPermission('stock_issue_create')){alert('ليس لديك صلاحية إنشاء أو تعديل أوامر الصرف.');return}
+ if(!inventoryIssueCan('stock_issue_create')){alert('ليس لديك صلاحية إنشاء أو تعديل أوامر الصرف.');return}
  if(inventoryIssuePosting){alert('انتظر حتى ينتهي الترحيل.');return}
  if(inventoryIssueSaving)return;
  if(!inventoryIssueDraft){alert('لا يوجد مستند مفتوح للحفظ.');return}
@@ -1472,7 +1473,7 @@ async function inventoryIssueUnpost(){
  }finally{inventoryIssuePosting=false;inventoryIssueSetBusyUi(false);}
 }
 async function inventoryIssuePost(){
- if(!hasPermission('stock_issue_post')){alert('ليس لديك صلاحية ترحيل أوامر الصرف.');return}
+ if(!inventoryIssueCan('stock_issue_post')){alert('ليس لديك صلاحية ترحيل أوامر الصرف.');return}
  if(inventoryIssueSaving){alert('انتظر حتى ينتهي الحفظ.');return}
  const d=inventoryIssueDraft;
  if(['إدخال','تعديل'].includes(inventoryIssueEditorMode)){alert('احفظ التعديلات أولاً، ثم افتح السند للاستعراض قبل الترحيل.');return}
@@ -4096,13 +4097,14 @@ body.iasinvt003-route .gl-inventory-issue{height:100dvh!important;min-height:0!i
 <script>
 (function(){
  const prefix='#/inventory/issue-vouchers';
+ const inventoryIssueCan=p=>isAdmin()||currentAccess?.permissions?.[p]===true||(!['stock_issue_view','stock_issue_create','stock_issue_post'].some(k=>Object.prototype.hasOwnProperty.call(currentAccess?.permissions||{},k))&&currentAccess?.permissions?.stores===true);
  const getId=()=>{const h=location.hash||'';if(!h.startsWith(prefix))return null;return decodeURIComponent(h.slice(prefix.length).replace(/^\\//,'').split(/[/?]/)[0]||'')||null};
  const active=()=>location.hash.startsWith(prefix);
  const chrome=on=>document.body.classList.toggle('iasinvt003-route',on);
  async function openRoute(){
   if(!active()){chrome(false);return}
   if(!currentUser||!currentAccess?.workspace_id)return;
-  if(!hasPermission('stock_issue_view')){chrome(false);alert('ليس لديك صلاحية عرض أوامر الصرف.');return}
+  if(!inventoryIssueCan('stock_issue_view')){chrome(false);alert('ليس لديك صلاحية عرض أوامر الصرف.');return}
   chrome(true);await inventoryIssuePage();
   const id=getId();if(id){const i=inventoryIssueRecords.findIndex(x=>String(x.id)===id);if(i<0)inventoryIssueRenderList('السند المطلوب غير موجود أو لا تملك صلاحية عرضه.');else inventoryIssueSelect(i)}
  }
