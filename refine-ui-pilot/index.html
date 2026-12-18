@@ -4499,6 +4499,8 @@ const SYS_ADMIN_SCREENS=[{code:"IASADM005",name:"صلاحيات المستخدم
 const SYS_SCREEN_CODES=SYS_ADMIN_SCREENS.map(x=>x.code);
 const SYS_SCREEN_META=Object.fromEntries(SYS_ADMIN_SCREENS.map(x=>[x.code,x]));
 const SYS_SCREEN_ACTIONS=[["can_view","عرض"],["can_add","إضافة"],["can_edit","تعديل"],["can_delete","حذف"],["can_post","ترحيل"],["can_unpost","إلغاء الترحيل"],["can_print","طباعة"]];
+const PERMISSION_ACTIONS=SYS_SCREEN_ACTIONS;
+const SESSION_STATUS_META={active:{label:"نشطة",tone:"active"},ended:{label:"منتهية",tone:"ended"}};
 const SYS_ENTITY_ACTIONS=[["can_view","عرض"],["can_add","إضافة"],["can_edit","تعديل"],["can_delete","حذف"]];
 function sysAdminMsg(message,isError=false){const el=document.getElementById("sysAdminMessage");if(el){el.textContent=message;el.style.color=isError?"#a22":"#126b4f";}}
 function sysAdminPage(){
@@ -4733,7 +4735,7 @@ async function sysAdminUpdateSales(id,is_allowed){
  await sysAdminLoadData();sysAdminMsg("تم تحديث العملية.");
 }
 function sysAdminAuditView(){return '<div class="panel"><div class="panel-title">سجل التغييرات ('+sysAdminData.audit.length+')</div><div class="sys-table"><table><thead><tr><th>التاريخ</th><th>الفاعل</th><th>الحدث</th><th>الكيان</th><th>التفاصيل</th></tr></thead><tbody>'+sysAdminData.audit.map(a=>'<tr><td>'+esc(new Date(a.created_at).toLocaleString("ar"))+'</td><td dir="ltr">'+esc(a.actor_auth_user_id||"—")+'</td><td>'+esc(a.event_code)+'</td><td>'+esc(a.entity_type||"")+' / '+esc(a.entity_id||"")+'</td><td><code>'+esc(JSON.stringify(a.details||{}))+'</code></td></tr>').join("")||'<tr><td colspan="5" class="empty">لا توجد أحداث رقابية بعد</td></tr>'+'</tbody></table></div></div>'}
-function sysAdminSessionsView(){return '<div class="panel"><div class="panel-title">جلسات المستخدمين ('+sysAdminData.sessions.length+')</div><div class="sys-table"><table><thead><tr><th>المستخدم</th><th>بداية الجلسة</th><th>آخر نشاط</th><th>انتهاء الجلسة</th><th>معلومات الجهاز</th></tr></thead><tbody>'+sysAdminData.sessions.map(s=>'<tr><td dir="ltr">'+esc(s.auth_user_id)+'</td><td>'+esc(new Date(s.session_started_at).toLocaleString("ar"))+'</td><td>'+esc(new Date(s.last_seen_at).toLocaleString("ar"))+'</td><td>'+esc(s.ended_at?new Date(s.ended_at).toLocaleString("ar"):"نشطة")+'</td><td>'+esc(JSON.stringify(s.client_info||{}))+'</td></tr>').join("")||'<tr><td colspan="5" class="empty">لا توجد جلسات مسجلة بعد. يلزم ربط تسجيل الجلسات بمسار الدخول والخروج.</td></tr>'+'</tbody></table></div></div>'}
+function sysAdminSessionsView(){return '<div class="panel"><div class="panel-title">جلسات المستخدمين ('+sysAdminData.sessions.length+')</div><div class="sys-table"><table><thead><tr><th>المستخدم</th><th>حالة الجلسة</th><th>بداية الجلسة</th><th>آخر نشاط</th><th>انتهاء الجلسة</th><th>معلومات الجهاز</th></tr></thead><tbody>'+sysAdminData.sessions.map(s=>{const status=SESSION_STATUS_META[s.ended_at?"ended":"active"];return '<tr><td dir="ltr">'+esc(s.auth_user_id)+'</td><td><span class="sys-status '+status.tone+'">'+status.label+'</span></td><td>'+esc(new Date(s.session_started_at).toLocaleString("ar"))+'</td><td>'+esc(new Date(s.last_seen_at).toLocaleString("ar"))+'</td><td>'+esc(s.ended_at?new Date(s.ended_at).toLocaleString("ar"):"—")+'</td><td>'+esc(JSON.stringify(s.client_info||{}))+'</td></tr>'}).join("")||'<tr><td colspan="6" class="empty">لا توجد جلسات مسجلة في بيئة الاختبار حتى الآن.</td></tr>'+'</tbody></table></div></div>'}
 
 
 </script>
