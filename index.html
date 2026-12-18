@@ -1025,15 +1025,21 @@ function inventoryIssueRenderEditor(mode='إدخال'){
  if(!editable){body=body.replace(/<input /g,'<input disabled ').replace(/<select /g,'<select disabled ').replace('onclick="inventoryIssueAddRow()"','disabled onclick="inventoryIssueAddRow()"').replace('onclick="inventoryIssueRemoveRow()"','disabled onclick="inventoryIssueRemoveRow()"');}
  document.getElementById('view').innerHTML=inventoryIssueShell(body,locked?'مرحّل ومقفل':(d.id?'محفوظ — غير مرحّل':'إدخال'),true);
 }
-async function inventoryIssuePickItems(initialQuery=''){
+async function inventoryIssuePickItems(initialQuery='',pickMode='available'){
  const d=inventoryIssueDraft;
  if(!d||!['إدخال','تعديل'].includes(inventoryIssueEditorMode)||d.posted){alert('إنزال الأصناف متاح أثناء إدخال أو تعديل سند غير مرحّل فقط.');return}
  inventoryIssueCapture();
  try{
-  const {data,error}=await sb.from('stock_balances').select('item_code,item_name,unit,warehouse,available_qty').eq('workspace_id',currentAccess.workspace_id).gt('available_qty',0).order('item_code',{ascending:true}).limit(1000);
+  const activeRow=document.querySelector('#iiItems tr.selected');
+  const selectedWarehouse=activeRow?.querySelector('.ii-warehouse')?.value.trim()||'';
+  let balanceQuery=sb.from('stock_balances').select('item_code,item_name,unit,warehouse,available_qty').eq('workspace_id',currentAccess.workspace_id).gt('available_qty',0);
+  if(pickMode!=='all'&&selectedWarehouse)balanceQuery=balanceQuery.eq('warehouse',selectedWarehouse);
+  balanceQuery=balanceQuery.order(pickMode==='alpha'?'item_name':'item_code',{ascending:true}).limit(1000);
+  const {data,error}=await balanceQuery;
   if(error)throw error;
-  const rows=(data||[]).filter(x=>!initialQuery||String(x.item_code||'').toLowerCase().includes(String(initialQuery).toLowerCase())||String(x.item_name||'').toLowerCase().includes(String(initialQuery).toLowerCase()));
-  const body='<p class="notice">اختر الأصناف المتاحة في المخزن، وحدد الكمية المطلوب صرفها. يعرض النظام الرصيد الحالي من قاعدة البيانات، ويعيد الخادم التحقق منه عند الترحيل.</p>'+
+  const rows=(data||[]).filter(x=>!initialQuery||String(x.item_code||'').toLowerCase().includes(String(initialQuery).toLowerCase())||String(x.item_name||'').toLowerCase().includes(String(initialQuery).toLowerCase())||String(x.warehouse||'').toLowerCase().includes(String(initialQuery).toLowerCase()));
+  const pickerTitle=pickMode==='all'?'عرض الأصناف المتاحة في جميع المخازن':pickMode==='alpha'?'قائمة الأصناف أبجدياً':'الأصناف المتاحة في المخزن المحدد';
+  const body='<p class="notice">'+pickerTitle+'. '+(selectedWarehouse&&pickMode!=='all'?'المخزن المحدد: '+esc(selectedWarehouse)+'. ':'')+'اختر الأصناف وحدد الكمية؛ ويعيد الخادم التحقق من الرصيد عند الترحيل.</p>'+
    '<input id="iiPickSearch" value="'+esc(initialQuery)+'" placeholder="بحث برقم الصنف أو اسمه أو المخزن" oninput="inventoryIssuePickFilter()" style="width:100%;padding:10px;margin:0 0 10px">'+
    '<div class="tablewrap"><table><thead><tr><th>اختيار</th><th>رقم الصنف</th><th>اسم الصنف</th><th>الوحدة</th><th>المخزن</th><th>المتاح</th><th>كمية الصرف</th></tr></thead><tbody id="iiPickRows">'+rows.map(x=>'<tr data-search="'+esc([x.item_code,x.item_name,x.warehouse].join(' ').toLowerCase())+'" data-code="'+esc(x.item_code)+'" data-name="'+esc(x.item_name)+'" data-unit="'+esc(x.unit||'')+'" data-warehouse="'+esc(x.warehouse)+'" data-available="'+esc(x.available_qty)+'"><td><input class="ii-pick-check" type="checkbox"></td><td>'+esc(x.item_code)+'</td><td>'+esc(x.item_name)+'</td><td>'+esc(x.unit||'')+'</td><td>'+esc(x.warehouse)+'</td><td class="num">'+money(x.available_qty)+'</td><td><input class="ii-pick-qty" type="number" min="0.001" max="'+esc(x.available_qty)+'" step="0.001" value="1" style="width:90px"></td></tr>').join('')||'<tr><td colspan="7" class="empty">لا توجد أصناف بأرصدة متاحة. راجع أرصدة الأصناف والمخازن أولاً.</td></tr>'+'</tbody></table></div>';
   openModal('إنزال أصناف من أرصدة المخازن',body,()=>{
@@ -1055,7 +1061,7 @@ function inventoryIssuePickFilter(){
  document.querySelectorAll('#iiPickRows tr[data-search]').forEach(tr=>tr.hidden=!(tr.dataset.search||'').includes(q));
 }
 function inventoryIssueItemRow(x,i){
- return '<tr data-row="'+i+'" onclick="inventoryIssueMarkRow(this)"><td>'+ (i+1) +'</td><td><input class="ii-code" value="'+esc(x.itemCode)+'" list="iiItemCodes" onchange="inventoryIssueItemLookup(this)" onkeydown="if(event.key===&quot;F9&quot;){event.preventDefault();inventoryIssuePickItems(this.value)}"></td><td><input class="ii-name" value="'+esc(x.itemName)+'"></td><td><input class="ii-unit" value="'+esc(x.unit)+'"></td><td><input class="ii-warehouse" value="'+esc(x.warehouse)+'"></td><td><input class="ii-expiry" type="date" value="'+esc(x.expiryDate)+'"></td><td><input class="ii-batch" value="'+esc(x.batchNo)+'"></td><td><input class="ii-qty" type="number" min="0" step="0.001" value="'+esc(x.qty)+'" oninput="inventoryIssueRecalc()"></td></tr>';
+ return '<tr data-row="'+i+'" onclick="inventoryIssueMarkRow(this)"><td>'+ (i+1) +'</td><td><input class="ii-code" value="'+esc(x.itemCode)+'" list="iiItemCodes" onchange="inventoryIssueItemLookup(this)" onkeydown="if(event.key===&quot;F7&quot;){event.preventDefault();inventoryIssuePickItems(this.value)}else if(event.key===&quot;F9&quot;){event.preventDefault();inventoryIssuePickItems(this.value)}else if(event.key===&quot;F8&quot;){event.preventDefault();inventoryIssuePickItems(this.value,\'alpha\')}else if(event.key===&quot;F5&quot;){event.preventDefault();inventoryIssuePickItems(this.value,\'all\')}"></td><td><input class="ii-name" value="'+esc(x.itemName)+'"></td><td><input class="ii-unit" value="'+esc(x.unit)+'"></td><td><input class="ii-warehouse" value="'+esc(x.warehouse)+'"></td><td><input class="ii-expiry" type="date" value="'+esc(x.expiryDate)+'"></td><td><input class="ii-batch" value="'+esc(x.batchNo)+'"></td><td><input class="ii-qty" type="number" min="0" step="0.001" value="'+esc(x.qty)+'" oninput="inventoryIssueRecalc()"></td></tr>';
 }
 function inventoryIssueTotal(items){return (items||[]).reduce((a,x)=>a+Math.max(0,Number(x.qty)||0),0).toLocaleString('en-US',{maximumFractionDigits:3});}
 function inventoryIssueCapture(){
@@ -1203,7 +1209,22 @@ function inventoryIssueSearchFilter(){
  target.innerHTML=rows.length?rows.map(({r,i})=>'<button type="button" class="ii-search-result" onclick="closeModal();inventoryIssueSelect('+i+')"><b>'+esc(r.issueNo||'—')+'</b><span>'+esc(r.date||'—')+'</span><span>'+esc(r.beneficiary||'—')+'</span><span>'+(r.posted?'مرحّل':'غير مرحّل')+'</span></button>').join(''):'<p>لا توجد نتائج مطابقة.</p>';
 }
 function inventoryIssueEditStart(){if(inventoryIssueCurrent<0){alert('اختر مستنداً محفوظاً أولاً.');return}if(inventoryIssueRecords[inventoryIssueCurrent]?.posted){alert('هذا الأمر مرحّل ومقفل؛ لا يمكن تعديله.');return}inventoryIssueUndo=JSON.parse(JSON.stringify(inventoryIssueRecords[inventoryIssueCurrent]));inventoryIssueDraft=JSON.parse(JSON.stringify(inventoryIssueRecords[inventoryIssueCurrent]));inventoryIssueRenderEditor('تعديل');}
-function inventoryIssuePrint(){if(!inventoryIssueDraft){if(inventoryIssueCurrent>=0)inventoryIssueSelect(inventoryIssueCurrent);else{inventoryIssueRenderList();return}}inventoryIssueCapture();window.print()}
+async function inventoryIssuePrint(){
+ if(!inventoryIssueDraft){if(inventoryIssueCurrent>=0)inventoryIssueSelect(inventoryIssueCurrent);else{inventoryIssueRenderList();return}}
+ inventoryIssueCapture();
+ const d=inventoryIssueDraft;
+ window.print();
+ if(d.id){
+  const nextCount=Number(d.printCount||0)+1;
+  try{
+   const {error}=await sb.from('stock_issue_orders').update({print_count:nextCount,updated_by:currentUser.id}).eq('id',d.id).eq('workspace_id',currentAccess.workspace_id);
+   if(error)throw error;
+   d.printCount=nextCount;
+   const saved=inventoryIssueRecords.find(x=>x.id===d.id);if(saved)saved.printCount=nextCount;
+   const countField=document.getElementById('iiPrintCount');if(countField)countField.value=nextCount;
+  }catch(e){inventoryIssueError('تم إرسال أمر الطباعة لكن تعذر تحديث مرات الطباعة.',e)}
+ }
+}
 async function inventoryIssueSecondPrint(){
  if(!inventoryIssueDraft){alert('افتح أمر صرف أولاً.');return}
  inventoryIssueCapture();inventoryIssueDraft.printCount=Number(inventoryIssueDraft.printCount||0)+1;
