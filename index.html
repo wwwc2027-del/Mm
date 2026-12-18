@@ -1080,7 +1080,7 @@ function inventoryIssueRemoveRow(){const row=document.querySelector('#iiItems tr
 function inventoryIssueMarkRow(tr){document.querySelectorAll('#iiItems tr').forEach(x=>x.classList.remove('selected'));tr.classList.add('selected');}
 function inventoryIssueRecalc(){const rows=[...document.querySelectorAll('#iiItems .ii-qty')];const total=rows.reduce((a,x)=>a+Math.max(0,Number(x.value)||0),0);const el=document.getElementById('iiGrandTotal');if(el)el.value=total.toLocaleString('en-US',{maximumFractionDigits:3});}
 function inventoryIssueItemLookup(input){const item=(db.inventoryItems||[]).find(x=>String(x.code).toLowerCase()===input.value.trim().toLowerCase());if(!item)return;const tr=input.closest('tr');tr.querySelector('.ii-name').value=item.name||'';tr.querySelector('.ii-unit').value=item.unit||'';}
-async async function inventoryIssueSave(){
+async function inventoryIssueSave(){
  if(inventoryIssueSaving)return;
  if(!inventoryIssueDraft){alert('لا يوجد مستند مفتوح للحفظ.');return}
  if(!['إدخال','تعديل'].includes(inventoryIssueEditorMode)){alert('الحفظ متاح أثناء إدخال أو تعديل السند فقط.');return}
@@ -1144,7 +1144,7 @@ function inventoryIssueOpeningBalance(){
   }catch(e){inventoryIssueError('تعذر تأسيس الرصيد الافتتاحي.',e)}
  });
 }
-async async function inventoryIssuePost(){
+async function inventoryIssuePost(){
  const d=inventoryIssueDraft;
  if(['إدخال','تعديل'].includes(inventoryIssueEditorMode)){alert('احفظ التعديلات أولاً، ثم افتح السند للاستعراض قبل الترحيل.');return}
  if(inventoryIssuePosting)return;
