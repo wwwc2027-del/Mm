@@ -1005,6 +1005,7 @@ function inventoryIssueBackToList(){
 
 function inventoryIssueEdit(){
  if(inventoryIssueBusyGuard())return;
+ if(inventoryIssueEditorMode==='تعديل'&&inventoryIssueCurrent>=0){alert('السند في وضع التعديل بالفعل. احفظ التغييرات أو استخدم تراجع قبل إعادة فتحه.');return}
  if(inventoryIssueCurrent>=0){inventoryIssueEditStart();return}
  if(inventoryIssueDraft?.posted){alert('الأمر المرحّل مقفل ولا يمكن تعديله.');return}
  if(!inventoryIssueDraft){alert('اختر أمراً محفوظاً أو أنشئ أمراً جديداً أولاً.');return}
