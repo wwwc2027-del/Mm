@@ -4107,7 +4107,7 @@ function inventoryIssueCan(p){const keys=['stock_issue_view','stock_issue_create
 (function(){
  const prefix='#/inventory/issue-vouchers';
 
- const getId=()=>{const h=location.hash||'';if(!h.startsWith(prefix))return null;return decodeURIComponent(h.slice(prefix.length).replace(/^\\//,'').split(/[/?]/)[0]||'')||null};
+ const getId=()=>{const h=location.hash||'';if(!h.startsWith(prefix))return null;return decodeURIComponent(h.slice(prefix.length).replace(/^\//,'').split(/[/?]/)[0]||'')||null};
  const active=()=>location.hash.startsWith(prefix);
  const chrome=on=>document.body.classList.toggle('iasinvt003-route',on);
  async function openRoute(){
