@@ -100,6 +100,106 @@ nav details button:before{color:#168ba2}
 .classic-toolbar .crumb{font-size:14px;color:#233748}.classic-toolbar .actions button{min-width:76px;padding:5px 9px;border-radius:2px;font-size:12px}
 .statusbar{border-top:1px solid #9aa7b3;background:#dce3e9!important;color:#263746!important;font-size:11px;padding:5px 10px!important}
 @media(max-width:850px){.classic-tree nav{max-height:330px;display:block!important}.classic-tree{grid-column:1!important}}
+
+/* Final reference alignment: explicit field IDs prevent nth-child drift. */
+.gl-inventory-issue .gl-issue-form{
+ display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;
+ grid-auto-flow:row!important;gap:6px 10px!important;align-items:center!important;
+ direction:rtl!important;
+}
+.gl-inventory-issue .gl-issue-form>.gl-issue-field{min-width:0!important;margin:0!important}
+.gl-inventory-issue .gl-issue-form>.gl-issue-field>span{
+ flex:0 0 88px!important;max-width:88px!important;white-space:normal!important;
+ line-height:1.25!important;text-align:right!important;
+}
+.gl-inventory-issue .gl-issue-form>.gl-issue-field input:not([type=checkbox]),
+.gl-inventory-issue .gl-issue-form>.gl-issue-field select{
+ flex:1 1 auto!important;width:1%!important;min-width:0!important;
+}
+.gl-inventory-issue .gl-issue-form>label:has(#iiType){grid-column:1!important;grid-row:1!important}
+.gl-inventory-issue .gl-issue-form>label:has(#iiNo){grid-column:2!important;grid-row:1!important}
+.gl-inventory-issue .gl-issue-form>label:has(#iiDate){grid-column:3!important;grid-row:1!important}
+.gl-inventory-issue .gl-issue-form>label:has(#iiPosted){grid-column:4!important;grid-row:1!important}
+.gl-inventory-issue .gl-issue-form>label:has(#iiPrintCount){grid-column:3!important;grid-row:2!important}
+.gl-inventory-issue .gl-issue-form>label:has(#iiCostCenter){grid-column:1!important;grid-row:3!important}
+.gl-inventory-issue .gl-issue-form>label:has(#iiCostCenterName){grid-column:2/4!important;grid-row:3!important}
+.gl-inventory-issue .gl-issue-form>label:has(#iiReference){grid-column:4!important;grid-row:3!important}
+.gl-inventory-issue .gl-issue-form>label:has(#iiMemo){grid-column:1/5!important;grid-row:4!important}
+.gl-inventory-issue .gl-issue-form>label:has(#iiBeneficiary){grid-column:1/5!important;grid-row:5!important}
+.gl-inventory-issue .gl-issue-request-row{
+ grid-column:1/5!important;grid-row:6!important;display:grid!important;
+ grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:7px!important;
+ margin:0 -7px!important;padding:9px 8px!important;
+ background:#bdbbdc!important;border-top:1px solid #a4a6c8!important;
+ border-bottom:1px solid #a4a6c8!important;align-items:center!important;
+}
+.gl-inventory-issue .gl-issue-request-row .gl-issue-field>span{flex-basis:92px!important;max-width:92px!important}
+.gl-inventory-issue .gl-issue-request-row label:has(#iiFromRequest){grid-column:4!important}
+.gl-inventory-issue .gl-issue-request-row label:has(#iiAutomatic){grid-column:1!important}
+.gl-inventory-issue .gl-issue-request-row label:has(#iiDocType){grid-column:3!important}
+.gl-inventory-issue .gl-issue-request-row label:has(#iiDocNo){grid-column:2!important}
+.gl-inventory-issue .gl-issue-cost-method{grid-column:1/5!important;grid-row:7!important;max-width:430px!important}
+.gl-inventory-issue .gl-issue-cost-method>span{flex-basis:145px!important;max-width:145px!important}
+.gl-inventory-issue .gl-issue-table-wrap{max-height:38vh!important;min-height:165px!important}
+.gl-inventory-issue .gl-issue-table{min-width:850px!important;table-layout:fixed!important}
+.gl-inventory-issue .gl-issue-table th:nth-child(1),.gl-inventory-issue .gl-issue-table td:nth-child(1){width:42px!important}
+.gl-inventory-issue .gl-issue-table th:nth-child(2),.gl-inventory-issue .gl-issue-table td:nth-child(2){width:125px!important}
+.gl-inventory-issue .gl-issue-table th:nth-child(3),.gl-inventory-issue .gl-issue-table td:nth-child(3){width:210px!important}
+.gl-inventory-issue .gl-issue-table th:nth-child(4),.gl-inventory-issue .gl-issue-table td:nth-child(4){width:90px!important}
+.gl-inventory-issue .gl-issue-table th:nth-child(5),.gl-inventory-issue .gl-issue-table td:nth-child(5){width:110px!important}
+.gl-inventory-issue .gl-issue-table th:nth-child(6),.gl-inventory-issue .gl-issue-table td:nth-child(6){width:125px!important}
+.gl-inventory-issue .gl-issue-table th:nth-child(7),.gl-inventory-issue .gl-issue-table td:nth-child(7){width:110px!important}
+.gl-inventory-issue .gl-issue-table th:nth-child(8),.gl-inventory-issue .gl-issue-table td:nth-child(8){width:95px!important}
+.gl-inventory-issue .gl-issue-table td input{box-sizing:border-box!important;width:100%!important;min-width:0!important}
+.gl-inventory-issue .gl-classic-side button:nth-child(11):before{content:"▤"!important}
+.gl-inventory-issue .gl-classic-side button:nth-child(12):before{content:"⌂"!important}
+.gl-inventory-issue .gl-classic-side button:disabled{opacity:.48!important;cursor:not-allowed!important}
+.gl-inventory-issue .gl-issue-total{min-height:40px!important}
+@media(max-width:900px){
+ .gl-inventory-issue .gl-issue-form{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .gl-inventory-issue .gl-issue-form>.gl-issue-field,
+ .gl-inventory-issue .gl-issue-form>label:has(#iiType),
+ .gl-inventory-issue .gl-issue-form>label:has(#iiNo),
+ .gl-inventory-issue .gl-issue-form>label:has(#iiDate),
+ .gl-inventory-issue .gl-issue-form>label:has(#iiPosted),
+ .gl-inventory-issue .gl-issue-form>label:has(#iiPrintCount),
+ .gl-inventory-issue .gl-issue-form>label:has(#iiCostCenter),
+ .gl-inventory-issue .gl-issue-form>label:has(#iiCostCenterName),
+ .gl-inventory-issue .gl-issue-form>label:has(#iiReference),
+ .gl-inventory-issue .gl-issue-form>label:has(#iiMemo),
+ .gl-inventory-issue .gl-issue-form>label:has(#iiBeneficiary),
+ .gl-inventory-issue .gl-issue-cost-method{grid-column:auto!important;grid-row:auto!important}
+ .gl-inventory-issue .gl-issue-request-row{grid-column:1/-1!important;grid-row:auto!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .gl-inventory-issue .gl-issue-request-row label:has(#iiFromRequest),
+ .gl-inventory-issue .gl-issue-request-row label:has(#iiAutomatic),
+ .gl-inventory-issue .gl-issue-request-row label:has(#iiDocType),
+ .gl-inventory-issue .gl-issue-request-row label:has(#iiDocNo){grid-column:auto!important}
+}
+@media(max-width:620px){
+ .gl-inventory-issue .gl-issue-form{grid-template-columns:1fr!important}
+ .gl-inventory-issue .gl-issue-request-row{grid-template-columns:1fr!important}
+ .gl-inventory-issue .gl-issue-form>.gl-issue-field,
+ .gl-inventory-issue .gl-issue-form>label:has(#iiType),
+ .gl-inventory-issue .gl-issue-form>label:has(#iiNo),
+ .gl-inventory-issue .gl-issue-form>label:has(#iiDate),
+ .gl-inventory-issue .gl-issue-form>label:has(#iiPosted),
+ .gl-inventory-issue .gl-issue-form>label:has(#iiPrintCount),
+ .gl-inventory-issue .gl-issue-form>label:has(#iiCostCenter),
+ .gl-inventory-issue .gl-issue-form>label:has(#iiCostCenterName),
+ .gl-inventory-issue .gl-issue-form>label:has(#iiReference),
+ .gl-inventory-issue .gl-issue-form>label:has(#iiMemo),
+ .gl-inventory-issue .gl-issue-form>label:has(#iiBeneficiary),
+ .gl-inventory-issue .gl-issue-cost-method{grid-column:1!important;grid-row:auto!important}
+ .gl-inventory-issue .gl-issue-request-row label:has(#iiFromRequest),
+ .gl-inventory-issue .gl-issue-request-row label:has(#iiAutomatic),
+ .gl-inventory-issue .gl-issue-request-row label:has(#iiDocType),
+ .gl-inventory-issue .gl-issue-request-row label:has(#iiDocNo){grid-column:1!important}
+}
+
+/* Keep the final cost-method row in the last row despite legacy child selectors. */
+.gl-inventory-issue .gl-issue-form>label:has(#iiCostMethod){grid-column:1/5!important;grid-row:7!important;max-width:430px!important}
+@media(max-width:900px){.gl-inventory-issue .gl-issue-form>label:has(#iiCostMethod){grid-column:auto!important;grid-row:auto!important}}
+@media(max-width:620px){.gl-inventory-issue .gl-issue-form>label:has(#iiCostMethod){grid-column:1!important;grid-row:auto!important}}
 </style><meta name="theme-color" content="#172231">
 <meta name="description" content="أفق ERP - نظام إدارة الموارد والمؤسسة">
 <link rel="manifest" href="./manifest.webmanifest">
@@ -879,11 +979,12 @@ function inventoryIssueRenderEditor(mode='إدخال'){
  inventoryIssueField('مرات الطباعة','iiPrintCount',d.printCount,'number','min="0" readonly')+
  inventoryIssueField('مركز التكلفة','iiCostCenter',d.costCenter)+inventoryIssueField('اسم المركز','iiCostCenterName',d.costCenterName)+
  inventoryIssueField('البيان','iiMemo',d.memo)+inventoryIssueField('رقم المرجع','iiReference',d.referenceNo)+inventoryIssueField('المستفيد','iiBeneficiary',d.beneficiary)+
+ '<div class="gl-issue-request-row">'+
  '<label class="gl-issue-field"><span>إنزال من طلب صرف</span><input id="iiFromRequest" type="checkbox" '+(d.fromRequest?'checked':'')+'></label>'+
  '<label class="gl-issue-field"><span>تلقائي</span><input id="iiAutomatic" type="checkbox" '+(d.automatic?'checked':'')+'></label>'+
  '<label class="gl-issue-field"><span>نوع المستند</span><select id="iiDocType"><option value="">— اختر —</option><option '+(d.documentType==='طلب صرف'?'selected':'')+'>طلب صرف</option><option '+(d.documentType==='أمر عمل'?'selected':'')+'>أمر عمل</option><option '+(d.documentType==='مستند آخر'?'selected':'')+'>مستند آخر</option></select></label>'+
- '<label class="gl-issue-field"><span>رقم المستند</span><div class="gl-issue-inline"><input id="iiDocNo" value="'+esc(d.documentNo)+'"><button type="button" onclick="inventoryIssueFindDocument()">بحث</button></div></label>'+
- '<label class="gl-issue-field"><span>طريقة تكاليف الصرف</span><select id="iiCostMethod"><option value="1" '+(d.costMethod==='1'?'selected':'')+'>1 - التكلفة</option></select></label></div></div></section>'+
+ '<label class="gl-issue-field"><span>رقم المستند</span><div class="gl-issue-inline"><input id="iiDocNo" value="'+esc(d.documentNo)+'"><button type="button" onclick="inventoryIssueFindDocument()">بحث</button></div></label></div>'+
+ '<label class="gl-issue-field gl-issue-cost-method"><span>طريقة تكاليف الصرف</span><select id="iiCostMethod"><option value="1" '+(d.costMethod==='1'?'selected':'')+'>1 - التكلفة</option></select></label></div></div></section>'+
  '<section class="panel"><div class="panel-title">تفاصيل الأصناف المصروفة</div><div class="panel-body"><div class="actions no-print"><button onclick="inventoryIssueAddRow()">＋ إضافة سطر صنف</button><button onclick="inventoryIssueRemoveRow()">حذف السطر المحدد</button><button onclick="inventoryIssueOpeningBalance()">تأسيس رصيد افتتاحي للصنف/المخزن</button></div><div class="tablewrap gl-issue-table-wrap"><table class="gl-issue-table"><thead><tr><th>م</th><th>رقم الصنف</th><th>اسم الصنف</th><th>الوحدة</th><th>المخزن</th><th>تاريخ الانتهاء</th><th>رقم الدفعة</th><th>الكمية</th></tr></thead><tbody id="iiItems">'+items+'</tbody></table></div><div class="gl-issue-total"><label>الإجمالي الكلي <input id="iiGrandTotal" readonly value="'+inventoryIssueTotal(d.items)+'"></label>'+postButton+'<button class="primary" onclick="inventoryIssueSecondPrint()">طباعة النموذج الثاني</button></div></div></section>'+
  '<div class="notice">'+(locked?'هذا الأمر مرحّل فعلياً: تم تسجيل حركات الصرف وخصم الأرصدة، والتعديل والحذف مقفلان.':'الترحيل الذري يتحقق من الرصيد حسب الصنف والمخزن. يجب تأسيس رصيد افتتاحي لكل صنف/مخزن قبل الصرف.')+'</div>';
  if(!editable){body=body.replace(/<input /g,'<input disabled ').replace(/<select /g,'<select disabled ').replace('onclick="inventoryIssueAddRow()"','disabled onclick="inventoryIssueAddRow()"').replace('onclick="inventoryIssueRemoveRow()"','disabled onclick="inventoryIssueRemoveRow()"');}
