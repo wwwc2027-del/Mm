@@ -766,7 +766,7 @@ function save(){
 function money(n){return (Number(n)||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function account(code){return db.accounts.find(a=>a.code===code)}
-function leafAccounts(){return db.accounts.filter(a=>!db.accounts.some(x=>x.parent===a.code)&&(a.source!=='Noble Excel'||Number(a.typeCode)===2))}
+function leafAccounts(){return db.accounts.filter(a=>!a.structuralRepair&&!db.accounts.some(x=>x.parent===a.code)&&(a.source!=='Noble Excel'||Number(a.typeCode)===2))}
 function opts(selected=''){return db.accounts.map(a=>`<option value="${esc(a.code)}" ${a.code===selected?'selected':''}>${esc(a.code)} — ${esc(a.name)}</option>`).join('')}
 
 function inventoryInit(){db.inventoryItems=db.inventoryItems||[];db.stockMoves=db.stockMoves||[]}
