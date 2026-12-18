@@ -1293,8 +1293,9 @@ async function inventoryIssuePrint(){
  if(d.id&&!d.posted){
   const nextCount=Number(d.printCount||0)+1;
   try{
-   const {error}=await sb.from('stock_issue_orders').update({print_count:nextCount,updated_by:currentUser.id}).eq('id',d.id).eq('workspace_id',currentAccess.workspace_id).eq('posted',false);
+   const {data:updated,error}=await sb.from('stock_issue_orders').update({print_count:nextCount,updated_by:currentUser.id}).eq('id',d.id).eq('workspace_id',currentAccess.workspace_id).eq('posted',false).select('id');
    if(error)throw error;
+   if(!updated?.length)throw new Error('لم يتم تحديث عداد الطباعة؛ قد يكون السند غير موجود أو مرحّلاً.');
    d.printCount=nextCount;
    const saved=inventoryIssueRecords.find(x=>x.id===d.id);if(saved)saved.printCount=nextCount;
    const countField=document.getElementById('iiPrintCount');if(countField)countField.value=nextCount;
@@ -1316,8 +1317,9 @@ async function inventoryIssueSecondPrint(){
  /* Posted vouchers are immutable under RLS; their print counter is not modified. */
  if(d.posted)return;
  try{
-  const {error}=await sb.from('stock_issue_orders').update({print_count:nextCount,updated_by:currentUser.id}).eq('id',d.id).eq('workspace_id',currentAccess.workspace_id).eq('posted',false);
+  const {data:updated,error}=await sb.from('stock_issue_orders').update({print_count:nextCount,updated_by:currentUser.id}).eq('id',d.id).eq('workspace_id',currentAccess.workspace_id).eq('posted',false).select('id');
   if(error)throw error;
+  if(!updated?.length)throw new Error('لم يتم تحديث عداد الطباعة؛ قد يكون السند غير موجود أو مرحّلاً.');
   d.printCount=nextCount;
   const saved=inventoryIssueRecords.find(x=>x.id===d.id);if(saved)saved.printCount=nextCount;
   const countField=document.getElementById('iiPrintCount');if(countField)countField.value=nextCount;
