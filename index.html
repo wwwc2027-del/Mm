@@ -3912,7 +3912,11 @@ body:has(.gl-inventory-issue) #view{width:100%!important;max-width:none!importan
 }
 #view .gl-inventory-issue .gl-classic-side{
  order:0!important;
+ display:flex!important;
  flex-direction:column!important;
+ grid-template-columns:none!important;
+ grid-auto-rows:auto!important;
+ align-items:stretch!important;
 }
 #view .gl-inventory-issue .gl-classic-content{order:1!important;min-width:0!important}
 @media(max-width:700px){
