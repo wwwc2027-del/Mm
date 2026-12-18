@@ -1325,7 +1325,7 @@ function inventoryIssueAutocompleteRender(input){
   option.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(e.stopImmediatePropagation)e.stopImmediatePropagation();});
   menu.appendChild(option);
  });
- menu.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();},true);
+ menu.addEventListener('pointerdown',e=>{const option=e.target.closest('[data-ii-option]');if(!option)return;e.preventDefault();e.stopPropagation();inventoryIssueAutocompleteChoose(Number(option.dataset.iiOption),e);},true);
  menu.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();},true);
  document.body.appendChild(menu)
 }
