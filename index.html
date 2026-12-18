@@ -1087,22 +1087,35 @@ async function inventoryIssuePost(){
  inventoryIssuePosting=true;
  const postButton=document.querySelector('#view .gl-inventory-issue [data-ii-post]');
  if(postButton){postButton.disabled=true;postButton.textContent='جارٍ الترحيل…';}
+ let serverAccepted=false;
  try{
   const {data,error}=await sb.rpc('post_stock_issue_order',{p_order_id:d.id});
   if(error)throw error;
-  await inventoryIssueLoad();
-  const i=inventoryIssueRecords.findIndex(x=>x.id===d.id);
-  if(i<0)throw new Error('تعذر إعادة قراءة السند بعد الترحيل.');
-  inventoryIssueCurrent=i;inventoryIssueDraft=JSON.parse(JSON.stringify(inventoryIssueRecords[i]));
+  serverAccepted=true;
+  d.posted=true;
+  try{
+   await inventoryIssueLoad();
+   const i=inventoryIssueRecords.findIndex(x=>x.id===d.id);
+   if(i>=0){inventoryIssueCurrent=i;inventoryIssueDraft=JSON.parse(JSON.stringify(inventoryIssueRecords[i]));}
+   else inventoryIssueDraft=d;
+  }catch(readError){
+   console.error('تم قبول الترحيل لكن تعذرت إعادة قراءة السند.',readError);
+   inventoryIssueDraft=d;
+  }
   inventoryIssueRenderEditor('تم الترحيل بنجاح');
-  alert('تم ترحيل أمر الصرف '+(data?.issue_no||d.issueNo)+' بنجاح.');
+  alert('تم ترحيل أمر الصرف '+(data?.issue_no||d.issueNo)+' بنجاح.'+(inventoryIssueRecords.some(x=>x.id===d.id)?'':' تعذر تحديث قائمة السندات؛ أعد فتح الشاشة للتحقق من الحالة.'));
  }catch(e){
-  const m=String(e?.message||e||'');
-  if(m.includes('INSUFFICIENT_STOCK|'))alert('رفض الترحيل: الرصيد غير كافٍ. لم تُخصم أي كمية.');
-  else if(m.includes('STOCK_BALANCE_NOT_INITIALIZED|'))alert('رفض الترحيل: لا يوجد رصيد افتتاحي لأحد الأصناف في المخزن.');
-  else if(m.includes('STOCK_ISSUE_ALREADY_POSTED'))alert('رفض الترحيل: هذا الأمر مرحّل مسبقاً. لم تُكرر الحركة.');
-  else if(m.includes('STOCK_PERMISSION_DENIED'))alert('رفض الترحيل: لا تملك صلاحية إدارة مخزون هذه المؤسسة.');
-  else inventoryIssueError('فشل ترحيل أمر الصرف؛ لم يتم إعلان النجاح.',e);
+  if(serverAccepted){
+   d.posted=true;inventoryIssueDraft=d;inventoryIssueRenderEditor('تم الترحيل بنجاح');
+   alert('قبل الخادم الترحيل بنجاح، لكن تعذر تحديث عرض السند. أعد فتح الشاشة للتحقق من حالته.');
+  }else{
+   const m=String(e?.message||e||'');
+   if(m.includes('INSUFFICIENT_STOCK|'))alert('رفض الترحيل: الرصيد غير كافٍ. لم تُخصم أي كمية.');
+   else if(m.includes('STOCK_BALANCE_NOT_INITIALIZED|'))alert('رفض الترحيل: لا يوجد رصيد افتتاحي لأحد الأصناف في المخزن.');
+   else if(m.includes('STOCK_ISSUE_ALREADY_POSTED'))alert('رفض الترحيل: هذا الأمر مرحّل مسبقاً. لم تُكرر الحركة.');
+   else if(m.includes('STOCK_PERMISSION_DENIED'))alert('رفض الترحيل: لا تملك صلاحية إدارة مخزون هذه المؤسسة.');
+   else inventoryIssueError('فشل ترحيل أمر الصرف؛ لم يتم إعلان النجاح.',e);
+  }
  }finally{
   inventoryIssuePosting=false;
   const button=document.querySelector('#view .gl-inventory-issue [data-ii-post]');
@@ -1124,11 +1137,6 @@ function inventoryIssueUndoAction(){
  if(inventoryIssueUndo){inventoryIssueDraft=JSON.parse(JSON.stringify(inventoryIssueUndo));inventoryIssueUndo=null;inventoryIssueRenderEditor('تم التراجع عن التعديلات غير المحفوظة');return}
  if(inventoryIssueCurrent>=0){inventoryIssueSelect(inventoryIssueCurrent);return}
  inventoryIssueDraft=null;inventoryIssueRenderList();
-}
-function inventoryIssueFind(){
- const q=prompt('أدخل رقم أمر الصرف للبحث:');if(q===null)return;
- const i=inventoryIssueRecords.findIndex(x=>String(x.issueNo).toLowerCase()===q.trim().toLowerCase());
- if(i<0){alert('لم يتم العثور على أمر الصرف ضمن السجلات المحملة من قاعدة البيانات.');return}inventoryIssueSelect(i);
 }
 function inventoryIssueFindDocument(){const q=prompt('أدخل رقم المستند المرجعي:');if(q!==null){const el=document.getElementById('iiDocNo');if(el)el.value=q.trim()}}
 function inventoryIssueMove(dir){
