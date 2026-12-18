@@ -374,6 +374,22 @@ nav details button:before{color:#168ba2}
  .gl-inventory-issue .gl-issue-table td input{min-width:76px!important}
 }
 </style>
+
+<style id="iasinvt003-delete-button-danger">
+/* IASINVT003 only: visually distinguish the destructive delete action. */
+.gl-inventory-issue .gl-classic-side button[title="حذف"]{
+ background:linear-gradient(180deg,#f06b6b,#c62828)!important;
+ border:1px solid #8f1717!important;
+ box-shadow:inset 0 1px rgba(255,255,255,.35),0 1px 2px rgba(80,0,0,.22)!important;
+}
+.gl-inventory-issue .gl-classic-side button[title="حذف"]:before{
+ color:#fff!important;text-shadow:0 1px 1px rgba(70,0,0,.45)!important;
+}
+.gl-inventory-issue .gl-classic-side button[title="حذف"] small{color:#fff!important}
+.gl-inventory-issue .gl-classic-side button[title="حذف"]:disabled{
+ background:linear-gradient(180deg,#d9a0a0,#b97878)!important;opacity:.65!important;
+}
+</style>
 </head>
 <body class="logged-out"><section class="login-screen" id="loginScreen"><div class="login-card"><div class="login-top"><h2>مركز أفق — نظام أونكس برو ERP</h2><small>نظام الإدارة المالية والإدارية المتكامل</small></div><div class="login-content"><div class="login-brand"><div><strong>ONYX Pro</strong><br><span>ERP Solutions</span><p>حلول إدارة وتنظيم الموارد</p></div></div><div><div class="login-fields"><div class="field"><label for="loginYear">السنة</label><select id="loginYear"></select></div><div class="field"><label for="loginLang">اللغة</label><select id="loginLang"><option value="ar">1 — عربي</option><option value="en">2 — English</option></select></div><div class="field"><label for="loginCompany">الوحدة المحاسبية</label><select id="loginCompany"><option value="1">1 — مركز أفق</option></select></div><div class="field"><label for="loginUser">البريد الإلكتروني</label><input id="loginUser" type="email" dir="ltr" placeholder="name@example.com" autocomplete="username"></div><div class="field"><label for="loginBranch">رقم الفرع</label><select id="loginBranch"><option value="1">1 — الفرع الرئيسي</option></select></div><div class="field"><label for="loginCompanyName">الشركة</label><select id="loginCompanyName"><option value="1">1 — مركز أفق للاستشارات والإدارة</option></select></div><div class="field"><label for="loginPassword">كلمة المرور</label><input id="loginPassword" type="password" placeholder="أدخل كلمة المرور" autocomplete="current-password"></div></div><div class="login-error" id="loginError"></div><div class="login-actions"><button class="primary" onclick="login()">موافق</button><button onclick="document.getElementById('loginPassword').value='';document.getElementById('loginUser').value=''">مسح</button></div><p class="muted" style="text-align:center">تسجيل دخول آمن عبر حساب المؤسسة</p></div></div></div></section>
 <header><div class="brand"><div class="logo">أفـق</div><div><h1>نظام أفق لإدارة الموارد ERP</h1><small>نظام الإدارة المالية والإدارية المتكامل</small></div></div><div class="headinfo">الإصدار 2.0 — واجهة تشغيل محلية<br><span id="today"></span><button onclick="logout()">خروج</button></div></header>
