@@ -1137,13 +1137,15 @@ function inventoryIssueShell(content,status='جاهز',fullscreen=false){
  '<button title="إضافة" onclick="inventoryIssueNew()">＋<small>إضافة</small></button>'+
  '<button title="تعديل" onclick="inventoryIssueEdit()">✎<small>تعديل</small></button>'+
  '<button title="حذف" onclick="inventoryIssueDelete()" style="background:#c62828!important;background-image:linear-gradient(180deg,#ef5350,#c62828)!important;color:#fff!important;border:1px solid #8f1717!important"><span style="color:#fff!important">✕</span><small style="color:#fff!important">حذف</small></button>'+
- '<button title="طباعة" onclick="inventoryIssuePrint()">▤<small>طباعة</small></button>'+ '<button title="السابق" onclick="inventoryIssueMove(-1)">◀<small>السابق</small></button>'+
+ '<button title="طباعة" onclick="inventoryIssuePrint()">▤<small>طباعة</small></button>'+
+ '<button class="success" title="ترحيل مخزني" data-ii-post onclick="inventoryIssuePost()" '+((!inventoryIssueDraft?.id||inventoryIssueDraft?.posted||inventoryIssueSaving||inventoryIssuePosting||['إدخال','تعديل'].includes(inventoryIssueEditorMode))?'disabled':'')+'>⇧<small>ترحيل</small></button>'+
+ '<button title="السابق" onclick="inventoryIssueMove(-1)">◀<small>السابق</small></button>'+
  '<button title="التالي" onclick="inventoryIssueMove(1)">▶<small>التالي</small></button>'+
  '<button title="أول سجل" onclick="inventoryIssueFirst()">⇤<small>أول سجل</small></button>'+
  '<button title="آخر سجل" onclick="inventoryIssueLast()">⇥<small>آخر سجل</small></button>'+
  '<button title="بحث" onclick="inventoryIssueFind()">⌕<small>بحث</small></button>'+
  '<button class="primary" data-ii-save title="حفظ" '+((!inventoryIssueDraft||inventoryIssueDraft.posted||inventoryIssueSaving||!['إدخال','تعديل'].includes(inventoryIssueEditorMode))?'disabled ':'')+'onclick="inventoryIssueSave()">▣<small>'+(inventoryIssueSaving?'جارٍ الحفظ…':'حفظ')+'</small></button>'+
- (inventoryIssueDraft?.id&&!inventoryIssueDraft?.posted&&!['إدخال','تعديل'].includes(inventoryIssueEditorMode)?'<button class="success" title="ترحيل مخزني" data-ii-post onclick="inventoryIssuePost()" '+(inventoryIssuePosting?'disabled':'')+'>⇧<small>ترحيل</small></button>':'')+
+
  '<button title="تراجع" onclick="inventoryIssueUndoAction()">↶<small>تراجع</small></button>'+
 
  '<button title="النموذج الثاني" onclick="inventoryIssueSecondPrint()">▤<small>النموذج ٢</small></button>'+
