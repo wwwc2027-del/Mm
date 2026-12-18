@@ -1298,7 +1298,8 @@ async function inventoryIssueItemLookup(input,lookupBy='code'){
  const tr=input.closest('tr');if(!tr)return;
  try{
   let request=sb.from('stock_balances').select('item_code,item_name,unit,warehouse,available_qty').eq('workspace_id',currentAccess.workspace_id).gt('available_qty',0);
-  request=lookupBy==='name'?request.ilike('item_name','%'+query.replace(/[%_]/g,'\\function inventoryIssueItemLookup(input){const item=(db.inventoryItems||[]).find(x=>String(x.code).toLowerCase()===input.value.trim().toLowerCase());if(!item)return;const tr=input.closest('tr');tr.querySelector('.ii-name').value=item.name||'';tr.querySelector('.ii-unit').value=item.unit||'';}')+'%'):request.eq('item_code',query);
+   const escapedQuery=query.replace(/[\\%_]/g,'\\$&');
+   request=lookupBy==='name'?request.ilike('item_name','%'+escapedQuery+'%'):request.eq('item_code',query);
   const {data,error}=await request.order('warehouse',{ascending:true}).limit(100);
   if(error)throw error;
   const rows=data||[];
