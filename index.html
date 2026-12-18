@@ -888,6 +888,9 @@ function inventoryIssueNextNumber(){
  return candidate;
 }
 function inventoryIssueNew(){
+ if(inventoryIssueDraft&&['إدخال','تعديل'].includes(inventoryIssueEditorMode)){
+  if(!confirm('لديك مستند جديد أو تعديلات غير محفوظة. هل تريد تركها وفتح أمر صرف جديد؟'))return;
+ }
  const n=new Date(),d=n.toISOString().slice(0,10),seq=inventoryIssueNextNumber();
  inventoryIssueCurrent=-1;
  inventoryIssueDraft={id:null,issueType:'1',issueNo:seq,date:d,posted:false,printCount:0,costCenter:'',costCenterName:'',memo:'',referenceNo:'',beneficiary:'',fromRequest:false,automatic:false,documentType:'',documentNo:'',costMethod:'1',items:[{itemCode:'',itemName:'',unit:'',warehouse:'',expiryDate:'',batchNo:'',qty:''}],createdAt:'',createdBy:'',updatedAt:'',updatedBy:''};
@@ -1186,8 +1189,15 @@ async function inventoryIssueDelete(){
  }catch(e){inventoryIssueError('فشل حذف أمر الصرف من Supabase.',e)}
 }
 function inventoryIssueUndoAction(){
- if(inventoryIssueUndo){inventoryIssueDraft=JSON.parse(JSON.stringify(inventoryIssueUndo));inventoryIssueUndo=null;inventoryIssueRenderEditor('تم التراجع عن التعديلات غير المحفوظة');return}
+ if(inventoryIssueUndo){
+  inventoryIssueDraft=JSON.parse(JSON.stringify(inventoryIssueUndo));inventoryIssueUndo=null;
+  inventoryIssueRenderEditor(inventoryIssueDraft.id?'استعراض من قاعدة البيانات':'إدخال');
+  return;
+ }
  if(inventoryIssueCurrent>=0){inventoryIssueSelect(inventoryIssueCurrent);return}
+ if(inventoryIssueDraft&&['إدخال','تعديل'].includes(inventoryIssueEditorMode)){
+  if(!confirm('هل تريد إلغاء أمر الصرف غير المحفوظ والعودة إلى قائمة السندات؟'))return;
+ }
  inventoryIssueDraft=null;inventoryIssueRenderList();
 }
 function inventoryIssueFindDocument(){const q=prompt('أدخل رقم المستند المرجعي:');if(q!==null){const el=document.getElementById('iiDocNo');if(el)el.value=q.trim()}}
