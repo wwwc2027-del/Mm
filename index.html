@@ -891,7 +891,7 @@ function inventoryIssueNew(){
  if(inventoryIssueDraft&&['إدخال','تعديل'].includes(inventoryIssueEditorMode)){
   if(!confirm('لديك مستند جديد أو تعديلات غير محفوظة. هل تريد تركها وفتح أمر صرف جديد؟'))return;
  }
- const n=new Date(),d=n.toISOString().slice(0,10),seq=inventoryIssueNextNumber();
+ const n=new Date(),d=[n.getFullYear(),String(n.getMonth()+1).padStart(2,'0'),String(n.getDate()).padStart(2,'0')].join('-'),seq=inventoryIssueNextNumber();
  inventoryIssueCurrent=-1;
  inventoryIssueDraft={id:null,issueType:'1',issueNo:seq,date:d,posted:false,printCount:0,costCenter:'',costCenterName:'',memo:'',referenceNo:'',beneficiary:'',fromRequest:false,automatic:false,documentType:'',documentNo:'',costMethod:'1',items:[{itemCode:'',itemName:'',unit:'',warehouse:'',expiryDate:'',batchNo:'',qty:''}],createdAt:'',createdBy:'',updatedAt:'',updatedBy:''};
  inventoryIssueUndo=null;inventoryIssueRenderEditor();
