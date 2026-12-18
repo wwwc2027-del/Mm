@@ -1095,6 +1095,7 @@ function inventoryIssueNextNumber(){
  return candidate;
 }
 function inventoryIssueNew(){
+ if(!hasPermission('stock_issue_create')){alert('ليس لديك صلاحية إضافة أوامر الصرف.');return}
  if(inventoryIssueBusyGuard())return;
  if(inventoryIssueDraft&&['إدخال','تعديل'].includes(inventoryIssueEditorMode)){
   if(!confirm('لديك مستند جديد أو تعديلات غير محفوظة. هل تريد تركها وفتح أمر صرف جديد؟'))return;
@@ -1105,7 +1106,7 @@ function inventoryIssueNew(){
  inventoryIssueUndo=null;inventoryIssueRenderEditor();
 }
 async function inventoryIssuePage(){
- if(!hasPermission('stores')){alert('ليس لديك صلاحية الوصول إلى نظام المخازن.');return}
+ if(!hasPermission('stock_issue_view')){alert('ليس لديك صلاحية الوصول إلى نظام المخازن.');return}
  if(!currentAccess?.workspace_id){alert('حسابك غير مرتبط بمؤسسة في قاعدة البيانات.');return}
  inventoryIssueCurrent=-1;inventoryIssueDraft=null;
  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
@@ -1373,6 +1374,7 @@ async function inventoryIssueItemLookup(input,lookupBy='code'){
  }catch(e){inventoryIssueError('تعذر البحث عن الصنف في أرصدة المخازن.',e)}
 }
 async function inventoryIssueSave(){
+ if(!hasPermission('stock_issue_create')){alert('ليس لديك صلاحية إنشاء أو تعديل أوامر الصرف.');return}
  if(inventoryIssuePosting){alert('انتظر حتى ينتهي الترحيل.');return}
  if(inventoryIssueSaving)return;
  if(!inventoryIssueDraft){alert('لا يوجد مستند مفتوح للحفظ.');return}
@@ -1470,6 +1472,7 @@ async function inventoryIssueUnpost(){
  }finally{inventoryIssuePosting=false;inventoryIssueSetBusyUi(false);}
 }
 async function inventoryIssuePost(){
+ if(!hasPermission('stock_issue_post')){alert('ليس لديك صلاحية ترحيل أوامر الصرف.');return}
  if(inventoryIssueSaving){alert('انتظر حتى ينتهي الحفظ.');return}
  const d=inventoryIssueDraft;
  if(['إدخال','تعديل'].includes(inventoryIssueEditorMode)){alert('احفظ التعديلات أولاً، ثم افتح السند للاستعراض قبل الترحيل.');return}
@@ -1523,6 +1526,7 @@ async function inventoryIssuePost(){
    if(m.includes('INSUFFICIENT_STOCK|'))alert('رفض الترحيل: الرصيد غير كافٍ. لم تُخصم أي كمية.');
    else if(m.includes('STOCK_BALANCE_NOT_INITIALIZED|'))alert('رفض الترحيل: لا يوجد رصيد افتتاحي لأحد الأصناف في المخزن.');
    else if(m.includes('STOCK_ISSUE_ALREADY_POSTED'))alert('رفض الترحيل: هذا الأمر مرحّل مسبقاً. لم تُكرر الحركة.');
+   else if(m.includes('STOCK_ISSUE_POST_PERMISSION_DENIED'))alert('رفض الترحيل: لا تملك صلاحية الترحيل.');
    else if(m.includes('STOCK_PERMISSION_DENIED'))alert('رفض الترحيل: لا تملك صلاحية إدارة مخزون هذه المؤسسة.');
    else inventoryIssueError('تعذر تأكيد نتيجة الترحيل. تحقق من حالة السند قبل إعادة المحاولة.',e);
   }
@@ -4081,4 +4085,31 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
 #iiItemAutocompleteMenu [data-ii-option]{pointer-events:auto!important;touch-action:manipulation!important;-webkit-tap-highlight-color:transparent}
 @media print{#iiItemAutocompleteMenu{display:none!important}}
 </style>
-</body></html>
+<style id="iasinvt003-dedicated-route">
+body.iasinvt003-route>header,body.iasinvt003-route>.shell>.classic-tree,body.iasinvt003-route>.shell>main>.classic-toolbar,body.iasinvt003-route>.statusbar{display:none!important}
+body.iasinvt003-route>.shell{display:block!important;margin:0!important;padding:0!important;width:100%!important;max-width:none!important;height:100dvh!important;min-height:100dvh!important}
+body.iasinvt003-route>.shell>main{display:block!important;width:100%!important;height:100dvh!important;min-height:0!important;margin:0!important;padding:0!important}
+body.iasinvt003-route #view{height:100dvh!important;min-height:0!important;margin:0!important;padding:0!important}
+body.iasinvt003-route .gl-inventory-issue{height:100dvh!important;min-height:0!important;border:0!important;box-shadow:none!important}
+@media(max-width:700px){body.iasinvt003-route .gl-inventory-issue .gl-classic-head{grid-template-columns:1fr!important;min-height:0!important;gap:4px!important}body.iasinvt003-route .gl-inventory-issue .gl-classic-head-title{grid-column:1!important;grid-row:1!important}body.iasinvt003-route .gl-inventory-issue .gl-classic-head-meta{grid-column:1!important;grid-row:auto!important}body.iasinvt003-route .gl-inventory-issue .gl-classic-work{grid-template-columns:52px minmax(0,1fr)!important}body.iasinvt003-route .gl-inventory-issue .gl-classic-side{width:52px!important;min-width:52px!important}}
+</style>
+<script>
+(function(){
+ const prefix='#/inventory/issue-vouchers';
+ const getId=()=>{const h=location.hash||'';if(!h.startsWith(prefix))return null;return decodeURIComponent(h.slice(prefix.length).replace(/^\\//,'').split(/[/?]/)[0]||'')||null};
+ const active=()=>location.hash.startsWith(prefix);
+ const chrome=on=>document.body.classList.toggle('iasinvt003-route',on);
+ async function openRoute(){
+  if(!active()){chrome(false);return}
+  if(!currentUser||!currentAccess?.workspace_id)return;
+  if(!hasPermission('stock_issue_view')){chrome(false);alert('ليس لديك صلاحية عرض أوامر الصرف.');return}
+  chrome(true);await inventoryIssuePage();
+  const id=getId();if(id){const i=inventoryIssueRecords.findIndex(x=>String(x.id)===id);if(i<0)inventoryIssueRenderList('السند المطلوب غير موجود أو لا تملك صلاحية عرضه.');else inventoryIssueSelect(i)}
+ }
+ const oldEnterApp=enterApp;
+ enterApp=async function(user,year){await oldEnterApp(user,year);if(active())await openRoute()};
+ window.addEventListener('hashchange',()=>openRoute().catch(e=>console.error('IASINVT003 route',e)));
+ window.iasinvt003Open=id=>{location.hash=prefix+(id?'/'+encodeURIComponent(id):'')};
+ if(active())openRoute().catch(e=>console.error('IASINVT003 route',e));
+})();
+</script></body></html>
