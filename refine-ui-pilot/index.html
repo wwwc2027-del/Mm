@@ -609,6 +609,76 @@ nav details button:before{color:#168ba2}
  #view .coa-screen .coa-children{margin-right:8px;padding-right:8px}
 }
 </style>
+
+<style id="ofuq-admin-tree-blue-theme">
+/* Blue classic ERP navigation tree; scoped to the main program tree only. */
+.classic-tree{
+ background:#1f4e78!important;color:#f3f7fb!important;
+ border:1px solid #163754!important;border-left:1px solid #163754!important;
+ padding:8px!important;font-family:Tahoma,Arial,sans-serif!important;font-size:13px!important;
+ max-height:calc(100vh - 90px);overflow:auto;-webkit-overflow-scrolling:touch;
+}
+.classic-tree .org{
+ background:#173b5c!important;border:1px solid #356794!important;
+ border-radius:2px!important;text-align:right!important;padding:10px!important;margin-bottom:8px!important;
+}
+.classic-tree .org b{color:#fff!important;font-size:14px!important}
+.classic-tree .org small{color:#c7dced!important}
+.ofuq-tree-search-wrap{
+ position:sticky;top:0;z-index:4;background:#173b5c!important;
+ padding:8px!important;border:1px solid #356794!important;margin:0 0 7px!important;
+ display:flex;flex-direction:column;gap:6px;
+}
+.ofuq-tree-search-wrap label{font-weight:700;color:#f3f7fb;font-size:12px}
+.ofuq-tree-search-wrap input{
+ width:100%;box-sizing:border-box;padding:8px;border:1px solid #6b9ac4;border-radius:3px;
+ background:#fff;color:#102033;font:13px Tahoma,Arial,sans-serif;
+}
+.ofuq-tree-search-wrap input:focus{outline:2px solid #9ec5e8;outline-offset:1px}
+.ofuq-tree-search-wrap small{color:#d6e8f7;min-height:14px;font-size:10px}
+.classic-tree nav{display:block!important;max-height:none!important;overflow:visible!important;padding:2px!important}
+.classic-tree nav details{border:0!important;border-bottom:1px solid rgba(255,255,255,.12)!important;margin:0!important;padding:0!important}
+.classic-tree nav details details{margin-right:12px!important;border-right:1px solid rgba(210,231,248,.35)!important}
+.classic-tree nav summary{
+ position:relative;padding:8px 25px 8px 6px!important;color:#f3f7fb!important;
+ font-size:12px!important;font-weight:700!important;
+ background:transparent!important;border:0!important;border-bottom:1px solid rgba(255,255,255,.07)!important;
+ margin:1px 0!important;list-style:none;cursor:pointer;min-height:34px;
+}
+.classic-tree nav summary::-webkit-details-marker{display:none}
+.classic-tree nav summary:before{
+ content:'+';position:absolute;right:5px;top:7px;width:16px;height:16px;line-height:14px;
+ text-align:center;border:1px solid #8bb5dc;background:#2b6394;color:#fff;font-weight:700;margin:0!important;
+}
+.classic-tree nav details[open]>summary:before{content:'−'}
+.classic-tree nav details button{
+ display:flex!important;align-items:center;justify-content:space-between;gap:8px;
+ width:calc(100% - 8px);min-height:34px;margin:1px 4px!important;padding:6px 8px!important;
+ color:#f3f7fb!important;font-size:12px!important;text-align:right;border:0!important;
+ border-right:2px solid rgba(158,197,232,.55)!important;background:transparent!important;
+ border-radius:0!important;cursor:pointer;
+}
+.classic-tree nav details button:before{content:'•';color:#9ec5e8;font-size:14px;margin-left:7px}
+.classic-tree nav details button:hover,.classic-tree nav details button.active{
+ background:#2f6fa3!important;color:#fff!important;outline:1px solid #8bb5dc;
+}
+.classic-tree nav .chart-direct-link{
+ display:block!important;width:100%;margin:0 0 7px!important;padding:10px 8px!important;
+ background:#2b6394!important;border:1px solid #8bb5dc!important;border-right:4px solid #9ec5e8!important;
+ color:#fff!important;font-weight:bold!important;text-align:right!important;border-radius:2px!important;
+}
+.classic-tree nav .chart-direct-link:before{content:""!important;margin:0!important}
+.classic-tree nav button[hidden],.classic-tree nav details[hidden],.classic-tree nav summary[hidden]{display:none!important}
+.classic-tree nav details button:focus-visible,.classic-tree nav summary:focus-visible{
+ outline:2px solid #d6eaff!important;outline-offset:1px;
+}
+@media(max-width:850px){
+ .classic-tree{max-height:none!important;padding:8px!important}
+ .classic-tree nav{max-height:45vh!important;overflow:auto!important}
+ .ofuq-tree-search-wrap{position:sticky;top:0}
+ .classic-tree nav summary,.classic-tree nav details button{min-height:40px!important;font-size:13px!important}
+}
+</style>
 </head>
 <body class="logged-out"><section class="login-screen" id="loginScreen"><div class="login-card"><div class="login-top"><h2>مركز أفق — نظام أونكس برو ERP</h2><small>نظام الإدارة المالية والإدارية المتكامل</small></div><div class="login-content"><div class="login-brand"><div><strong>ONYX Pro</strong><br><span>ERP Solutions</span><p>حلول إدارة وتنظيم الموارد</p></div></div><form id="loginForm" autocomplete="on" novalidate><div class="login-fields"><div class="field"><label for="loginYear">السنة</label><select id="loginYear"></select></div><div class="field"><label for="loginLang">اللغة</label><select id="loginLang"><option value="ar">1 — عربي</option><option value="en">2 — English</option></select></div><div class="field"><label for="loginCompany">الوحدة المحاسبية</label><select id="loginCompany"><option value="1">1 — مركز أفق</option></select></div><div class="field"><label for="loginUser">البريد الإلكتروني</label><input id="loginUser" name="username" type="email" dir="ltr" placeholder="name@example.com" autocomplete="username"></div><div class="field"><label for="loginBranch">رقم الفرع</label><select id="loginBranch"><option value="1">1 — الفرع الرئيسي</option></select></div><div class="field"><label for="loginCompanyName">الشركة</label><select id="loginCompanyName"><option value="1">1 — مركز أفق للاستشارات والإدارة</option></select></div><div class="field"><label for="loginPassword">كلمة المرور</label><input id="loginPassword" name="password" type="password" placeholder="أدخل كلمة المرور" autocomplete="current-password"></div></div><div class="login-error" id="loginError"></div><div class="login-actions"><button type="submit" id="loginSubmit" class="primary">موافق</button><button type="button" onclick="document.getElementById('loginPassword').value='';document.getElementById('loginUser').value=''">مسح</button></div><p class="muted" style="text-align:center">تسجيل دخول آمن عبر حساب المؤسسة</p></div></div></div></section>
 <script>
@@ -616,7 +686,7 @@ nav details button:before{color:#168ba2}
 (function(){var yearSelect=document.getElementById("loginYear");if(yearSelect&&!yearSelect.options.length){var currentYear=new Date().getFullYear();for(var year=2020;year<=2035;year++){var option=document.createElement("option");option.value=String(year);option.textContent=String(year);if(year===currentYear)option.selected=true;yearSelect.appendChild(option);}}})();
 </script>
 <header><div class="brand"><div class="logo">أفـق</div><div><h1>نظام أفق لإدارة الموارد ERP</h1><small>نظام الإدارة المالية والإدارية المتكامل</small></div></div><div class="headinfo">الإصدار 2.0 — واجهة تشغيل محلية<br><span id="today"></span><button onclick="logout()">خروج</button></div></header>
-<div class="shell"><aside class="classic-tree"><div class="org"><b>قائمة البرامج الرئيسية</b><small>أفق ERP — إدارة الأنظمة</small></div><nav id="nav" aria-label="قائمة البرامج الرئيسية">
+<div class="shell"><aside class="classic-tree"><div class="org"><b>قائمة البرامج الرئيسية</b><small>أفق ERP — إدارة الأنظمة</small></div><div class="ofuq-tree-search-wrap"><label for="ofuqTreeSearch">بحث في الفروع والشاشات</label><input id="ofuqTreeSearch" type="search" autocomplete="off" placeholder="اكتب اسم الشاشة أو النظام..."><small id="ofuqTreeSearchCount" aria-live="polite"></small></div><nav id="nav" aria-label="قائمة البرامج الرئيسية">
 <button data-page="accounts" data-direct-chart="1" class="chart-direct-link">📚 الدليل المحاسبي — شجرة الحسابات</button>
 <details open><summary>تهيئة النظام</summary><details><summary>إعدادات عامة</summary><button data-page="settings">بيانات المنشأة والفروع</button><button data-page="settings">السنة المالية والفترات</button><button data-page="users">المستخدمون والصلاحيات</button></details>
 <details open><summary>الأستاذ العام</summary><button data-page="glSetup">متغيرات الأستاذ العام</button><button data-page="glSetup" data-setup-list="accountTypes">أنواع الحسابات</button><button data-page="glSetup" data-setup-list="reportTypes">أنواع تقارير الحسابات</button><button data-page="glSetup" data-setup-list="accountGroups">مجموعات الحسابات</button><button data-page="glSetup" data-setup-list="costCenterTypes">أنواع مراكز التكلفة</button><button data-page="glSetup" data-setup-list="fiscalPeriods">فترات النظام</button><button data-page="glSetup" data-setup-list="voucherTypes">أنواع الوثائق</button><button data-page="glSetup" data-setup-list="currencies">العملات</button><button data-page="accounts">الدليل المحاسبي</button><button data-page="glSetup" data-setup-list="intermediaryAccounts">الحسابات الوسيطة</button><button data-page="glSetup" data-setup-list="cashboxes">تهيئة الصناديق</button><button data-page="glSetup" data-setup-list="banks">تهيئة البنوك</button><button data-page="glSetup" data-setup-list="costCenters">دليل مراكز التكلفة</button><button data-page="glSetup" data-setup-list="costCenterGroups">مجموعات مراكز التكلفة</button><details><summary>تهيئة الضمانات</summary><button data-page="glSetup" data-setup-list="guaranteeTypes">أنواع الضمان</button><button data-page="glSetup" data-setup-list="guaranteeProcedures">أنواع إجراءات الضمان</button><button data-page="glSetup" data-setup-list="guaranteeExtensions">أنواع تمديد الضمان</button></details></details></details>
@@ -4359,4 +4429,50 @@ function inventoryIssueCan(p){const keys=['stock_issue_view','stock_issue_create
  window.iasinvt003Open=id=>{location.hash=prefix+(id?'/'+encodeURIComponent(id):'')};
  if(active())openRoute().catch(e=>console.error('IASINVT003 route',e));
 })();
-</script></body></html>
+</script>
+<script id="ofuq-admin-tree-search">
+(function(){
+ const input=document.getElementById('ofuqTreeSearch');
+ const nav=document.getElementById('nav');
+ const count=document.getElementById('ofuqTreeSearchCount');
+ if(!input||!nav||input.dataset.ready==='1')return;
+ input.dataset.ready='1';
+ const normalize=v=>String(v||'').toLocaleLowerCase('ar').replace(/[ًٌٍَُِّْـ]/g,'').trim();
+ const directButtons=Array.from(nav.children).filter(el=>el.matches('button'));
+ const allDetails=()=>Array.from(nav.querySelectorAll('details'));
+ function applyTreeSearch(){
+  const q=normalize(input.value);
+  if(!q){
+   directButtons.forEach(b=>b.hidden=false);
+   allDetails().forEach(d=>{d.hidden=false;d.querySelectorAll(':scope > summary,:scope > button').forEach(el=>el.hidden=false);});
+   count.textContent='';
+   return;
+  }
+  let hits=0;
+  directButtons.forEach(b=>{const match=normalize(b.textContent+' '+(b.dataset.page||'')).includes(q);b.hidden=!match;if(match)hits++;});
+  function visit(details){
+   const summary=details.querySelector(':scope > summary');
+   const own=normalize(summary?.textContent).includes(q);
+   let descendant=false;
+   Array.from(details.children).forEach(child=>{
+    if(child.matches('button')){
+     const match=normalize(child.textContent+' '+(child.dataset.page||'')).includes(q);
+     child.hidden=!match;if(match){descendant=true;hits++;}
+    }else if(child.matches('details')){
+     if(visit(child))descendant=true;
+    }
+   });
+   const match=own||descendant;
+   details.hidden=!match;
+   if(summary)summary.hidden=!match;
+   if(match&&descendant)details.open=true;
+   return match;
+  }
+  Array.from(nav.children).filter(el=>el.matches('details')).forEach(visit);
+  count.textContent=hits+' نتيجة مطابقة';
+ }
+ input.addEventListener('input',applyTreeSearch);
+ input.addEventListener('keydown',e=>{if(e.key==='Escape'){input.value='';applyTreeSearch();input.blur();}});
+})();
+</script>
+</body></html>
