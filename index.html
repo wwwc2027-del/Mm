@@ -933,6 +933,7 @@ function inventoryIssueShell(content,status='جاهز',fullscreen=false){
  '<button title="آخر سجل" onclick="inventoryIssueLast()">⇥<small>آخر سجل</small></button>'+
  '<button title="بحث" onclick="inventoryIssueFind()">⌕<small>بحث</small></button>'+
  '<button class="primary" title="حفظ" '+((!inventoryIssueDraft||inventoryIssueDraft.posted||!['إدخال','تعديل'].includes(inventoryIssueEditorMode))?'disabled ':'')+'onclick="inventoryIssueSave()">▣<small>حفظ</small></button>'+
+ (inventoryIssueDraft?.id&&!inventoryIssueDraft?.posted?'<button class="success" title="ترحيل مخزني" data-ii-post onclick="inventoryIssuePost()" '+(inventoryIssuePosting?'disabled':'')+'>⇧<small>ترحيل</small></button>':'')+
  '<button title="تراجع" onclick="inventoryIssueUndoAction()">↶<small>تراجع</small></button>'+
  '<button title="طباعة" onclick="inventoryIssuePrint()">▤<small>طباعة</small></button>'+
  '<button title="النموذج الثاني" onclick="inventoryIssueSecondPrint()">▤<small>النموذج ٢</small></button>'+
@@ -1018,8 +1019,8 @@ function inventoryIssueRenderEditor(mode='إدخال'){
  '<label class="gl-issue-field"><span>رقم المستند</span><div class="gl-issue-inline"><input id="iiDocNo" value="'+esc(d.documentNo)+'"><button type="button" onclick="inventoryIssueFindDocument()">بحث</button></div></label></div>'+
  '<label class="gl-issue-field gl-issue-cost-method"><span>طريقة تكاليف الصرف</span><select id="iiCostMethod"><option value="1" '+(d.costMethod==='1'?'selected':'')+'>التكلفة</option></select></label></div></div></section>'+
  '<section class="panel ii-lines-panel"><div class="panel-title">تفاصيل الأصناف <div class="actions no-print"><button onclick="inventoryIssueAddRow()">＋ إضافة صنف</button><button onclick="inventoryIssueRemoveRow()">حذف السطر</button></div></div><div class="panel-body"><div class="tablewrap gl-issue-table-wrap"><table class="gl-issue-table"><thead><tr><th>م</th><th>رقم الصنف</th><th>اسم الصنف</th><th>الوحدة</th><th>المخزن</th><th>تاريخ الانتهاء</th><th>رقم الدفعة</th><th>الكمية</th></tr></thead><tbody id="iiItems">'+items+'</tbody></table></div>'+
- '<div class="gl-issue-total"><label class="ii-second-print"><input id="iiSecondPrintFlag" type="checkbox"> طباعة النموذج الثاني</label><label>الإجمالي الكلي <input id="iiGrandTotal" readonly value="'+inventoryIssueTotal(d.items)+'"></label>'+postButton+'</div></div></section>'+
- '<div class="notice ii-note">'+(locked?'هذا الأمر مرحّل ومقفل؛ لا يمكن تعديله أو حذفه.':'يتم حفظ السند وبنوده في Supabase، ويجري الترحيل الذري للمخزون بعد التحقق من الرصيد.')+'</div>';
+ '<div class="gl-issue-total"><label class="ii-second-print"><input id="iiSecondPrintFlag" type="checkbox"> طباعة النموذج الثاني</label><label>الإجمالي الكلي <input id="iiGrandTotal" readonly value="'+inventoryIssueTotal(d.items)+'"></label></div></div></section>'+
+ (locked?'<div class="notice ii-note">هذا الأمر مرحّل ومقفل؛ لا يمكن تعديله أو حذفه.</div>':'');
  if(!editable){body=body.replace(/<input /g,'<input disabled ').replace(/<select /g,'<select disabled ').replace('onclick="inventoryIssueAddRow()"','disabled onclick="inventoryIssueAddRow()"').replace('onclick="inventoryIssueRemoveRow()"','disabled onclick="inventoryIssueRemoveRow()"');}
  document.getElementById('view').innerHTML=inventoryIssueShell(body,locked?'مرحّل ومقفل':(d.id?'محفوظ — غير مرحّل':'إدخال'),true);
 }
