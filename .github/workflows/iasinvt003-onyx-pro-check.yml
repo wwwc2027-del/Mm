@@ -18,6 +18,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - name: Validate IASINVT003 classic UI markup
         run: |
           python3 - <<'PY'
@@ -52,4 +55,40 @@ jobs:
           if css.count("{") != css.count("}"):
               raise SystemExit("Unbalanced CSS braces in Onyx Pro style block")
           print("IASINVT003 Onyx Pro UI static checks passed.")
+          
+          class ScriptExtractor(HTMLParser):
+              def __init__(self):
+                  super().__init__(convert_charrefs=False)
+                  self.scripts = []
+                  self.current = None
+              def handle_starttag(self, tag, attrs):
+                  if tag.lower() != "script":
+                      return
+                  attrs = dict(attrs)
+                  script_type = (attrs.get("type") or "").lower()
+                  if attrs.get("src") or script_type not in ("", "text/javascript", "application/javascript", "module"):
+                      self.current = None
+                      return
+                  self.current = []
+                  self.scripts.append((script_type == "module", self.current))
+              def handle_data(self, data):
+                  if self.current is not None:
+                      self.current.append(data)
+              def handle_endtag(self, tag):
+                  if tag.lower() == "script":
+                      self.current = None
+          
+          extractor = ScriptExtractor()
+          extractor.feed(source)
+          if not extractor.scripts:
+              raise SystemExit("No inline JavaScript found for syntax validation")
+          for index, (is_module, chunks) in enumerate(extractor.scripts):
+              extension = "mjs" if is_module else "js"
+              script_path = Path(f"/tmp/iasinvt003-inline-{index}.{extension}")
+              script_path.write_text("".join(chunks), encoding="utf-8")
+              import subprocess
+              result = subprocess.run(["node", "--check", str(script_path)], capture_output=True, text=True)
+              if result.returncode:
+                  raise SystemExit(f"JavaScript syntax error in inline script {index}:\\n{result.stderr}")
+          print(f"Validated JavaScript syntax in {len(extractor.scripts)} inline script(s).")
           PY
