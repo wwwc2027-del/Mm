@@ -3822,4 +3822,26 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
 }
 </style>
 
+
+<style id="iasinvt003-collapse-mobile-voucher-height">
+/* IASINVT003 only: collapse the outer voucher frame to its actual content height on phones. */
+@media(max-width:620px){
+ #view .gl-inventory-issue{
+  height:auto!important;min-height:0!important;max-height:none!important;
+  overflow:visible!important;flex:0 0 auto!important;
+ }
+ #view .gl-inventory-issue .gl-classic-work{
+  height:auto!important;min-height:0!important;max-height:none!important;
+  flex:0 0 auto!important;overflow:visible!important;align-items:stretch!important;
+ }
+ #view .gl-inventory-issue .gl-classic-content{
+  height:auto!important;min-height:0!important;max-height:none!important;
+  overflow:visible!important;align-self:stretch!important;
+ }
+ #view .gl-inventory-issue .gl-classic-foot{
+  margin-top:0!important;flex:0 0 auto!important;
+ }
+}
+</style>
+
 </body></html>
