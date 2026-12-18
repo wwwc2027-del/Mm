@@ -3408,9 +3408,13 @@ async function usersPage(){
  document.getElementById('view').innerHTML=`<div class="panel"><div class="panel-title">إنشاء مستخدم جديد ومنحه الصلاحيات</div><div class="panel-body"><div class="gridform"><div class="field"><label>البريد الإلكتروني</label><input id="newUserEmail" type="email" dir="ltr" placeholder="name@example.com" autocomplete="email"></div><div class="field"><label>كلمة مرور قوية (12 حرفاً على الأقل)</label><input id="newUserPassword" type="password" autocomplete="new-password"></div></div><p><b>الصلاحيات الممنوحة لهذا المستخدم فقط</b></p><div>${moduleChecks}</div><p><button class="primary" onclick="createManagedUser()">إنشاء المستخدم وحفظ صلاحياته</button></p><div class="notice">لا يوجد تسجيل مفتوح. المدير وحده ينشئ الحسابات ويمنح الصلاحيات. لا تُرسل كلمة المرور عبر الرسائل.</div><div class="notice"><b>قيد أمني مطبق:</b> بيانات المحاسبة القديمة محجوبة عن المستخدمين العاديين على مستوى قاعدة البيانات، وصلاحية النظام المالي متاحة للمدير فقط مؤقتاً. لن تُفتح للمستخدمين إلا بعد فصل الصناديق والشيكات والقيود المرتبطة بها بصلاحيات مستقلة واختبارها.</div></div></div><div class="panel"><div class="panel-title">المستخدمون المسجلون</div><div class="tablewrap"><table><thead><tr><th>معرّف المستخدم</th><th>الدور</th><th>الصلاحيات</th><th>تاريخ الإضافة</th></tr></thead><tbody>${users.map(u=>'<tr><td dir="ltr">'+esc(u.user_id)+'</td><td>'+esc(u.role)+'</td><td>'+MODULES.filter(m=>u.permissions?.[m[0]]===true).map(m=>esc(m[1])).join('، ')+'</td><td>'+esc(u.created_at||'')+'</td><td><button onclick="loadUserPermissions(\''+esc(u.user_id)+'\')">تعديل الصلاحيات</button></td></tr>').join('')||'<tr><td colspan="5" class="empty">لا يوجد مستخدمون بعد</td></tr>'}</tbody></table></div><div id="permissionsEditor" class="panel-body"></div></div>`;
 }
 async function loadUserPermissions(userId){
- const {data,error}=await sb.from('erp_user_access').select('permissions,role').eq('user_id',userId).single();
- if(error||!data||data.role!=='user'){alert('تعذر تحميل صلاحيات المستخدم');return}
  const host=document.getElementById('permissionsEditor');
+ host.innerHTML='<div class="notice">جارٍ تحميل الصلاحيات…</div>';
+ const {data,error}=await sb.functions.invoke('erp-admin-users',{body:{action:'get_permissions',user_id:userId}});
+ if(error||data?.error||!data||data.role!=='user'){
+  host.innerHTML='<div class="notice">تعذر تحميل صلاحيات المستخدم: '+esc(data?.error||error?.message||'استجابة غير مكتملة')+'</div>';
+  return;
+ }
  host.dataset.userId=userId;
  host.innerHTML='<h3>تعديل صلاحيات المستخدم</h3>'+MODULES.map(([k,label])=>{const locked=['accounting','reports','users','audit'].includes(k);return '<label style="display:inline-flex;gap:6px;align-items:center;margin:6px 12px 6px 0"><input type="checkbox" class="editperm" value="'+k+'" '+(!locked&&data.permissions?.[k]===true?'checked':'')+' '+(locked?'disabled title="هذه الصلاحية مقيدة للمدير حالياً"':'')+'> '+esc(label)+(locked?' — لا تُمنح للمستخدمين حالياً':'')+'</label>'}).join('')+'<p><button class="primary" onclick="saveManagedPermissions()">حفظ الصلاحيات</button></p>';
 }
