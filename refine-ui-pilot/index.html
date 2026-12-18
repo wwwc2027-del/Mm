@@ -1216,7 +1216,8 @@ function inventoryIssueRenderEditor(mode='إدخال'){
  const editable=!locked&&(mode==='إدخال'||mode==='تعديل');
  const items=(d.items||[]).map((x,i)=>inventoryIssueItemRow(x,i)).join('');
  const itemOptions=(db.inventoryItems||[]).map(x=>'<option value="'+esc(x.code)+'">'+esc(x.name)+'</option>').join('');
- let body=(d.unpostedAt&&!d.posted?'<div class="notice"><b>أُلغي الترحيل وعاد السند إلى المسودة.</b> يمكنك تعديله وحفظه ثم إعادة ترحيله. سبب الإلغاء: '+esc(d.unpostReason||'غير محدد')+'</div>':'')+'<datalist id="iiItemCodes">'+itemOptions+'</datalist>'+
+ const itemNameOptions=(db.inventoryItems||[]).map(x=>'<option value="'+esc(x.name)+'">'+esc(x.code)+'</option>').join('');
+ let body=(d.unpostedAt&&!d.posted?'<div class="notice"><b>أُلغي الترحيل وعاد السند إلى المسودة.</b> يمكنك تعديله وحفظه ثم إعادة ترحيله. سبب الإلغاء: '+esc(d.unpostReason||'غير محدد')+'</div>':'')+'<datalist id="iiItemCodes">'+itemOptions+'</datalist><datalist id="iiItemNames">'+itemNameOptions+'</datalist>'+
  '<section class="panel ii-head-panel"><div class="panel-title">رأس أمر الصرف المخزني <b>'+esc(d.issueNo||'جديد')+'</b></div><div class="panel-body"><div class="gl-issue-form ii-form-onyx">'+
  '<label class="gl-issue-field"><span>نوع الصرف</span><select id="iiType"><option value="1" '+(d.issueType==='1'?'selected':'')+'>أمر صرف مخزني</option></select></label>'+
  inventoryIssueField('رقم أمر الصرف','iiNo',d.issueNo)+inventoryIssueField('التاريخ','iiDate',d.date,'date')+
@@ -1274,7 +1275,7 @@ function inventoryIssuePickFilter(){
  document.querySelectorAll('#iiPickRows tr[data-search]').forEach(tr=>tr.hidden=!(tr.dataset.search||'').includes(q));
 }
 function inventoryIssueItemRow(x,i){
- return '<tr data-row="'+i+'" onclick="inventoryIssueMarkRow(this)"><td>'+ (i+1) +'</td><td><input class="ii-code" value="'+esc(x.itemCode)+'" list="iiItemCodes" onchange="inventoryIssueItemLookup(this)" onkeydown="if(event.key===&quot;F7&quot;){event.preventDefault();inventoryIssuePickItems(this.value)}else if(event.key===&quot;F9&quot;){event.preventDefault();inventoryIssuePickItems(this.value)}else if(event.key===&quot;F8&quot;){event.preventDefault();inventoryIssuePickItems(this.value,\'alpha\')}else if(event.key===&quot;F5&quot;){event.preventDefault();inventoryIssuePickItems(this.value,\'all\')}"></td><td><input class="ii-name" value="'+esc(x.itemName)+'" onchange="inventoryIssueItemLookup(this,\'name\')"></td><td><input class="ii-unit" value="'+esc(x.unit)+'"></td><td><input class="ii-expiry" type="date" value="'+esc(x.expiryDate)+'"></td><td><input class="ii-batch" value="'+esc(x.batchNo)+'"></td><td><input class="ii-qty" type="number" min="0" step="0.001" value="'+esc(x.qty)+'" oninput="inventoryIssueRecalc()"></td></tr>';
+ return '<tr data-row="'+i+'" onclick="inventoryIssueMarkRow(this)"><td>'+ (i+1) +'</td><td><input class="ii-code" value="'+esc(x.itemCode)+'" list="iiItemCodes" onchange="inventoryIssueItemLookup(this)" onkeydown="if(event.key===&quot;F7&quot;){event.preventDefault();inventoryIssuePickItems(this.value)}else if(event.key===&quot;F9&quot;){event.preventDefault();inventoryIssuePickItems(this.value)}else if(event.key===&quot;F8&quot;){event.preventDefault();inventoryIssuePickItems(this.value,\'alpha\')}else if(event.key===&quot;F5&quot;){event.preventDefault();inventoryIssuePickItems(this.value,\'all\')}"></td><td><input class="ii-name" value="'+esc(x.itemName)+'" list="iiItemNames" placeholder="ابحث باسم الصنف" onchange="inventoryIssueItemLookup(this,\'name\')"></td><td><input class="ii-unit" value="'+esc(x.unit)+'"></td><td><input class="ii-expiry" type="date" value="'+esc(x.expiryDate)+'"></td><td><input class="ii-batch" value="'+esc(x.batchNo)+'"></td><td><input class="ii-qty" type="number" min="0" step="0.001" value="'+esc(x.qty)+'" oninput="inventoryIssueRecalc()"></td></tr>';
 }
 function inventoryIssueTotal(items){return (items||[]).reduce((a,x)=>a+Math.max(0,Number(x.qty)||0),0).toLocaleString('en-US',{maximumFractionDigits:3});}
 function inventoryIssueCapture(){
@@ -3969,5 +3970,16 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
 #view .gl-inventory-issue .gl-classic-side button[title="إلغاء الترحيل"]{order:100!important;border:2px solid #9a5b19!important;background:linear-gradient(#fff4df,#f0d09c)!important}
 #view .gl-inventory-issue .gl-classic-side button[title="إلغاء الترحيل"]:before{color:#8a4b0b!important}
 #view .gl-inventory-issue .gl-classic-side button[title="إلغاء الترحيل"] small{color:#713b08!important;font-weight:bold!important}
+</style>
+
+<style id="iasinvt003-item-column-search-width">
+/* IASINVT003 only: widen item code/name cells and allow name autocomplete as well as code lookup. */
+#view .gl-inventory-issue .gl-issue-table{min-width:1120px!important;table-layout:auto!important}
+#view .gl-inventory-issue .gl-issue-table th:nth-child(2),
+#view .gl-inventory-issue .gl-issue-table td:nth-child(2){min-width:145px!important;width:145px!important}
+#view .gl-inventory-issue .gl-issue-table th:nth-child(3),
+#view .gl-inventory-issue .gl-issue-table td:nth-child(3){min-width:230px!important;width:230px!important}
+#view .gl-inventory-issue .gl-issue-table .ii-code,
+#view .gl-inventory-issue .gl-issue-table .ii-name{width:100%!important;min-width:0!important;box-sizing:border-box!important}
 </style>
 </body></html>
