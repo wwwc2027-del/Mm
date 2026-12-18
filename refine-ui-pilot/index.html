@@ -348,6 +348,32 @@ nav details button:before{color:#168ba2}
  .gl-inventory-issue .gl-classic-head .gl-classic-head-meta span{display:flex!important;align-items:center!important;justify-content:center!important;min-width:0!important;text-align:center!important;white-space:normal!important;}
 }
 </style>
+
+<style id="iasinvt003-mobile-table-scroll-hint">
+/* IASINVT003 only: make the remaining stock columns discoverable and the grid easy to swipe on touch screens. */
+.gl-inventory-issue .gl-issue-table-wrap{
+ position:relative!important;overflow-x:auto!important;overflow-y:auto!important;
+ -webkit-overflow-scrolling:touch!important;overscroll-behavior-x:contain!important;
+ touch-action:pan-x pan-y!important;scrollbar-width:thin!important;
+ scrollbar-color:#557db8 #d6e5f2!important;
+}
+.gl-inventory-issue .gl-issue-table-wrap::-webkit-scrollbar{height:10px!important;width:8px!important}
+.gl-inventory-issue .gl-issue-table-wrap::-webkit-scrollbar-track{background:#d6e5f2!important;border:1px solid #a6bdd2!important}
+.gl-inventory-issue .gl-issue-table-wrap::-webkit-scrollbar-thumb{background:#557db8!important;border:2px solid #d6e5f2!important;border-radius:8px!important}
+.gl-inventory-issue .gl-issue-table-wrap:before{
+ content:'اسحب الجدول يميناً ويساراً لعرض الوحدة والمخزن والانتهاء والدفعة والكمية';
+ display:block!important;position:sticky!important;right:0!important;z-index:3!important;
+ width:max-content!important;max-width:100%!important;box-sizing:border-box!important;
+ padding:4px 7px!important;margin:0 0 3px auto!important;
+ background:#fff4d6!important;border:1px solid #d5b66c!important;color:#654d18!important;
+ font:10px Tahoma,Arial,sans-serif!important;white-space:normal!important;text-align:right!important;
+}
+@media(max-width:620px){
+ .gl-inventory-issue .gl-issue-table{min-width:860px!important;table-layout:auto!important}
+ .gl-inventory-issue .gl-issue-table th{font-size:10px!important;padding:6px 5px!important}
+ .gl-inventory-issue .gl-issue-table td input{min-width:76px!important}
+}
+</style>
 </head>
 <body class="logged-out"><section class="login-screen" id="loginScreen"><div class="login-card"><div class="login-top"><h2>مركز أفق — نظام أونكس برو ERP</h2><small>نظام الإدارة المالية والإدارية المتكامل</small></div><div class="login-content"><div class="login-brand"><div><strong>ONYX Pro</strong><br><span>ERP Solutions</span><p>حلول إدارة وتنظيم الموارد</p></div></div><div><div class="login-fields"><div class="field"><label for="loginYear">السنة</label><select id="loginYear"></select></div><div class="field"><label for="loginLang">اللغة</label><select id="loginLang"><option value="ar">1 — عربي</option><option value="en">2 — English</option></select></div><div class="field"><label for="loginCompany">الوحدة المحاسبية</label><select id="loginCompany"><option value="1">1 — مركز أفق</option></select></div><div class="field"><label for="loginUser">البريد الإلكتروني</label><input id="loginUser" type="email" dir="ltr" placeholder="name@example.com" autocomplete="username"></div><div class="field"><label for="loginBranch">رقم الفرع</label><select id="loginBranch"><option value="1">1 — الفرع الرئيسي</option></select></div><div class="field"><label for="loginCompanyName">الشركة</label><select id="loginCompanyName"><option value="1">1 — مركز أفق للاستشارات والإدارة</option></select></div><div class="field"><label for="loginPassword">كلمة المرور</label><input id="loginPassword" type="password" placeholder="أدخل كلمة المرور" autocomplete="current-password"></div></div><div class="login-error" id="loginError"></div><div class="login-actions"><button class="primary" onclick="login()">موافق</button><button onclick="document.getElementById('loginPassword').value='';document.getElementById('loginUser').value=''">مسح</button></div><p class="muted" style="text-align:center">تسجيل دخول آمن عبر حساب المؤسسة</p></div></div></div></section>
 <header><div class="brand"><div class="logo">أفـق</div><div><h1>نظام أفق لإدارة الموارد ERP</h1><small>نظام الإدارة المالية والإدارية المتكامل</small></div></div><div class="headinfo">الإصدار 2.0 — واجهة تشغيل محلية<br><span id="today"></span><button onclick="logout()">خروج</button></div></header>
