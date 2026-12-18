@@ -56,8 +56,9 @@ Deno.serve(async (req: Request) => {
   if (role === "admin" && caller.role !== "owner") return reply(403, { error: "ONLY_OWNER_CAN_CREATE_ADMIN" });
 
   const { data: group, error: groupError } = await admin
-    .from("sys_user_groups").select("id,is_active").eq("id", groupId).maybeSingle();
+    .from("sys_user_groups").select("id,is_active,group_code").eq("id", groupId).maybeSingle();
   if (groupError || !group || !group.is_active) return reply(400, { error: "ACTIVE_GROUP_REQUIRED" });
+  if (group.group_code === "SYS_OWNERS" && role !== "admin") return reply(403, { error: "OWNER_GROUP_RESERVED" });
 
   const { data: invite, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
     data: { display_name: displayName },
