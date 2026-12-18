@@ -3336,6 +3336,89 @@ if('serviceWorker' in navigator && (location.protocol === 'https:' || location.h
 @media print{.gl-inventory-issue .gl-classic-head{background:#fff!important;color:#000!important;border-bottom:1px solid #555}.gl-inventory-issue .gl-classic-head-title,.gl-inventory-issue .gl-classic-brand{color:#000!important}.gl-inventory-issue .gl-classic-side{display:none!important}}
 </style>
 
+
+<style id="iasinvt003-fullscreen-mobile-fix">
+/* IASINVT003: full-screen classic workspace */
+.gl-inventory-issue{
+ position:fixed!important;inset:0!important;z-index:999!important;
+ width:100vw!important;max-width:none!important;height:100vh!important;height:100dvh!important;
+ min-height:0!important;margin:0!important;padding:0!important;box-sizing:border-box!important;
+ display:flex!important;flex-direction:column!important;overflow:hidden!important;
+ border:0!important;border-radius:0!important;
+}
+body:has(.gl-inventory-issue){margin:0!important;overflow:hidden!important}
+body:has(.gl-inventory-issue) #view{width:100%!important;max-width:none!important;margin:0!important;padding:0!important}
+.gl-inventory-issue .gl-classic-head{flex:0 0 auto!important;padding:8px 14px!important}
+.gl-inventory-issue .gl-classic-work{
+ display:flex!important;flex:1 1 auto!important;flex-direction:column!important;
+ width:100%!important;min-width:0!important;min-height:0!important;overflow:hidden!important;
+}
+.gl-inventory-issue .gl-classic-side{
+ order:0!important;flex:0 0 auto!important;width:100%!important;min-width:0!important;
+ height:auto!important;display:flex!important;flex-direction:row!important;align-items:stretch!important;
+ flex-wrap:wrap!important;gap:5px!important;padding:6px 8px!important;overflow:visible!important;
+ border:0!important;border-bottom:2px solid #7899bc!important;
+ background:linear-gradient(#eaf0f6,#c4d3e2)!important;
+}
+.gl-inventory-issue .gl-classic-side button{
+ display:inline-flex!important;flex:1 1 90px!important;align-items:center!important;justify-content:center!important;
+ width:auto!important;min-width:80px!important;max-width:none!important;height:auto!important;min-height:42px!important;
+ margin:0!important;padding:5px 8px!important;font:600 12px/1.2 Tahoma,Arial,sans-serif!important;
+ color:#173b60!important;white-space:normal!important;text-align:center!important;overflow-wrap:anywhere!important;
+}
+.gl-inventory-issue .gl-classic-side button:before{display:none!important;content:none!important}
+.gl-inventory-issue .gl-classic-side .gl-classic-back{margin:0!important;flex:1 1 180px!important}
+.gl-inventory-issue .gl-classic-content{
+ order:1!important;flex:1 1 auto!important;width:100%!important;min-width:0!important;
+ min-height:0!important;box-sizing:border-box!important;padding:8px!important;overflow:auto!important;
+}
+.gl-inventory-issue .gl-classic-screen-label{display:block!important;margin:0 0 6px!important}
+.gl-inventory-issue .gl-issue-form{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+.gl-inventory-issue .gl-issue-table-wrap{width:100%!important;max-width:100%!important;overflow:auto!important}
+.gl-inventory-issue .gl-issue-table{min-width:850px!important}
+.gl-inventory-issue .gl-classic-foot{flex:0 0 auto!important;max-height:48px!important;overflow:auto!important;flex-wrap:wrap!important}
+@media(max-width:900px){
+ .gl-inventory-issue .gl-issue-form{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .gl-inventory-issue .gl-classic-head{grid-template-columns:1fr 1fr!important}
+}
+@media(max-width:650px){
+ html:has(.gl-inventory-issue),body:has(.gl-inventory-issue){width:100%!important;min-width:0!important;height:100%!important}
+ .gl-inventory-issue .gl-classic-head{
+  flex:0 0 auto!important;min-height:0!important;padding:7px 9px!important;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:6px!important;
+ }
+ .gl-inventory-issue .gl-classic-brand{grid-column:1!important;grid-row:1!important;font-size:16px!important}
+ .gl-inventory-issue .gl-classic-head-title{grid-column:2!important;grid-row:1!important;text-align:center!important;font-size:13px!important}
+ .gl-inventory-issue .gl-classic-head-meta{grid-column:1/-1!important;grid-row:2!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .gl-inventory-issue .gl-classic-head-meta span{font-size:10px!important;padding:4px!important;min-width:0!important;overflow-wrap:anywhere!important}
+ .gl-inventory-issue .gl-classic-side{
+  display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;
+  grid-auto-rows:minmax(38px,auto)!important;gap:4px!important;padding:5px!important;
+ }
+ .gl-inventory-issue .gl-classic-side button{
+  flex:initial!important;width:100%!important;min-width:0!important;min-height:38px!important;
+  padding:4px 2px!important;font-size:10px!important;
+ }
+ .gl-inventory-issue .gl-classic-side .gl-classic-back{grid-column:1/-1!important;min-height:34px!important}
+ .gl-inventory-issue .gl-classic-content{padding:6px!important}
+ .gl-inventory-issue .gl-issue-form{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important}
+ .gl-inventory-issue .gl-issue-form>.gl-issue-field,
+ .gl-inventory-issue .gl-issue-form>label{min-width:0!important;grid-column:auto!important;grid-row:auto!important}
+ .gl-inventory-issue .gl-issue-field{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:3px!important}
+ .gl-inventory-issue .gl-issue-field>span{flex:initial!important;max-width:none!important;width:100%!important;font-size:10px!important}
+ .gl-inventory-issue .gl-issue-field input:not([type=checkbox]),
+ .gl-inventory-issue .gl-issue-field select{width:100%!important;max-width:none!important;height:34px!important;box-sizing:border-box!important}
+ .gl-inventory-issue .gl-issue-request-row{grid-column:1/-1!important;grid-row:auto!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;margin:0!important}
+ .gl-inventory-issue .gl-issue-cost-method{grid-column:1/-1!important;grid-row:auto!important;max-width:none!important}
+ .gl-inventory-issue .gl-issue-table-wrap{max-height:34vh!important;min-height:130px!important}
+ .gl-inventory-issue .gl-classic-foot{max-height:46px!important;font-size:9px!important}
+}
+@media print{
+ .gl-inventory-issue{position:static!important;width:auto!important;height:auto!important;overflow:visible!important}
+ .gl-inventory-issue .gl-classic-side{display:none!important}
+}
+</style>
+
 </body></html>
 
 
