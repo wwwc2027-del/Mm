@@ -4095,9 +4095,10 @@ body.iasinvt003-route .gl-inventory-issue{height:100dvh!important;min-height:0!i
 @media(max-width:700px){body.iasinvt003-route .gl-inventory-issue .gl-classic-head{grid-template-columns:1fr!important;min-height:0!important;gap:4px!important}body.iasinvt003-route .gl-inventory-issue .gl-classic-head-title{grid-column:1!important;grid-row:1!important}body.iasinvt003-route .gl-inventory-issue .gl-classic-head-meta{grid-column:1!important;grid-row:auto!important}body.iasinvt003-route .gl-inventory-issue .gl-classic-work{grid-template-columns:52px minmax(0,1fr)!important}body.iasinvt003-route .gl-inventory-issue .gl-classic-side{width:52px!important;min-width:52px!important}}
 </style>
 <script>
+function inventoryIssueCan(p){return isAdmin()||currentAccess?.permissions?.[p]===true||(!['stock_issue_view','stock_issue_create','stock_issue_post'].some(k=>Object.prototype.hasOwnProperty.call(currentAccess?.permissions||{},k))&&currentAccess?.permissions?.stores===true)}
 (function(){
  const prefix='#/inventory/issue-vouchers';
- const inventoryIssueCan=p=>isAdmin()||currentAccess?.permissions?.[p]===true||(!['stock_issue_view','stock_issue_create','stock_issue_post'].some(k=>Object.prototype.hasOwnProperty.call(currentAccess?.permissions||{},k))&&currentAccess?.permissions?.stores===true);
+
  const getId=()=>{const h=location.hash||'';if(!h.startsWith(prefix))return null;return decodeURIComponent(h.slice(prefix.length).replace(/^\\//,'').split(/[/?]/)[0]||'')||null};
  const active=()=>location.hash.startsWith(prefix);
  const chrome=on=>document.body.classList.toggle('iasinvt003-route',on);
