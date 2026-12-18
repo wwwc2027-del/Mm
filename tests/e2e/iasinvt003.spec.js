@@ -11,6 +11,16 @@ async function expectUnauthenticatedLoginGate(page) {
 }
 
 test.describe('IASINVT003 direct route and refresh smoke checks', () => {
+test('deployed bundle exposes valuation preflight and opening stock setup', async ({ request, baseURL }) => {
+  const response = await request.get(`${baseURL}${route}`);
+  expect(response.status(), 'deployed document should not be a server error').toBeLessThan(500);
+  const html = await response.text();
+  expect(html).toContain('inventoryIssueOpenOpeningBalance');
+  expect(html).toContain('get_stock_issue_readiness');
+  expect(html).toContain('create_stock_opening_balance');
+});
+
+
   test('opens the direct route and shows the login gate when unauthenticated', async ({ page, baseURL }) => {
     const pageErrors = [];
     page.on('pageerror', error => pageErrors.push(error.message));
