@@ -11,7 +11,7 @@ const json = (body: unknown, status = 200) =>
 
 const allowedPermissionKeys = new Set([
   "dashboard", "stores", "purchases", "sales", "hr",
-  "assets", "projects", "manufacturing", "backup", "settings",
+  "assets", "projects", "manufacturing", "backup", "settings", "accounting", "reports", "audit", "users",
   "stock_issue_view", "stock_issue_create", "stock_issue_edit", "stock_issue_delete",
   "stock_issue_print", "stock_issue_post", "stock_issue_unpost",
 ]);
@@ -101,9 +101,9 @@ Deno.serve(async (req: Request) => {
     return json({ user_id: target.user_id, role: target.role, permissions: normalizePermissions(target.permissions), created_at: target.created_at, updated_at: target.updated_at });
   }
 
-  if (body.action === "create_user") {
+  if (body.action === "create_user" || body.action === "create_admin") {
     const password = String(body.password || "");
-    const permissions = normalizePermissions(body.permissions);
+    const role = body.action === "create_admin" ? "admin" : "user";\n    const permissions = role === "admin"\n      ? Object.fromEntries([...allowedPermissionKeys].map((key) => [key, true]))\n      : normalizePermissions(body.permissions);
     if (password.length < 12) return json({ error: "كلمة المرور يجب ألا تقل عن 12 حرفاً" }, 400);
     const { data: numberData, error: numberError } = await admin.rpc("erp_allocate_user_no");
     if (numberError || !numberData) {
@@ -125,7 +125,7 @@ Deno.serve(async (req: Request) => {
       return json({ error: "تعذر إنشاء الحساب في خدمة المصادقة: " + message }, 400);
     }
     const { error: insertError } = await admin.from("erp_user_access").insert({
-      user_id: created.user.id, user_no: userNo, workspace_id: workspaceId, role: "user", permissions,
+      user_id: created.user.id, user_no: userNo, workspace_id: workspaceId, role, permissions,
     });
     if (insertError) {
       await admin.auth.admin.deleteUser(created.user.id);
@@ -133,7 +133,7 @@ Deno.serve(async (req: Request) => {
     }
     const { error: auditError } = await admin.from("erp_audit_log").insert({
       actor_id: caller.id, target_user_id: created.user.id,
-      action: "user_created", details: { user_no: userNo, permissions },
+      action: role === "admin" ? "admin_user_created" : "user_created", details: { user_no: userNo, role, permissions },
     });
     if (auditError) {
       const { error: accessRollbackError } = await admin.from("erp_user_access")
@@ -143,7 +143,7 @@ Deno.serve(async (req: Request) => {
         return json({ error: "فشل سجل التدقيق وتعذر التراجع الكامل؛ يلزم فحص المدير." }, 500);
       return json({ error: "فشل سجل التدقيق وتم التراجع عن إنشاء المستخدم." }, 500);
     }
-    return json({ user_id: created.user.id, user_no: userNo, role: "user", permissions });
+    return json({ user_id: created.user.id, user_no: userNo, role, permissions });
   }
 
   if (body.action === "set_permissions") {
