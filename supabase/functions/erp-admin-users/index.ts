@@ -320,7 +320,7 @@ Deno.serve(async (req: Request) => {
 
   if (body.action === "list_users") {
     const { data, error } = await admin.from("erp_user_access")
-      .select("user_id, user_no, role, permissions, workspace_id, created_at, updated_at")
+      .select("user_id, user_no, role, permissions, group_id, workspace_id, created_at, updated_at")
       .eq("workspace_id", workspaceId)
       .neq("user_id", platformOwnerId)
       .order("created_at");
