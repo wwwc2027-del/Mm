@@ -4098,11 +4098,21 @@ async function auditPage(){
 
 document.getElementById('today').textContent=new Date().toLocaleDateString('ar-YE',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
 async function loadAccess(user){
- const {data,error}=await sb.from('erp_user_access').select('role,permissions,workspace_id,is_active').eq('user_id',user.id).single();
+ const {data,error}=await sb.from('erp_user_access').select('role,permissions,workspace_id,is_active,group_id').eq('user_id',user.id).single();
  if(error||!data)throw new Error('هذا الحساب غير مضاف إلى نظام أفق. اطلب من المدير تفعيل حسابك.');
  if(data.is_active===false)throw new Error('هذا الحساب موقوف. راجع مدير النظام لإعادة تفعيله.');
  if(!data.workspace_id)throw new Error('حسابك غير مرتبط بمؤسسة. راجع مدير النظام.');
- currentUser=user;currentAccess=data;
+ currentUser=user;currentAccess={...data,permissions:{...(data.permissions||{})}};
+ if(data.role!=='admin'){
+  if(data.group_id){
+   const {data:groupPermissions,error:groupPermissionsError}=await sb.from('erp_group_permissions').select('permission_key,is_allowed').eq('group_id',data.group_id);
+   if(groupPermissionsError)throw new Error('تعذر تحميل صلاحيات مجموعة المستخدم: '+groupPermissionsError.message);
+   (groupPermissions||[]).forEach(row=>{currentAccess.permissions[row.permission_key]=row.is_allowed===true});
+  }
+  const {data:overrides,error:overridesError}=await sb.from('erp_user_permission_overrides').select('permission_key,is_allowed').eq('workspace_id',data.workspace_id).eq('user_id',user.id);
+  if(overridesError)throw new Error('تعذر تحميل الاستثناءات الفردية للصلاحيات: '+overridesError.message);
+  (overrides||[]).forEach(row=>{currentAccess.permissions[row.permission_key]=row.is_allowed===true});
+ }
  const scopedKey='ofuq_erp_v2_'+user.id;
  const scopedData=localStorage.getItem(scopedKey);
  if(scopedData){try{db=JSON.parse(scopedData)||fresh()}catch(e){db=fresh()}}
