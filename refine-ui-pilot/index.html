@@ -102,6 +102,16 @@ nav details button:before{color:#168ba2}
 .classic-tree nav summary::-webkit-details-marker{display:none}
 .classic-tree nav summary:before{content:'+';position:absolute;right:5px;top:5px;width:13px;height:13px;line-height:12px;text-align:center;border:1px solid #7d8b97;background:#fff;color:#263746;font-weight:bold;margin:0!important}
 .classic-tree nav details[open]>summary:before{content:'−'}
+.classic-tree nav details>summary:after{content:'📁';position:absolute;right:23px;top:4px;font-size:14px;line-height:18px}
+.classic-tree nav details[open]>summary:after{content:'📂'}
+.classic-tree nav details details>summary:after{content:'📘';font-size:13px}
+.classic-tree nav details details[open]>summary:after{content:'📖'}
+.classic-tree nav details button:before{content:'▣';display:inline-block;color:#3c5367;font-size:11px;margin-left:8px}
+.classic-tree nav details button{padding-right:12px!important}
+.classic-tree nav details details{position:relative}
+.classic-tree nav details details details>summary:after{content:'📁';font-size:12px}
+.classic-tree nav details details details button:before{content:'▸';color:#54718a}
+
 .classic-tree nav details button{display:block;width:calc(100% - 8px);margin:1px 4px!important;padding:5px 8px!important;color:#243746!important;font-size:11px!important;text-align:right;border:0;border-right:2px solid #b5c2cc!important;background:transparent!important;border-radius:0!important}
 .classic-tree nav details button:before{content:'•';color:#60798c;font-size:12px;margin-left:7px}
 .classic-tree nav details button:hover,.classic-tree nav details button.active{background:#d3e7f4!important;color:#123b5a!important;outline:1px solid #9bbbd0}
