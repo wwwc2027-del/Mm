@@ -720,7 +720,7 @@ nav details button:before{color:#168ba2}
 }
 </style>
 </head>
-<body class="logged-out"><section class="login-screen" id="loginScreen"><div class="login-card"><div class="login-top"><h2>مركز أفق — نظام أونكس برو ERP</h2><small>نظام الإدارة المالية والإدارية المتكامل</small></div><div class="login-content"><div class="login-brand"><div><strong>ONYX Pro</strong><br><span>ERP Solutions</span><p>حلول إدارة وتنظيم الموارد</p></div></div><form id="loginForm" autocomplete="on" novalidate><div class="login-fields"><div class="field"><label for="loginYear">السنة</label><select id="loginYear"></select></div><div class="field"><label for="loginLang">اللغة</label><select id="loginLang"><option value="ar">1 — عربي</option><option value="en">2 — English</option></select></div><div class="field"><label for="loginCompany">الوحدة المحاسبية</label><select id="loginCompany"><option value="1">1 — مركز أفق</option></select></div><div class="field"><label for="loginUser">رقم المستخدم</label><input id="loginUser" name="username" type="text" inputmode="numeric" pattern="[0-9]*" dir="ltr" placeholder="أدخل رقم المستخدم" autocomplete="username"></div><div class="field"><label for="loginBranch">رقم الفرع</label><select id="loginBranch"><option value="1">1 — الفرع الرئيسي</option></select></div><div class="field"><label for="loginCompanyName">الشركة</label><select id="loginCompanyName"><option value="1">1 — مركز أفق للاستشارات والإدارة</option></select></div><div class="field"><label for="loginPassword">كلمة المرور</label><input id="loginPassword" name="password" type="password" placeholder="أدخل كلمة المرور" autocomplete="current-password"></div></div><div class="login-error" id="loginError"></div><div class="login-actions"><button type="submit" id="loginSubmit" class="primary">موافق</button><button type="button" onclick="document.getElementById('loginPassword').value='';document.getElementById('loginUser').value=''">مسح</button></div><p class="muted" style="text-align:center">تسجيل دخول آمن عبر حساب المؤسسة</p></div></div></div></section>
+<body class="logged-out"><section class="login-screen" id="loginScreen"><div class="login-card"><div class="login-top"><h2>مركز أفق — نظام أونكس برو ERP</h2><small>نظام الإدارة المالية والإدارية المتكامل</small></div><div class="login-content"><div class="login-brand"><div><strong>ONYX Pro</strong><br><span>ERP Solutions</span><p>حلول إدارة وتنظيم الموارد</p></div></div><form id="loginForm" autocomplete="on" novalidate><div class="login-fields"><div class="field"><label for="loginYear">السنة</label><select id="loginYear"></select></div><div class="field"><label for="loginLang">اللغة</label><select id="loginLang"><option value="ar">1 — عربي</option><option value="en">2 — English</option></select></div><div class="field"><label for="loginCompany">الوحدة المحاسبية</label><select id="loginCompany"><option value="1">1 — مركز أفق</option></select></div><div class="field"><label for="loginUser">رقم المستخدم</label><input id="loginUser" name="username" type="text" inputmode="numeric" pattern="[0-9]*" dir="ltr" placeholder="أدخل رقم المستخدم" autocomplete="username"></div><div class="field"><label for="loginBranch">رقم الفرع</label><select id="loginBranch"><option value="1">1 — الفرع الرئيسي</option></select></div><div class="field"><label for="loginCompanyName">الشركة</label><select id="loginCompanyName"><option value="1">1 — مركز أفق للاستشارات والإدارة</option></select></div><div class="field"><label for="loginPassword">كلمة المرور</label><input id="loginPassword" name="password" type="password" placeholder="أدخل كلمة المرور" autocomplete="current-password"></div></div><div class="login-error" id="loginError"></div><div class="login-actions"><button type="submit" id="loginSubmit" class="primary">موافق</button><button type="button" onclick="document.getElementById('loginPassword').value='';document.getElementById('loginUser').value=''">مسح</button></div><div style="text-align:center;margin-top:10px"><button type="button" id="ownerRecoveryOpen">نسيت كلمة مرور المالك؟ استعادة الدخول</button></div><p class="muted" style="text-align:center">تسجيل دخول آمن عبر حساب المؤسسة</p></div></div></div></section>
 <script>
 /* Populate the login year independently of the authentication bootstrap. */
 (function(){var yearSelect=document.getElementById("loginYear");if(yearSelect&&!yearSelect.options.length){var currentYear=new Date().getFullYear();for(var year=2020;year<=2035;year++){var option=document.createElement("option");option.value=String(year);option.textContent=String(year);if(year===currentYear)option.selected=true;yearSelect.appendChild(option);}}})();
@@ -883,50 +883,38 @@ let ownerRecoveryPanelReady=false;
 function showOwnerRecoveryPanel(){
  const panel=document.getElementById('ownerRecoveryPanel');if(!panel)return;
  panel.style.display='block';
+ const request=document.getElementById('ownerRecoveryRequestForm');if(request)request.hidden=true;
+ const setForm=document.getElementById('ownerRecoverySetForm');if(setForm)setForm.hidden=false;
  const login=document.getElementById('loginForm');if(login)login.style.display='none';
- const pw=document.getElementById('ownerRecoveryPassword');if(pw)pw.focus();
 }
-function hideOwnerRecoveryPanel(){
- const panel=document.getElementById('ownerRecoveryPanel');if(panel)panel.style.display='none';
- const login=document.getElementById('loginForm');if(login)login.style.display='';
-}
+function hideOwnerRecoveryPanel(){const panel=document.getElementById('ownerRecoveryPanel');if(panel)panel.style.display='none';const login=document.getElementById('loginForm');if(login)login.style.display='';}
 function initOwnerRecoveryUI(){
  if(ownerRecoveryPanelReady)return;ownerRecoveryPanelReady=true;
- const actions=document.querySelector('.login-actions');
- if(actions){const b=document.createElement('button');b.type='button';b.textContent='استعادة كلمة مرور المالك';b.addEventListener('click',requestOwnerPasswordRecovery);actions.appendChild(b);}
- const content=document.querySelector('.login-content');
- if(content){
-  const panel=document.createElement('section');panel.id='ownerRecoveryPanel';panel.style.cssText='display:none;grid-column:1/-1;border:1px solid #9eb5c7;background:#f4f8fb;padding:16px;margin-top:10px';
-  panel.innerHTML='<h3 style="margin:0 0 10px">تعيين كلمة مرور جديدة للمالك</h3><p>اكتب كلمة مرور جديدة لا تقل عن 8 أحرف، ثم أكدها.</p><div class="login-fields"><div class="field"><label for="ownerRecoveryPassword">كلمة المرور الجديدة</label><input id="ownerRecoveryPassword" type="password" minlength="8" autocomplete="new-password" required></div><div class="field"><label for="ownerRecoveryConfirm">تأكيد كلمة المرور</label><input id="ownerRecoveryConfirm" type="password" minlength="8" autocomplete="new-password" required></div></div><div id="ownerRecoveryError" class="login-error" role="alert"></div><div class="login-actions"><button type="button" class="primary" id="ownerRecoverySave">حفظ كلمة المرور</button><button type="button" id="ownerRecoveryCancel">إلغاء</button></div>';
-  content.appendChild(panel);
-  panel.querySelector('#ownerRecoverySave').addEventListener('click',saveOwnerRecoveryPassword);
-  panel.querySelector('#ownerRecoveryCancel').addEventListener('click',async()=>{await sb.auth.signOut();hideOwnerRecoveryPanel();history.replaceState(null,'',location.pathname);});
- }
+ const open=document.getElementById('ownerRecoveryOpen');if(open)open.addEventListener('click',()=>{const p=document.getElementById('ownerRecoveryPanel');if(p)p.style.display='block';});
+ const content=document.querySelector('.login-content');if(!content)return;
+ const panel=document.createElement('section');panel.id='ownerRecoveryPanel';panel.style.cssText='display:none;border:1px solid #9eb5c7;background:#f4f8fb;padding:16px;margin:12px 0;text-align:right';
+ panel.innerHTML='<h3>استعادة كلمة مرور المالك</h3><form id="ownerRecoveryRequestForm"><p>أدخل البريد الإلكتروني المرتبط بحساب المالك لاستلام رابط الاستعادة.</p><div class="field"><label for="ownerRecoveryEmail">البريد الإلكتروني</label><input id="ownerRecoveryEmail" type="email" autocomplete="email" dir="ltr" required style="width:100%"></div><div id="ownerRecoveryRequestError" class="login-error" role="alert"></div><div class="login-actions"><button type="submit" class="primary">إرسال رابط الاستعادة</button><button type="button" id="ownerRecoveryClose">إغلاق</button></div></form><form id="ownerRecoverySetForm" hidden><p>بعد فتح رابط الاستعادة من بريدك، عيّن كلمة مرور جديدة.</p><div class="field"><label for="ownerRecoveryPassword">كلمة المرور الجديدة</label><input id="ownerRecoveryPassword" type="password" minlength="8" autocomplete="new-password" required></div><div class="field"><label for="ownerRecoveryConfirm">تأكيد كلمة المرور</label><input id="ownerRecoveryConfirm" type="password" minlength="8" autocomplete="new-password" required></div><div id="ownerRecoveryError" class="login-error" role="alert"></div><div class="login-actions"><button type="button" class="primary" id="ownerRecoverySave">حفظ كلمة المرور</button><button type="button" id="ownerRecoveryCancel">إلغاء</button></div></form>';
+ content.appendChild(panel);
+ panel.querySelector('#ownerRecoveryRequestForm').addEventListener('submit',requestOwnerPasswordRecovery);
+ panel.querySelector('#ownerRecoverySave').addEventListener('click',saveOwnerRecoveryPassword);
+ panel.querySelector('#ownerRecoveryClose').addEventListener('click',hideOwnerRecoveryPanel);
+ panel.querySelector('#ownerRecoveryCancel').addEventListener('click',async()=>{await sb.auth.signOut();hideOwnerRecoveryPanel();history.replaceState(null,'',location.pathname);});
 }
-async function requestOwnerPasswordRecovery(){
+async function requestOwnerPasswordRecovery(event){
+ event.preventDefault();
  const userNo=(document.getElementById('loginUser')?.value||'').trim();
- if(userNo!=='900000001'){document.getElementById('loginError').textContent='اكتب رقم حساب المالك أولاً.';return;}
- const email=window.prompt('أدخل عنوان البريد المسجل لحساب المالك. لن يظهر العنوان في النظام أو يُحفظ في السجلات:');
- if(!email||!email.trim())return;
- const {error}=await sb.auth.resetPasswordForEmail(email.trim(),{redirectTo:location.origin+'/?owner-recovery=1'});
- if(error){document.getElementById('loginError').textContent='تعذر إرسال رابط الاستعادة: '+error.message;return;}
- document.getElementById('loginError').textContent='إذا كان العنوان مرتبطاً بحساب المالك، فسيصلك رابط الاستعادة. افحص صندوق الوارد والرسائل غير المرغوب فيها.';
+ if(userNo!=='900000001'){document.getElementById('ownerRecoveryRequestError').textContent='اكتب رقم حساب المالك في شاشة الدخول أولاً.';return;}
+ const email=document.getElementById('ownerRecoveryEmail').value.trim();
+ const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+'/?owner-recovery=1'});
+ if(error){document.getElementById('ownerRecoveryRequestError').textContent='تعذر إرسال الرابط. تحقق من إعدادات الاستعادة أو حاول لاحقاً.';return;}
+ document.getElementById('ownerRecoveryRequestError').textContent='إذا كان البريد مرتبطاً بحساب المالك، فسيصلك رابط الاستعادة. افحص الوارد والرسائل غير المرغوب فيها.';
 }
 async function saveOwnerRecoveryPassword(){
- const p=document.getElementById('ownerRecoveryPassword').value;
- const c=document.getElementById('ownerRecoveryConfirm').value;
- const err=document.getElementById('ownerRecoveryError');err.textContent='';
- if(p.length<8){err.textContent='كلمة المرور يجب ألا تقل عن 8 أحرف.';return;}
- if(p!==c){err.textContent='تأكيد كلمة المرور غير مطابق.';return;}
- const {data,error}=await sb.auth.updateUser({password:p});
- if(error||!data?.user){err.textContent='تعذر تحديث كلمة المرور: '+(error?.message||'جلسة الاستعادة غير صالحة');return;}
- await sb.auth.signOut();
- hideOwnerRecoveryPanel();
- history.replaceState(null,'',location.pathname);
- document.getElementById('loginUser').value='900000001';
- document.getElementById('loginPassword').value='';
- document.getElementById('loginError').textContent='تم تحديث كلمة المرور. سجّل الدخول الآن بحساب المالك وكلمة المرور الجديدة.';
- document.getElementById('loginScreen').style.display='grid';
+ const p=document.getElementById('ownerRecoveryPassword').value,c=document.getElementById('ownerRecoveryConfirm').value,err=document.getElementById('ownerRecoveryError');err.textContent='';
+ if(p.length<8){err.textContent='كلمة المرور يجب ألا تقل عن 8 أحرف.';return;}if(p!==c){err.textContent='تأكيد كلمة المرور غير مطابق.';return;}
+ const {data,error}=await sb.auth.updateUser({password:p});if(error||!data?.user){err.textContent='تعذر تحديث كلمة المرور: '+(error?.message||'جلسة الاستعادة غير صالحة');return;}
+ await sb.auth.signOut();hideOwnerRecoveryPanel();history.replaceState(null,'',location.pathname);
+ document.getElementById('loginUser').value='900000001';document.getElementById('loginPassword').value='';document.getElementById('loginError').textContent='تم تحديث كلمة المرور. سجّل الدخول الآن بحساب المالك وكلمة المرور الجديدة.';document.getElementById('loginScreen').style.display='grid';
 }
 sb.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'&&session?.user)showOwnerRecoveryPanel();});
 let currentUser=null,currentAccess=null,currentIsPlatformOwner=false,currentLicenseStatus=null,currentAdminWorkspaceId=null;
