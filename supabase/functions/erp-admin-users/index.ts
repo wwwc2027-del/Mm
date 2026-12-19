@@ -150,6 +150,9 @@ Deno.serve(async (req: Request) => {
   if (body.action === "create_user" || body.action === "create_admin") {
     const password = String(body.password || "");
     const role = body.action === "create_admin" ? "admin" : "user";
+    if (role === "admin" && !isPlatformOwner) {
+      return json(req, { error: "ONLY_PLATFORM_OWNER_CAN_CREATE_ADMINS" }, 403);
+    }
     const permissions = role === "admin"
       ? Object.fromEntries([...allowedPermissionKeys].map((key) => [key, true]))
       : normalizePermissions(body.permissions);
