@@ -4628,11 +4628,11 @@ async function sysAdminCreateUser(){
  try{
   const {data,error}=await sysAdminSb.functions.invoke("sys-admin-create-user",{body:{display_name,group_id,role,password}});
   if(error||data?.error)throw new Error(data?.error||error.message||"USER_CREATE_FAILED");
-  document.getElementById("sysNewUserNo").value=String(data.user_no);
   document.getElementById("sysNewUserPassword").value="";
   document.getElementById("sysNewUserPasswordConfirm").value="";
-  document.getElementById("sysNewUserName").value="";
   await sysAdminRefresh();
+  const numberField=document.getElementById("sysNewUserNo");
+  if(numberField)numberField.value=String(data.user_no);
   sysAdminMsg("تم إنشاء المستخدم بنجاح. رقم المستخدم: "+data.user_no+" — احتفظ بالرقم وكلمة المرور الأولية.");
  }catch(e){sysAdminMsg("تعذر إنشاء المستخدم: "+e.message,true);}
  finally{if(button){button.disabled=false;button.textContent="إنشاء المستخدم";}}
