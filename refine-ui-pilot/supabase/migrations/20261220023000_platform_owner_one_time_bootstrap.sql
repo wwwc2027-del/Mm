@@ -27,13 +27,17 @@ begin
   end if;
 
   -- The caller must already be an authenticated ERP account in a workspace.
+  -- Only an existing ERP administrator may be promoted to platform owner.
+  -- The one-time bootstrap token is an additional gate, not a substitute for
+  -- checking the caller's existing administrative status.
   select a.workspace_id into v_workspace_id
     from public.erp_user_access a
    where a.user_id = p_user_id
+     and a.role = 'admin'
    order by a.created_at
    limit 1;
   if v_workspace_id is null then
-    raise exception 'OWNER_ERP_ACCESS_REQUIRED' using errcode = '23503';
+    raise exception 'OWNER_ADMIN_ACCESS_REQUIRED' using errcode = '42501';
   end if;
 
   insert into public.erp_platform_control(singleton, owner_user_id)
