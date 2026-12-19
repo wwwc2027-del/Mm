@@ -22,7 +22,7 @@ const moduleNames: Record<string, string> = {
 };
 
 function Login({ onLogin }: { onLogin: (value: AccessState) => void }) {
-  const [email, setEmail] = useState("");
+  const [loginId, setLoginId] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -31,7 +31,7 @@ function Login({ onLogin }: { onLogin: (value: AccessState) => void }) {
     event.preventDefault();
     setBusy(true);
     setError("");
-    const result = await authProvider.login({ email, password });
+    const result = await authProvider.login({ user_no: loginId, email: loginId, password });
     if (!result.success) {
       setError(result.error?.message ?? "تعذر تسجيل الدخول أو لا توجد صلاحية للمؤسسة.");
       setBusy(false);
@@ -40,7 +40,7 @@ function Login({ onLogin }: { onLogin: (value: AccessState) => void }) {
     try {
       const current = await getCurrentAccess();
       if (!current) throw new Error("تعذر قراءة صلاحيات الحساب.");
-      onLogin({ email: current.user.email ?? email, access: current.access });
+      onLogin({ email: current.access.user_no === 900000001 ? "مالك المنصة" : current.user.email ?? loginId, access: current.access });
     } catch (e) {
       setError(e instanceof Error ? e.message : "تعذر التحقق من صلاحيات الحساب.");
     } finally {
@@ -53,7 +53,7 @@ function Login({ onLogin }: { onLogin: (value: AccessState) => void }) {
       <form className="login-panel" onSubmit={submit}>
         <div className="panel-title"><strong>أفق ERP</strong><span>واجهة إدارية كلاسيكية — Refine</span></div>
         <h2>تسجيل الدخول</h2>
-        <label>البريد الإلكتروني<input type="email" autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+        <label>رقم المستخدم أو البريد الإلكتروني<input type="text" inputMode="text" autoComplete="username" required value={loginId} onChange={(e) => setLoginId(e.target.value)} placeholder="أدخل رقم المستخدم أو البريد الإلكتروني" /></label>
         <label>كلمة المرور<input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></label>
         {error && <p className="error">{error}</p>}
         <button className="primary" disabled={busy}>{busy ? "جارٍ التحقق…" : "دخول آمن"}</button>
@@ -122,7 +122,7 @@ export default function App() {
   useEffect(() => {
     let active = true;
     getCurrentAccess().then((current) => {
-      if (active && current) setState({ email: current.user.email ?? "مستخدم أفق", access: current.access });
+      if (active && current) setState({ email: current.access.user_no === 900000001 ? "مالك المنصة" : current.user.email ?? "مستخدم أفق", access: current.access });
     }).catch(() => {
       if (active) setState(null);
     }).finally(() => {
