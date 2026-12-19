@@ -4126,7 +4126,12 @@ async function login(){
   let user=null;
   if(u==='900000001'){
    const {data:ownerResult,error:ownerError}=await sb.functions.invoke('erp-owner-numeric-login',{body:{user_no:u,password:p}});
-   if(ownerError||!ownerResult?.session?.access_token||!ownerResult?.session?.refresh_token)throw new Error('تعذر التحقق من بيانات مالك المنصة. راجع الرقم وكلمة المرور.');
+   if(ownerError){
+    let detail=ownerError.message||'تعذر الاتصال بخدمة دخول المالك.';
+    try{const response=ownerError.context;if(response&&typeof response.clone==='function'){const payload=await response.clone().json();if(payload&&typeof payload.error==='string')detail=payload.error;}}catch(parseError){console.warn('Owner login error response could not be parsed:',parseError)}
+    throw new Error('فشل دخول مالك المنصة: '+detail);
+   }
+   if(!ownerResult?.session?.access_token||!ownerResult?.session?.refresh_token)throw new Error('خدمة المالك لم تُرجع جلسة دخول صالحة. يرجى مراجعة سجلات Supabase.');
    const {data:sessionData,error:sessionError}=await sb.auth.setSession({access_token:ownerResult.session.access_token,refresh_token:ownerResult.session.refresh_token});
    if(sessionError||!sessionData?.user)throw new Error('تعذر إنشاء جلسة دخول مالك المنصة.');
    user=sessionData.user;
