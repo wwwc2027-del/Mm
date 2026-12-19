@@ -4114,7 +4114,7 @@ async function loadAccess(user){
 async function enterApp(user,year){
  document.body.classList.add('authenticated');document.body.classList.remove('logged-out');
  document.getElementById('loginScreen').style.display='none';
- document.getElementById('status').textContent='المستخدم '+(user.email||user.phone||user.id)+' — السنة '+year+(isAdmin()?' — مدير النظام':'');
+ document.getElementById('status').textContent='المستخدم '+(currentIsPlatformOwner?'مالك المنصة':(user.email||user.phone||user.id))+' — السنة '+year+(isAdmin()?' — مدير النظام':'');
  showPage('home');
 }
 async function login(){
@@ -4123,12 +4123,27 @@ async function login(){
  if(!u||!p){error.textContent='أدخل رقم المستخدم وكلمة المرور';return}
  const btn=document.querySelector('.login-actions .primary');btn.disabled=true;btn.textContent='جارٍ التحقق…';
  try{
-  const loginEmail=/^\d+$/.test(u)?('u'+u+'@users.ofuq-erp.com'):u;
-  const {data,error:authError}=await sb.auth.signInWithPassword({email:loginEmail,password:p});
-  if(authError||!data.user)throw new Error('رقم المستخدم أو كلمة المرور غير صحيحة');
-  await loadAccess(data.user);
-  await enterApp(data.user,y);
- }catch(e){currentUser=null;currentAccess=null;error.textContent=e.message||'تعذر تسجيل الدخول. تحقق من الاتصال.';error.setAttribute('role','alert');console.error('ERP login failed:',e);try{await sb.auth.signOut()}catch(signOutError){console.warn('Supabase sign-out cleanup failed:',signOutError)}}
+  let user=null;
+  if(u==='900000001'){
+   const {data:ownerResult,error:ownerError}=await sb.functions.invoke('erp-owner-numeric-login',{body:{user_no:u,password:p}});
+   if(ownerError||!ownerResult?.session?.access_token||!ownerResult?.session?.refresh_token)throw new Error('تعذر التحقق من بيانات مالك المنصة. راجع الرقم وكلمة المرور.');
+   const {data:sessionData,error:sessionError}=await sb.auth.setSession({access_token:ownerResult.session.access_token,refresh_token:ownerResult.session.refresh_token});
+   if(sessionError||!sessionData?.user)throw new Error('تعذر إنشاء جلسة دخول مالك المنصة.');
+   user=sessionData.user;
+   const license=await verifyCompanyLicense();
+   currentLicenseStatus=license;
+   currentIsPlatformOwner=license.is_owner===true;
+   if(!currentIsPlatformOwner)throw new Error('تعذر إثبات هوية مالك المنصة.');
+  }else{
+   currentIsPlatformOwner=false;
+   const loginEmail=/^\d+$/.test(u)?('u'+u+'@users.ofuq-erp.com'):u;
+   const {data,error:authError}=await sb.auth.signInWithPassword({email:loginEmail,password:p});
+   if(authError||!data.user)throw new Error('رقم المستخدم أو كلمة المرور غير صحيحة');
+   user=data.user;
+  }
+  await loadAccess(user);
+  await enterApp(user,y);
+ }catch(e){currentUser=null;currentAccess=null;currentIsPlatformOwner=false;currentLicenseStatus=null;error.textContent=e.message||'تعذر تسجيل الدخول. تحقق من الاتصال.';error.setAttribute('role','alert');console.error('ERP login failed:',e);try{await sb.auth.signOut()}catch(signOutError){console.warn('Supabase sign-out cleanup failed:',signOutError)}}
  finally{btn.disabled=false;btn.textContent='موافق'}
 }
 async function logout(){
