@@ -713,6 +713,7 @@ nav details button:before{color:#168ba2}
  body.iasinvt003-route .gl-inventory-issue .gl-issue-table-wrap{max-height:none!important;min-height:0!important;overflow:visible!important}
  body.iasinvt003-route .gl-inventory-issue table.gl-issue-table{width:100%!important;min-width:0!important;table-layout:auto!important}
  body.iasinvt003-route .gl-inventory-issue .gl-issue-table th,body.iasinvt003-route .gl-inventory-issue .gl-issue-table td{font-size:9pt!important;padding:5px!important}
+ body.iasinvt003-route .gl-inventory-issue .ii-second-print{display:none!important}
  body.iasinvt003-route .gl-inventory-issue .gl-issue-total{background:#fff!important;border:1px solid #888!important}
  body.iasinvt003-route .gl-inventory-issue .gl-issue-total input{border:0!important;background:#fff!important}
  body.iasinvt003-route .gl-inventory-issue .gl-classic-foot{background:#fff!important;color:#111!important}
@@ -1673,11 +1674,15 @@ async function inventoryIssueRefreshCosts(){
  const warehouses=[...new Set(rows.map(tr=>document.getElementById('iiWarehouse')?.value.trim()||d.warehouse||'').filter(Boolean))];
  const costs=new Map();
  if(codes.length&&warehouses.length){
-  if(d.posted&&d.id){
+  if(d.posted&&d.id&&isAdmin()){
    const {data,error}=await sb.from('stock_movements').select('line_no,item_code,warehouse,unit_cost,total_cost,created_at').eq('workspace_id',currentAccess.workspace_id).eq('order_id',d.id).eq('source_type','stock_issue').eq('direction','out').order('created_at',{ascending:false});
    if(error)throw error;
    (data||[]).forEach(m=>{if(!costs.has(Number(m.line_no)))costs.set(Number(m.line_no),{unitCost:m.unit_cost,totalCost:m.total_cost});});
-  }else{
+  }else if(!d.posted&&d.id&&inventoryIssueCan('stock_issue_post')){
+   const {data,error}=await sb.rpc('get_stock_issue_readiness',{p_order_id:d.id});
+   if(error)throw error;
+   (data?.lines||[]).forEach(line=>costs.set(Number(line.line_no),{unitCost:line.valuation_status==='valued'&&line.average_unit_cost!==null?Number(line.average_unit_cost):null}));
+  }else if(!d.posted&&isAdmin()){
    const {data,error}=await sb.from('stock_balances').select('item_code,warehouse,average_unit_cost,valuation_status').eq('workspace_id',currentAccess.workspace_id).in('item_code',codes).in('warehouse',warehouses);
    if(error)throw error;
    (data||[]).forEach(x=>costs.set(x.item_code+'|'+x.warehouse,{unitCost:x.valuation_status==='valued'&&x.average_unit_cost!==null?Number(x.average_unit_cost):null}));
@@ -1686,8 +1691,9 @@ async function inventoryIssueRefreshCosts(){
  rows.forEach((tr,i)=>{
   const code=tr.querySelector('.ii-code')?.value.trim()||'';
   const warehouse=document.getElementById('iiWarehouse')?.value.trim()||d.warehouse||'';
-  const itemCost=d.posted?costs.get(i+1)?.unitCost:costs.get(code+'|'+warehouse)?.unitCost;
-  const valid=itemCost!==null&&itemCost!==undefined&&Number.isFinite(Number(itemCost));
+  const cached=d.items?.[i]?.unitCost;
+  const itemCost=d.posted?(costs.get(i+1)?.unitCost??cached):(costs.get(i+1)?.unitCost??costs.get(code+'|'+warehouse)?.unitCost??cached);
+  const valid=itemCost!==null&&itemCost!==undefined&&itemCost!==''&&Number.isFinite(Number(itemCost));
   const costInput=tr.querySelector('.ii-cost');
   if(costInput){costInput.dataset.unitCost=valid?String(Number(itemCost)):'';costInput.value=valid?inventoryIssueMoney(itemCost):'';}
   if(d.items?.[i])d.items[i].unitCost=valid?Number(itemCost):null;
