@@ -4058,6 +4058,103 @@ async function logout(){
  document.getElementById('loginPassword').value='';document.getElementById('loginError').textContent='';
  document.getElementById('loginScreen').style.display='grid';document.getElementById('loginUser').focus();
 }
+async function companyPosPointsPage(){
+ const workspace_id=currentIsPlatformOwner?(currentAdminWorkspaceId||currentAccess?.workspace_id):undefined;
+ const {data,error}=await sb.functions.invoke('erp-company-pos-points',{body:{action:'list',workspace_id}});
+ const host=document.getElementById('view');
+ if(error||data?.error){host.innerHTML='<div class="notice">تعذر تحميل نقاط البيع: '+esc(data?.error||error?.message||'')+'</div>';return}
+ const points=data?.points||[];
+ host.innerHTML="<div class='panel'><div class='panel-title'>إدارة نقاط البيع</div><div class='panel-body'><div class='notice'>الحد المرخص: "+esc(data.pos_limit)+" — النقاط النشطة: "+esc(data.active_count)+" — المتبقي: "+esc(data.remaining)+"</div><div class='gridform'><div class='field'><label>رمز نقطة البيع</label><input id='companyPosCode' maxlength='40'></div><div class='field'><label>اسم نقطة البيع / الفرع</label><input id='companyPosName' maxlength='120'></div></div><p><button class='primary' onclick='saveCompanyAdminPoint()'>إضافة نقطة بيع</button> <button onclick='usersPage()'>العودة لإدارة المستخدمين</button></p><div class='tablewrap'><table><thead><tr><th>الرمز</th><th>نقطة البيع / الفرع</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>"+points.map(p=>{const state=p.is_active?"نشطة":"موقوفة",next=p.is_active?"false":"true";return "<tr><td>"+esc(p.point_code)+"</td><td>"+esc(p.point_name)+"</td><td>"+state+"</td><td><button onclick=\"toggleCompanyAdminPoint('"+esc(p.id)+"','"+esc(p.point_code)+"','"+esc(p.point_name)+"',"+next+")\">"+(p.is_active?"إيقاف":"تفعيل")+"</button> <button onclick=\"deleteCompanyAdminPoint('"+esc(p.id)+"')\">حذف</button></td></tr>"}).join("")+"</tbody></table></div></div></div>";
+}
+async function saveCompanyAdminPoint(){
+ const workspace_id=currentIsPlatformOwner?(currentAdminWorkspaceId||currentAccess?.workspace_id):undefined;
+ const point_code=val('companyPosCode').trim(),point_name=val('companyPosName').trim();
+ const {data,error}=await sb.functions.invoke('erp-company-pos-points',{body:{action:'save',workspace_id,point_code,point_name}});
+ if(error||data?.error){alert('تعذر حفظ نقطة البيع: '+(data?.error||error?.message||''));return}
+ companyPosPointsPage();
+}
+async function toggleCompanyAdminPoint(point_id,point_code,point_name,is_active){
+ const workspace_id=currentIsPlatformOwner?(currentAdminWorkspaceId||currentAccess?.workspace_id):undefined;
+ const {data,error}=await sb.functions.invoke('erp-company-pos-points',{body:{action:'save',workspace_id,point_id,point_code,point_name,is_active}});
+ if(error||data?.error){alert('تعذر تغيير حالة نقطة البيع: '+(data?.error||error?.message||''));return}
+ companyPosPointsPage();
+}
+async function deleteCompanyAdminPoint(point_id){
+ if(!confirm('هل تريد حذف نقطة البيع؟'))return;
+ const workspace_id=currentIsPlatformOwner?(currentAdminWorkspaceId||currentAccess?.workspace_id):undefined;
+ const {data,error}=await sb.functions.invoke('erp-company-pos-points',{body:{action:'delete',workspace_id,point_id}});
+ if(error||data?.error){alert('تعذر حذف نقطة البيع: '+(data?.error||error?.message||''));return}
+ companyPosPointsPage();
+}
+async function ownerLicensesPage(){
+ if(!currentIsPlatformOwner){document.getElementById('view').innerHTML='<div class="notice">هذه الإدارة مخصصة لمالك التطبيق فقط.</div>';return}
+ const host=document.getElementById('view');host.innerHTML='<div class="notice">جارٍ تحميل تراخيص الشركات…</div>';
+ const {data,error}=await sb.functions.invoke('erp-owner-license-admin',{body:{action:'list_companies'}});
+ if(error||data?.error){host.innerHTML='<div class="notice">تعذر تحميل التراخيص: '+esc(data?.error||error?.message||'')+'</div>';return}
+ const companies=data?.companies||[];
+ host.innerHTML='<div class="panel"><div class="panel-title">إدارة تراخيص الشركات ونقاط البيع</div><div class="panel-body"><div class="notice">هذه الإدارة لا تظهر إلا لحساب مالك التطبيق. كل شركة لها مدة ترخيص وحد مستقل لنقاط البيع.</div><div class="gridform"><div class="field"><label>إضافة شركة جديدة</label><input id="newCompanyName" maxlength="160" placeholder="اسم الشركة"></div></div><p><button class="success" onclick="createLicensedCompany()">إنشاء شركة</button></p><div class="tablewrap"><table><thead><tr><th>الشركة</th><th>بداية الترخيص</th><th>نهاية الترخيص</th><th>نقاط البيع المرخصة</th><th>النقاط النشطة</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody>'+companies.map(x=>{const l=x.license||{};return '<tr><td>'+esc(x.company_name)+'</td><td><input type="datetime-local" id="licStart_'+esc(x.workspace_id)+'" value="'+(l.starts_at?new Date(l.starts_at).toISOString().slice(0,16):'')+'"></td><td><input type="datetime-local" id="licEnd_'+esc(x.workspace_id)+'" value="'+(l.expires_at?new Date(l.expires_at).toISOString().slice(0,16):'')+'"></td><td><input type="number" min="0" step="1" id="licPos_'+esc(x.workspace_id)+'" value="'+(l.pos_limit??1)+'"></td><td>'+esc(x.active_pos_points)+'</td><td><label><input type="checkbox" id="licSusp_'+esc(x.workspace_id)+'" '+(l.is_suspended?'checked':'')+'> موقوف</label></td><td><button class="primary" onclick="saveCompanyLicense(\''+esc(x.workspace_id)+'\')">حفظ الترخيص</button> <button onclick="showCompanyPoints(\''+esc(x.workspace_id)+'\')">نقاط البيع</button> <button onclick="usersPageForCompany(\''+esc(x.workspace_id)+'\')">مستخدمو الشركة</button></td></tr>'}).join('')+'</tbody></table></div><p><button onclick="usersPage()">العودة إلى المستخدمين</button></p></div></div>';
+}
+async function createLicensedCompany(){
+ const company_name=val('newCompanyName').trim();
+ if(!company_name){alert('أدخل اسم الشركة.');return}
+ const {data,error}=await sb.functions.invoke('erp-owner-license-admin',{body:{action:'create_company',company_name}});
+ if(error||data?.error){alert('تعذر إنشاء الشركة: '+(data?.error||error?.message||''));return}
+ alert('تم إنشاء الشركة. حدد ترخيصها وعدد نقاط البيع من الجدول.');
+ ownerLicensesPage();
+}
+async function saveCompanyLicense(workspaceId){
+ const starts=document.getElementById('licStart_'+workspaceId)?.value;
+ const ends=document.getElementById('licEnd_'+workspaceId)?.value;
+ const pos=document.getElementById('licPos_'+workspaceId)?.value;
+ const suspended=document.getElementById('licSusp_'+workspaceId)?.checked===true;
+ if(!starts||!ends||!Number.isInteger(Number(pos))||Number(pos)<0){alert('أدخل بداية ونهاية صحيحتين وعدد نقاط بيع صحيحاً.');return}
+ const {data,error}=await sb.functions.invoke('erp-owner-license-admin',{body:{action:'save_license',workspace_id:workspaceId,starts_at:new Date(starts).toISOString(),expires_at:new Date(ends).toISOString(),pos_limit:Number(pos),is_suspended:suspended}});
+ if(error||data?.error){alert('تعذر حفظ الترخيص: '+(data?.error||error?.message||''));return}
+ alert('تم حفظ الترخيص.');ownerLicensesPage();
+}
+async function showCompanyPoints(workspaceId){
+ const host=document.getElementById('view');
+ host.innerHTML='<div class="notice">جارٍ تحميل نقاط البيع…</div>';
+ const {data,error}=await sb.functions.invoke('erp-owner-license-admin',{body:{action:'list_points',workspace_id:workspaceId}});
+ if(error||data?.error){host.innerHTML='<div class="notice">تعذر تحميل نقاط البيع.</div>';return}
+ const points=data?.points||[];
+ host.innerHTML="<div class='panel'><div class='panel-title'>نقاط بيع الشركة</div><div class='panel-body'><div class='gridform'><div class='field'><label>رمز النقطة</label><input id='posCode'></div><div class='field'><label>اسم نقطة البيع</label><input id='posName'></div></div><p><button class='primary' onclick=\"saveCompanyPoint('"+esc(workspaceId)+"')\">إضافة نقطة بيع</button> <button onclick='ownerLicensesPage()'>العودة للتراخيص</button></p><div class='tablewrap'><table><thead><tr><th>الرمز</th><th>الاسم</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>"+points.map(p=>{const state=p.is_active?"نشطة":"موقوفة",next=p.is_active?"false":"true";return "<tr><td>"+esc(p.point_code)+"</td><td>"+esc(p.point_name)+"</td><td>"+state+"</td><td><button onclick=\"toggleCompanyPoint('"+esc(workspaceId)+"','"+esc(p.id)+"','"+esc(p.point_code)+"','"+esc(p.point_name)+"',"+next+")\">"+(p.is_active?"إيقاف":"تفعيل")+"</button> <button onclick=\"deleteCompanyPoint('"+esc(workspaceId)+"','"+esc(p.id)+"')\">حذف</button></td></tr>"}).join("")+"</tbody></table></div></div></div>";
+}
+async function saveCompanyPoint(workspaceId){
+ const point_code=val('posCode').trim(),point_name=val('posName').trim();
+ const {data,error}=await sb.functions.invoke('erp-owner-license-admin',{body:{action:'save_point',workspace_id:workspaceId,point_code,point_name}});
+ if(error||data?.error){alert('تعذر إضافة نقطة البيع: '+(data?.error||error?.message||''));return}
+ showCompanyPoints(workspaceId);
+}
+async function toggleCompanyPoint(workspaceId,pointId,point_code,point_name,is_active){
+ const {data,error}=await sb.functions.invoke('erp-owner-license-admin',{body:{action:'save_point',workspace_id:workspaceId,point_id:pointId,point_code,point_name,is_active}});
+ if(error||data?.error){alert('تعذر تغيير حالة النقطة.');return}
+ showCompanyPoints(workspaceId);
+}
+async function deleteCompanyPoint(workspaceId,pointId){
+ if(!confirm('هل تريد حذف نقطة البيع؟'))return;
+ const {data,error}=await sb.functions.invoke('erp-owner-license-admin',{body:{action:'delete_point',workspace_id:workspaceId,point_id:pointId}});
+ if(error||data?.error){alert('تعذر حذف نقطة البيع.');return}
+ showCompanyPoints(workspaceId);
+}
+function usersPageForCompany(workspaceId){if(!currentIsPlatformOwner)return;currentAdminWorkspaceId=workspaceId;usersPage();}
+async function ofuqBootstrapPlatformOwner(){
+ const token=window.prompt('تهيئة المالك لمرة واحدة. أدخل رمز التهيئة المحفوظ في أسرار Supabase.');
+ if(!token)return false;
+ const {data,error}=await sb.functions.invoke('erp-owner-bootstrap',{body:{},headers:{'x-ofuq-owner-bootstrap':token}});
+ if(error||data?.error)throw new Error(data?.error||error?.message||'تعذرت تهيئة المالك.');
+ return data;
+}
+async function ofuqRefreshPlatformOwnerContext(){
+ const {data,error}=await sb.functions.invoke('erp-license-status',{body:{}});
+ if(error||!data)throw new Error('تعذر التحقق من هوية مالك المنصة.');
+ currentIsPlatformOwner=data.is_owner===true;
+ currentLicenseStatus=data;
+ return currentIsPlatformOwner;
+}
+window.ofuqBootstrapPlatformOwner=ofuqBootstrapPlatformOwner;
+window.ofuqRefreshPlatformOwnerContext=ofuqRefreshPlatformOwnerContext;
+
 async function usersPage(){
  if(!isAdmin()){document.getElementById('view').innerHTML='<div class="notice">هذه الصفحة للمدير فقط.</div>';return}
  const {data,error}=await sb.functions.invoke('erp-admin-users',{body:{action:'list_users',workspace_id:currentIsPlatformOwner?currentAdminWorkspaceId:undefined}});
