@@ -10,8 +10,8 @@ for (let i = 0; i < blocks.length; i++) {
   if (/\bsrc\s*=/.test(attrs) || !source.trim()) continue;
   const type = attrs.match(/\btype\s*=\s*["']?([^\s"']+)/i)?.[1]?.toLowerCase();
   if (type && !["text/javascript", "application/javascript", "module"].includes(type)) continue;
-  new vm.Script(source, { filename: \`index.html:inline-script-\${i + 1}\` });
+  new vm.Script(source, { filename: "index.html:inline-script-" + (i + 1) });
   checked++;
 }
 if (!checked) throw new Error("No inline JavaScript blocks were checked.");
-console.log(\`Syntax OK: checked \${checked} inline JavaScript blocks.\`);
+console.log("Syntax OK: checked " + checked + " inline JavaScript blocks.");
