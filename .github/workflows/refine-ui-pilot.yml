@@ -19,8 +19,17 @@ on:
   pull_request:
     branches:
       - main
+      - integration/pr-45-safe-merge
+      - integration/owner-license-rbac-safe
     paths:
       - "refine-ui-pilot/**"
+      - "supabase/functions/erp-admin-users/**"
+      - "supabase/functions/erp-owner-license-admin/**"
+      - "supabase/functions/erp-license-status/**"
+      - "supabase/functions/erp-ai-assistant/**"
+      - "supabase/functions/erp-company-pos-points/**"
+      - "supabase/functions/erp-owner-bootstrap/**"
+      - "supabase/migrations/**"
       - ".github/workflows/refine-ui-pilot.yml"
 
 jobs:
