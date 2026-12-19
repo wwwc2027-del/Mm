@@ -3,11 +3,10 @@ run-name: Build Android APK - ${{ github.event_name }}
 
 on:
   push:
-    branches: [ main ]
+    branches:
+      - main
+      - feature/admin-permissions-ui-isolated
     paths:
-      - 'index.html'
-      - 'ai-assistant.js'
-      - 'chart-data.js'
       - 'app/**'
       - 'build.gradle'
       - 'settings.gradle'
