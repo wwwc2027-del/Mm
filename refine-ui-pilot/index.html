@@ -770,27 +770,27 @@ nav details button:before{color:#168ba2}
  </details>
  <details class="setup-inventory">
   <summary>تهيئة المخزون</summary>
-  <button data-page="stores">مجموعات الأصناف</button>
-  <button data-page="stores">وحدات القياس</button>
+  <button data-page="stores" data-setup-master="itemGroups">مجموعات الأصناف</button>
+  <button data-page="stores" data-setup-master="units">وحدات القياس</button>
   <button data-page="stores">بيانات الأصناف</button>
-  <button data-page="stores">بيانات المخازن</button>
-  <button data-page="stores">سياسات تقييم وتكلفة المخزون</button>
+  <button data-page="stores" data-setup-master="warehouses">بيانات المخازن</button>
+  <button data-page="stores" data-setup-master="inventoryPolicies">سياسات تقييم وتكلفة المخزون</button>
   <button data-page="stores">ربط حسابات المخزون</button>
  </details>
  <details class="setup-suppliers">
   <summary>تهيئة الموردين</summary>
-  <button data-page="purchases">مجموعات الموردين</button>
+  <button data-page="purchases" data-setup-master="supplierGroups">مجموعات الموردين</button>
   <button data-page="purchases">بيانات الموردين</button>
-  <button data-page="purchases">بيانات مندوبي الموردين</button>
+  <button data-page="purchases" data-setup-master="supplierReps">بيانات مندوبي الموردين</button>
   <button data-page="purchases">شروط وطرق السداد</button>
   <button data-page="purchases">ربط حسابات الموردين</button>
  </details>
  <details class="setup-customers">
   <summary>تهيئة العملاء</summary>
-  <button data-page="sales">بيانات المناطق</button>
-  <button data-page="sales">مجموعات العملاء</button>
+  <button data-page="sales" data-setup-master="customerAreas">بيانات المناطق</button>
+  <button data-page="sales" data-setup-master="customerGroups">مجموعات العملاء</button>
   <button data-page="sales">بيانات العملاء</button>
-  <button data-page="sales">المحصلون ومندوبو المبيعات</button>
+  <button data-page="sales" data-setup-master="collectors">المحصلون ومندوبو المبيعات</button>
   <button data-page="sales">شروط وطرق السداد</button>
   <button data-page="sales">ربط حسابات العملاء</button>
  </details>
@@ -3312,10 +3312,54 @@ function glSetupDelete(key,id){
  d[key]=d[key].filter(y=>y.id!==id);save();glSetupList(key);
 }
 
+
+const SETUP_MASTER_CONFIG={
+ itemGroups:{title:'مجموعات الأصناف',permission:'stores',fields:[['code','رمز المجموعة',true],['name','اسم المجموعة',true],['notes','ملاحظات',false]]},
+ units:{title:'وحدات القياس',permission:'stores',fields:[['code','رمز الوحدة',true],['name','اسم الوحدة',true],['symbol','اختصار الوحدة',false],['notes','ملاحظات',false]]},
+ warehouses:{title:'بيانات المخازن',permission:'stores',fields:[['code','رمز المخزن',true],['name','اسم المخزن',true],['location','الموقع',false],['manager','أمين المخزن',false],['notes','ملاحظات',false]]},
+ inventoryPolicies:{title:'سياسات تقييم وتكلفة المخزون',permission:'stores',fields:[['code','رمز السياسة',true],['name','اسم السياسة',true],['method','طريقة التقييم (FIFO / متوسط مرجح)',true],['notes','ملاحظات',false]]},
+ supplierGroups:{title:'مجموعات الموردين',permission:'purchases',fields:[['code','رمز المجموعة',true],['name','اسم المجموعة',true],['notes','ملاحظات',false]]},
+ supplierReps:{title:'بيانات مندوبي الموردين',permission:'purchases',fields:[['code','رمز المندوب',true],['name','اسم المندوب',true],['supplierCode','رمز المورد',false],['phone','الهاتف',false]]},
+ paymentTerms:{title:'شروط وطرق السداد',permission:'settings',fields:[['code','رمز الشرط',true],['name','اسم الشرط',true],['days','مدة السداد بالأيام',false],['notes','ملاحظات',false]]},
+ customerAreas:{title:'بيانات المناطق',permission:'sales',fields:[['code','رمز المنطقة',true],['name','اسم المنطقة',true],['notes','ملاحظات',false]]},
+ customerGroups:{title:'مجموعات العملاء',permission:'sales',fields:[['code','رمز المجموعة',true],['name','اسم المجموعة',true],['notes','ملاحظات',false]]},
+ collectors:{title:'المحصلون',permission:'sales',fields:[['code','رمز المحصل',true],['name','اسم المحصل',true],['phone','الهاتف',false]]},
+ salesReps:{title:'بيانات مندوبي المبيعات',permission:'sales',fields:[['code','رمز المندوب',true],['name','اسم المندوب',true],['phone','الهاتف',false],['commission','نسبة العمولة %',false]]}
+};
+function setupMasterPage(key){
+ const cfg=SETUP_MASTER_CONFIG[key];if(!cfg)return;
+ if(!hasPermission(cfg.permission)){alert('ليس لديك صلاحية الوصول إلى '+cfg.title);return}
+ db.setupMasters=db.setupMasters||{};db.setupMasters[key]=Array.isArray(db.setupMasters[key])?db.setupMasters[key]:[];
+ const rows=db.setupMasters[key];document.getElementById('pageTitle').textContent=cfg.title;
+ document.getElementById('view').innerHTML='<div class="panel"><div class="panel-title">'+esc(cfg.title)+'</div><div class="panel-body"><div class="actions no-print"><button class="primary" onclick="setupMasterEdit(\''+key+'\')">＋ إضافة</button><button onclick="setupMasterExport(\''+key+'\')">تصدير CSV</button><button onclick="window.print()">طباعة</button></div><div class="tablewrap"><table><thead><tr>'+cfg.fields.map(f=>'<th>'+esc(f[1])+'</th>').join('')+'<th>الإجراءات</th></tr></thead><tbody>'+rows.map(x=>'<tr>'+cfg.fields.map(f=>'<td>'+esc(x[f[0]]??'')+'</td>').join('')+'<td><button onclick="setupMasterEdit(\''+key+'\',\''+esc(x.id)+'\')">تعديل</button> <button class="danger" onclick="setupMasterDelete(\''+key+'\',\''+esc(x.id)+'\')">حذف</button></td></tr>').join('')+(rows.length?'':'<tr><td colspan="'+(cfg.fields.length+1)+'" class="empty">لا توجد سجلات. أضف أول سجل للبدء.</td></tr>')+'</tbody></table></div><p class="muted">عدد السجلات: '+rows.length+'</p></div></div>';
+ operationalModuleClassicDecorate(cfg.title,'SETUP-'+key.toUpperCase(),'setupMasterPage',key);
+}
+function setupMasterEdit(key,id){
+ const cfg=SETUP_MASTER_CONFIG[key];if(!cfg)return;
+ const rows=db.setupMasters[key],old=rows.find(x=>x.id===id)||{};
+ const body='<div class="gridform">'+cfg.fields.map(([name,label,required])=>'<div class="field"><label>'+esc(label)+(required?' *':'')+'</label><input id="sm_'+name+'" value="'+esc(old[name]??'')+'" '+(required?'required':'')+'></div>').join('')+'</div>';
+ openModal((id?'تعديل ':'إضافة ')+cfg.title,body,()=>{
+  const next={...old,id:old.id||'setup_'+Date.now()+'_'+Math.random().toString(36).slice(2,8)};
+  for(const [name,label,required] of cfg.fields){next[name]=document.getElementById('sm_'+name)?.value.trim()||'';if(required&&!next[name]){alert('الحقل مطلوب: '+label);return}}
+  if(rows.some(x=>String(x.code).toLowerCase()===String(next.code).toLowerCase()&&x.id!==id)){alert('الرمز مستخدم بالفعل.');return}
+  if(id)rows[rows.findIndex(x=>x.id===id)]=next;else rows.push(next);
+  save();closeModal();setupMasterPage(key);
+ });
+}
+function setupMasterDelete(key,id){
+ const cfg=SETUP_MASTER_CONFIG[key];if(!cfg||!confirm('هل تريد حذف هذا السجل؟'))return;
+ db.setupMasters[key]=(db.setupMasters[key]||[]).filter(x=>x.id!==id);save();setupMasterPage(key);
+}
+function setupMasterExport(key){
+ const cfg=SETUP_MASTER_CONFIG[key];if(!cfg)return;
+ const rows=db.setupMasters?.[key]||[],header=cfg.fields.map(f=>f[1]).join(','),body=rows.map(x=>cfg.fields.map(f=>'"'+String(x[f[0]]??'').replace(/"/g,'""')+'"').join(',')).join('\n');
+ const blob=new Blob(['\uFEFF'+header+'\n'+body],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=key+'.csv';a.click();URL.revokeObjectURL(url);
+}
+
 function showSetupList(key){if(!hasPermission('accounting'))return alert('ليس لديك صلاحية الوصول إلى تهيئة الأستاذ العام.');showPage('glSetup');if(key)glSetupList(key);}
 function showShortcutHelp(){openModal('الأوامر والاختصارات',"<div class='tablewrap'><table><tr><th>العملية</th><th>الاختصار</th></tr><tr><td>حفظ</td><td>F10</td></tr><tr><td>خروج</td><td>Esc</td></tr><tr><td>استعراض</td><td>F9</td></tr><tr><td>طباعة</td><td>Shift + F8</td></tr><tr><td>تعليمات الشاشة</td><td>Ctrl + F1</td></tr><tr><td>التنقل بين الحقول</td><td>Enter أو Tab</td></tr></table></div>",()=>closeModal());}
 function showPage(p){const required=PAGE_PERMISSION[p];if(required&&!hasPermission(required)){alert('ليس لديك صلاحية الوصول إلى هذه الوحدة. راجع مدير النظام.');return}if(p==='inventoryIssue'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));inventoryIssuePage();return}if(p==='glSetup'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));glSetupPage();window.currentPage=p;return}if(p==='stores'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));document.getElementById('pageTitle').textContent='إدارة المخازن';storesPage();window.currentPage=p;return}if(p==='users'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));document.getElementById('pageTitle').textContent='المستخدمون والصلاحيات';usersPage();window.currentPage=p;return}if(['settings','hr','assets','purchases','sales','projects','manufacturing'].includes(p)){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));operationalModulePage(p);window.currentPage=p;return}document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));const titles={home:'لوحة التحكم الرئيسية',accounts:'الدليل المحاسبي',cheques:'أوراق القبض والدفع والشيكات',banks:'الصناديق والبنوك',opening:'الأرصدة الافتتاحية',journal:'القيود اليومية',receipts:'سندات القبض',payments:'سندات الصرف',ledger:'الأستاذ وكشف الحساب',reports:'التقارير المالية',audit:'مراجعة وتدقيق البيانات',backup:'النسخ الاحتياطي والاستعادة'};document.getElementById('pageTitle').textContent=titles[p];({home:home,accounts:accountsPage,banks:banksPage,opening:openingPage,journal:journalPage,receipts:()=>cashPage('receipt'),payments:()=>cashPage('payment'),cheques:chequePage,ledger:ledgerPage,reports:reportsPage,audit:auditPage,backup:backupPage}[p]||home)();window.currentPage=p}
-document.getElementById('nav').addEventListener('click',e=>{let b=e.target.closest('button[data-page]');if(b){if(b.dataset.setupList)showSetupList(b.dataset.setupList);else showPage(b.dataset.page)}});
+document.getElementById('nav').addEventListener('click',e=>{let b=e.target.closest('button[data-page]');if(b){if(b.dataset.setupMaster)setupMasterPage(b.dataset.setupMaster);else if(b.dataset.setupList)showSetupList(b.dataset.setupList);else showPage(b.dataset.page)}});
 function home(){if(!isAdmin()){const metrics=[['فواتير المبيعات',hasPermission('sales')?(db.salesInvoices||[]).length:'—'],['فواتير المشتريات',hasPermission('purchases')?(db.purchaseInvoices||[]).length:'—'],['أصناف المخزون',hasPermission('stores')?(db.inventoryItems||[]).length:'—'],['المشاريع',hasPermission('projects')?(db.projects||[]).length:'—']];const links=[['sales','المبيعات'],['purchases','المشتريات'],['stores','المخازن'],['projects','المشاريع'],['hr','الموارد البشرية'],['assets','الأصول'],['manufacturing','المعامل والورش']].filter(([key])=>hasPermission(key)).map(([key,label])=>'<button onclick="showPage(\''+key+'\')">'+label+'</button>').join(' ');document.getElementById('view').innerHTML='<div class="cards">'+metrics.map(([label,value])=>'<div class="metric"><small>'+label+'</small><strong>'+value+'</strong></div>').join('')+'</div><div class="panel"><div class="panel-title">لوحة المتابعة التشغيلية</div><div class="panel-body"><p>تعرض هذه اللوحة بيانات الوحدات الممنوحة لهذا المستخدم فقط، ولا تعرض أرصدة أو قيوداً محاسبية غير متاحة له.</p><div class="actions">'+(links||'<span class="muted">لم تُمنح لك صلاحيات تشغيلية بعد.</span>')+'</div></div></div><div class="notice">بيانات الأستاذ العام والتقارير والتدقيق المالي محجوبة عن المستخدمين مؤقتاً حتى اكتمال فصل الصناديق وصلاحياتها.</div>';return}let dr=0,cr=0;db.journals.filter(j=>j.posted).forEach(j=>j.lines.forEach(l=>{dr+=+l.dr;cr+=+l.cr}));document.getElementById('view').innerHTML=`<div class="cards"><div class="metric"><small>عدد الحسابات</small><strong>${db.accounts.length}</strong></div><div class="metric"><small>القيود المرحلة</small><strong>${db.journals.filter(j=>j.posted).length}</strong></div><div class="metric"><small>إجمالي المدين المرحل</small><strong>${money(dr)}</strong></div><div class="metric"><small>إجمالي الدائن المرحل</small><strong>${money(cr)}</strong></div></div><div class="panel"><div class="panel-title">مركز المتابعة السريع</div><div class="panel-body split"><div><h3>العمليات المالية</h3><p>إدخال قيود اليومية وترحيلها، وإصدار سندات القبض والصرف وربطها بحسابات الصناديق والبنوك.</p><button class="primary" onclick="showPage('journal')">فتح القيود اليومية</button> <button onclick="showPage('receipts')">سند قبض</button> <button onclick="showPage('payments')">سند صرف</button></div><div><h3>التقارير والرقابة</h3><p>عرض ميزان المراجعة وكشف حساب الأستاذ، ومراجعة توازن القيود قبل الترحيل.</p><button onclick="showPage('reports')">عرض التقارير</button> <button onclick="showPage('accounts')">الدليل المحاسبي</button></div></div></div><div class="notice">تنبيه: تتم مزامنة الوحدات المفعّلة إلى قاعدة المؤسسة عند توفر الاتصال. تحقق من ظهور رسالة نجاح المزامنة قبل إغلاق الصفحة، واحتفظ بنسخة احتياطية مستقلة.</div><div class="panel"><div class="panel-title">آخر القيود</div><div class="tablewrap"><table><thead><tr><th>رقم القيد</th><th>التاريخ</th><th>البيان</th><th>الحالة</th><th>الإجمالي</th></tr></thead><tbody>${db.journals.slice(-6).reverse().map(j=>`<tr><td>${esc(j.no)}</td><td>${esc(j.date)}</td><td>${esc(j.memo)}</td><td><span class="tag ${j.posted?'ok':''}">${j.posted?'مرحّل':'غير مرحّل'}</span></td><td class="num">${money(j.total)}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">لا توجد قيود حتى الآن</td></tr>'}</tbody></table></div></div>`}
 let officialChartCache=null;
 async function loadOfficialChart(){
