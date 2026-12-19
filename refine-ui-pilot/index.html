@@ -4612,14 +4612,30 @@ async function sysAdminRefresh(){try{await sysAdminStartSession();await sysAdmin
 function sysAdminGroupsOptions(selected=""){return sysAdminData.groups.filter(g=>g.is_active).map(g=>'<option value="'+esc(g.id)+'" '+(g.id===selected?'selected':'')+'>'+esc(g.group_name)+' ('+esc(g.group_code)+')</option>').join("")}
 function sysAdminUsersView(){
  const groups=sysAdminGroupsOptions();
- return '<div class="panel"><div class="panel-title">دعوة مستخدم جديد</div><div class="panel-body"><div class="sys-formrow"><div class="field"><label>البريد الإلكتروني</label><input id="sysInviteEmail" type="email" dir="ltr" placeholder="user@example.com"></div><div class="field"><label>الاسم الظاهر</label><input id="sysInviteName"></div><div class="field"><label>المجموعة</label><select id="sysInviteGroup"><option value="">اختر مجموعة</option>'+groups+'</select></div><div class="field"><label>الدور</label><select id="sysInviteRole"><option value="user">مستخدم</option><option value="viewer">مشاهد</option><option value="manager">مدير وحدة</option>'+(sysAdminProfile.role==="owner"?'<option value="admin">مدير نظام</option>':"")+'</select></div><button class="primary" onclick="sysAdminInviteUser()">إرسال دعوة</button></div><p class="sys-muted">تُرسل الدعوة إلى البريد عند ضغط الزر، ولا تُخزن كلمات مرور داخل قاعدة النظام. مالك النظام وحده يستطيع دعوة مدير نظام آخر.</p></div></div><div class="panel"><div class="panel-title">المستخدمون المسجلون ('+sysAdminData.users.length+')</div><div class="sys-table"><table><thead><tr><th>رقم المستخدم</th><th>الاسم</th><th>الدور</th><th>المجموعة</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>'+sysAdminData.users.map(u=>'<tr><td class="num">'+u.user_no+'</td><td>'+esc(u.display_name)+'</td><td>'+esc(u.role)+'</td><td>'+esc(sysAdminData.groups.find(g=>g.id===u.group_id)?.group_name||"—")+'</td><td><span class="tag '+(u.is_active?'ok':'bad')+'">'+(u.is_active?'نشط':'موقوف')+'</span></td><td>'+(u.user_no===1?'<span class="sys-muted">محمي — المستخدم الأساسي</span>':'<button onclick="sysAdminEditUser(\''+u.id+'\')">تعديل</button> <button class="danger" onclick="sysAdminToggleUser(\''+u.id+'\','+(!u.is_active)+')">'+(u.is_active?'إيقاف':'تفعيل')+'</button>')+'</td></tr>').join("")||'<tr><td colspan="6" class="empty">لا يوجد مستخدمون بعد</td></tr>'+'</tbody></table></div><div id="sysUserEditHost" class="panel-body"></div></div>';
+ return '<div class="panel"><div class="panel-title">إضافة مستخدم جديد</div><div class="panel-body"><div class="sys-formrow"><div class="field"><label>رقم المستخدم</label><input id="sysNewUserNo" value="يُخصص تلقائياً عند الحفظ" readonly></div><div class="field"><label>الاسم الظاهر</label><input id="sysNewUserName" maxlength="120" autocomplete="off"></div><div class="field"><label>المجموعة</label><select id="sysNewUserGroup"><option value="">اختر مجموعة</option>'+groups+'</select></div><div class="field"><label>الدور</label><select id="sysNewUserRole"><option value="user">مستخدم</option><option value="viewer">مشاهد</option><option value="manager">مدير وحدة</option>'+(sysAdminProfile.role==="owner"?'<option value="admin">مدير نظام</option>':"")+'</select></div><div class="field"><label>كلمة المرور الأولية</label><input id="sysNewUserPassword" type="password" minlength="12" autocomplete="new-password"></div><div class="field"><label>تأكيد كلمة المرور</label><input id="sysNewUserPasswordConfirm" type="password" minlength="12" autocomplete="new-password"></div><button class="primary" onclick="sysAdminCreateUser()">إنشاء المستخدم</button></div><p class="sys-muted">يُنشأ رقم المستخدم تلقائياً من الخادم. لا يُطلب بريد إلكتروني ولا يُعرض البريد الداخلي التقني للمستخدم. كلمة المرور لا تُحفظ في شاشة الصلاحيات.</p></div></div><div class="panel"><div class="panel-title">المستخدمون المسجلون ('+sysAdminData.users.length+')</div><div class="sys-table"><table><thead><tr><th>رقم المستخدم</th><th>الاسم</th><th>الدور</th><th>المجموعة</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>'+sysAdminData.users.map(u=>'<tr><td class="num">'+u.user_no+'</td><td>'+esc(u.display_name)+'</td><td>'+esc(u.role)+'</td><td>'+esc(sysAdminData.groups.find(g=>g.id===u.group_id)?.group_name||"—")+'</td><td><span class="tag '+(u.is_active?'ok':'bad')+'">'+(u.is_active?'نشط':'موقوف')+'</span></td><td>'+(u.user_no===1?'<span class="sys-muted">محمي — المستخدم الأساسي</span>':'<button onclick="sysAdminEditUser(\''+u.id+'\')">تعديل</button> <button class="danger" onclick="sysAdminToggleUser(\''+u.id+'\','+(!u.is_active)+')">'+(u.is_active?'إيقاف':'تفعيل')+'</button>')+'</td></tr>').join("")||'<tr><td colspan="6" class="empty">لا يوجد مستخدمون بعد</td></tr>'+'</tbody></table></div><div id="sysUserEditHost" class="panel-body"></div></div>';
 }
-async function sysAdminInviteUser(){
- const email=document.getElementById("sysInviteEmail")?.value.trim(),display_name=document.getElementById("sysInviteName")?.value.trim(),group_id=document.getElementById("sysInviteGroup")?.value,role=document.getElementById("sysInviteRole")?.value;
- if(!email||!display_name||!group_id)return sysAdminMsg("أكمل البريد والاسم والمجموعة.",true);
- const {data,error}=await sysAdminSb.functions.invoke("sys-admin-invite-user",{body:{email,display_name,group_id,role}});
- if(error||data?.error)return sysAdminMsg("تعذر إرسال الدعوة: "+(data?.error||error.message),true);
- await sysAdminRefresh();sysAdminMsg("تم إرسال دعوة المستخدم وإضافته برقم "+data.user_no+".");
+async function sysAdminCreateUser(){
+ const display_name=document.getElementById("sysNewUserName")?.value.trim();
+ const group_id=document.getElementById("sysNewUserGroup")?.value;
+ const role=document.getElementById("sysNewUserRole")?.value||"user";
+ const password=document.getElementById("sysNewUserPassword")?.value||"";
+ const confirmPassword=document.getElementById("sysNewUserPasswordConfirm")?.value||"";
+ if(!display_name||!group_id)return sysAdminMsg("أدخل الاسم واختر المجموعة.",true);
+ if(password.length<12)return sysAdminMsg("كلمة المرور يجب ألا تقل عن 12 حرفاً.",true);
+ if(password!==confirmPassword)return sysAdminMsg("تأكيد كلمة المرور غير مطابق.",true);
+ const button=document.querySelector("#sysAdminPanel button[onclick='sysAdminCreateUser()']");
+ if(button){button.disabled=true;button.textContent="جارٍ إنشاء المستخدم…";}
+ try{
+  const {data,error}=await sysAdminSb.functions.invoke("sys-admin-create-user",{body:{display_name,group_id,role,password}});
+  if(error||data?.error)throw new Error(data?.error||error.message||"USER_CREATE_FAILED");
+  document.getElementById("sysNewUserNo").value=String(data.user_no);
+  document.getElementById("sysNewUserPassword").value="";
+  document.getElementById("sysNewUserPasswordConfirm").value="";
+  document.getElementById("sysNewUserName").value="";
+  await sysAdminRefresh();
+  sysAdminMsg("تم إنشاء المستخدم بنجاح. رقم المستخدم: "+data.user_no+" — احتفظ بالرقم وكلمة المرور الأولية.");
+ }catch(e){sysAdminMsg("تعذر إنشاء المستخدم: "+e.message,true);}
+ finally{if(button){button.disabled=false;button.textContent="إنشاء المستخدم";}}
 }
 function sysAdminEditUser(id){
  const u=sysAdminData.users.find(x=>x.id===id);if(!u)return;
