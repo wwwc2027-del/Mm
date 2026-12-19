@@ -161,6 +161,12 @@ Deno.serve(async (req: Request) => {
     }
     const userNo = Number(numberData);
     if (!Number.isSafeInteger(userNo) || userNo < 1) return json(req, { error: "Invalid allocated user number" }, 500);
+    // Defense in depth: the platform owner's reserved numeric identity must
+    // never be issued through the ordinary company-user creation flow.
+    if (userNo === 900000001) {
+      console.error("erp-admin-users allocator returned reserved platform owner number");
+      return json(req, { error: "تعذر تخصيص رقم المستخدم؛ الرقم محجوز لإدارة المنصة." }, 503);
+    }
     const email = `u${userNo}@users.ofuq-erp.com`;
     const { data: created, error: createError } = await admin.auth.admin.createUser({
       email, password, email_confirm: true,
