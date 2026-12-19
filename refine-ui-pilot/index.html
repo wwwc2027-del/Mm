@@ -3745,7 +3745,9 @@ async function createManagedUser(){
  const permissions={dashboard:true};document.querySelectorAll('.perm:checked').forEach(x=>{if(!['accounting','reports','users'].includes(x.value))permissions[x.value]=true});
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<12){alert('أدخل بريداً إلكترونياً صحيحاً وكلمة مرور لا تقل عن 12 حرفاً');return}
  const {data,error}=await sb.functions.invoke('erp-admin-users',{body:{action:'create_user',email,password,permissions}});
- if(error||data?.error){alert('تعذر إنشاء المستخدم: '+(data?.error||error.message));return}
+ let createError=data?.error||'';
+ if(error?.context&&typeof error.context.json==='function'){try{const payload=await error.context.json();createError=payload?.error||payload?.message||createError}catch{}}
+ if(error||createError){alert('تعذر إنشاء المستخدم: '+(createError||error.message));return}
  alert('تم إنشاء المستخدم بالبريد الإلكتروني ومنحه الصلاحيات المحددة.');
  usersPage();
 }
