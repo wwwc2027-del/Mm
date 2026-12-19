@@ -102,46 +102,48 @@ Deno.serve(async (req: Request) => {
   }
 
   if (body.action === "create_user") {
-    const email = String(body.email || "").trim().toLowerCase();
-    const phone = String(body.phone || "").trim();
     const password = String(body.password || "");
     const permissions = normalizePermissions(body.permissions);
-    const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-    const validPhone = /^\+[1-9]\d{7,14}$/.test(phone);
-    if ((email && phone) || (!email && !phone) || (email && !validEmail) || (phone && !validPhone))
-      return json({ error: "Provide one valid email address or E.164 phone number" }, 400);
-    if (password.length < 12) return json({ error: "Password must be at least 12 characters" }, 400);
-    const createInput = email
-      ? { email, password, email_confirm: true }
-      : { phone, password, phone_confirm: true };
-    const { data: created, error: createError } = await admin.auth.admin.createUser(createInput);
+    if (password.length < 12) return json({ error: "كلمة المرور يجب ألا تقل عن 12 حرفاً" }, 400);
+    const { data: numberData, error: numberError } = await admin.rpc("erp_allocate_user_no");
+    if (numberError || !numberData) {
+      console.error("erp-admin-users number allocation failed", numberError?.message);
+      return json({ error: "تعذر تخصيص رقم مستخدم جديد" }, 500);
+    }
+    const userNo = Number(numberData);
+    if (!Number.isSafeInteger(userNo) || userNo < 1) return json({ error: "Invalid allocated user number" }, 500);
+    const email = `u${userNo}@users.ofuq-erp.com`;
+    const { data: created, error: createError } = await admin.auth.admin.createUser({
+      email, password, email_confirm: true,
+      user_metadata: { user_no: userNo, login_type: "numeric_user" },
+    });
     if (createError || !created.user) {
       const message = createError?.message || "User creation failed";
       const duplicate = /already registered|already exists|email_exists|user already/i.test(message);
-      if (duplicate) return json({ error: "هذا البريد الإلكتروني مسجل مسبقاً في النظام. استخدم بريداً إلكترونياً آخر." }, 409);
+      if (duplicate) return json({ error: "تعذر إنشاء الحساب بسبب تعارض في رقم المستخدم. أعد المحاولة." }, 409);
       console.error("erp-admin-users createUser failed", { code: createError?.code, message });
       return json({ error: "تعذر إنشاء الحساب في خدمة المصادقة: " + message }, 400);
     }
     const { error: insertError } = await admin.from("erp_user_access").insert({
-      user_id: created.user.id, workspace_id: workspaceId, role: "user", permissions,
+      user_id: created.user.id, user_no: userNo, workspace_id: workspaceId, role: "user", permissions,
     });
     if (insertError) {
       await admin.auth.admin.deleteUser(created.user.id);
-      return json({ error: "Could not assign initial access; account creation rolled back" }, 500);
+      return json({ error: "تعذر حفظ صلاحيات المستخدم؛ تم التراجع عن إنشاء الحساب." }, 500);
     }
     const { error: auditError } = await admin.from("erp_audit_log").insert({
       actor_id: caller.id, target_user_id: created.user.id,
-      action: "user_created", details: { email: email || null, phone: phone || null, permissions },
+      action: "user_created", details: { user_no: userNo, permissions },
     });
     if (auditError) {
       const { error: accessRollbackError } = await admin.from("erp_user_access")
         .delete().eq("user_id", created.user.id).eq("workspace_id", workspaceId);
       const { error: userRollbackError } = await admin.auth.admin.deleteUser(created.user.id);
       if (accessRollbackError || userRollbackError)
-        return json({ error: "Audit logging failed and account rollback needs administrator review" }, 500);
-      return json({ error: "Audit logging failed; account creation was rolled back" }, 500);
+        return json({ error: "فشل سجل التدقيق وتعذر التراجع الكامل؛ يلزم فحص المدير." }, 500);
+      return json({ error: "فشل سجل التدقيق وتم التراجع عن إنشاء المستخدم." }, 500);
     }
-    return json({ user_id: created.user.id, email: email || null, phone: phone || null, role: "user", permissions });
+    return json({ user_id: created.user.id, user_no: userNo, role: "user", permissions });
   }
 
   if (body.action === "set_permissions") {
@@ -171,7 +173,7 @@ Deno.serve(async (req: Request) => {
 
   if (body.action === "list_users") {
     const { data, error } = await admin.from("erp_user_access")
-      .select("user_id, role, permissions, workspace_id, created_at, updated_at").eq("workspace_id", workspaceId).order("created_at");
+      .select("user_id, user_no, role, permissions, workspace_id, created_at, updated_at").eq("workspace_id", workspaceId).order("created_at");
     if (error) return json({ error: error.message }, 400);
     return json({ users: data || [] });
   }
