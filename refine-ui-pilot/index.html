@@ -882,17 +882,24 @@ const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSe
 let ownerRecoveryPanelReady=false;
 function showOwnerRecoveryPanel(){
  const panel=document.getElementById('ownerRecoveryPanel');if(!panel)return;
+ const content=document.querySelector('.login-content');if(content)content.style.display='none';
  panel.style.display='block';
  const request=document.getElementById('ownerRecoveryRequestForm');if(request)request.hidden=true;
  const setForm=document.getElementById('ownerRecoverySetForm');if(setForm)setForm.hidden=false;
- const login=document.getElementById('loginForm');if(login)login.style.display='none';
 }
-function hideOwnerRecoveryPanel(){const panel=document.getElementById('ownerRecoveryPanel');if(panel)panel.style.display='none';const login=document.getElementById('loginForm');if(login)login.style.display='';}
+function hideOwnerRecoveryPanel(){
+ const panel=document.getElementById('ownerRecoveryPanel');if(panel)panel.style.display='none';
+ const content=document.querySelector('.login-content');if(content)content.style.display='';
+ const request=document.getElementById('ownerRecoveryRequestForm');if(request)request.hidden=false;
+ const setForm=document.getElementById('ownerRecoverySetForm');if(setForm)setForm.hidden=true;
+}
 function initOwnerRecoveryUI(){
  if(ownerRecoveryPanelReady)return;ownerRecoveryPanelReady=true;
- const open=document.getElementById('ownerRecoveryOpen');if(open)open.addEventListener('click',()=>{const p=document.getElementById('ownerRecoveryPanel');if(p)p.style.display='block';});
  const content=document.querySelector('.login-content');if(!content)return;
- const panel=document.createElement('section');panel.id='ownerRecoveryPanel';panel.style.cssText='display:none;border:1px solid #9eb5c7;background:#f4f8fb;padding:16px;margin:12px 0;text-align:right';
+ const panel=document.createElement('section');panel.id='ownerRecoveryPanel';panel.style.cssText='display:none;border:1px solid #9eb5c7;background:#f4f8fb;padding:16px;margin:12px;text-align:right;max-width:760px;width:calc(100% - 24px);box-sizing:border-box';
+ const card=document.querySelector('.login-card');if(card)card.appendChild(panel);
+ const open=document.getElementById('ownerRecoveryOpen');if(open)open.addEventListener('click',()=>{content.style.display='none';panel.style.display='block';});
+
  panel.innerHTML='<h3>استعادة كلمة مرور المالك</h3><form id="ownerRecoveryRequestForm"><p>أدخل البريد الإلكتروني المرتبط بحساب المالك لاستلام رابط الاستعادة.</p><div class="field"><label for="ownerRecoveryEmail">البريد الإلكتروني</label><input id="ownerRecoveryEmail" type="email" autocomplete="email" dir="ltr" required style="width:100%"></div><div id="ownerRecoveryRequestError" class="login-error" role="alert"></div><div class="login-actions"><button type="submit" class="primary">إرسال رابط الاستعادة</button><button type="button" id="ownerRecoveryClose">إغلاق</button></div></form><form id="ownerRecoverySetForm" hidden><p>بعد فتح رابط الاستعادة من بريدك، عيّن كلمة مرور جديدة.</p><div class="field"><label for="ownerRecoveryPassword">كلمة المرور الجديدة</label><input id="ownerRecoveryPassword" type="password" minlength="8" autocomplete="new-password" required></div><div class="field"><label for="ownerRecoveryConfirm">تأكيد كلمة المرور</label><input id="ownerRecoveryConfirm" type="password" minlength="8" autocomplete="new-password" required></div><div id="ownerRecoveryError" class="login-error" role="alert"></div><div class="login-actions"><button type="button" class="primary" id="ownerRecoverySave">حفظ كلمة المرور</button><button type="button" id="ownerRecoveryCancel">إلغاء</button></div></form>';
  content.appendChild(panel);
  panel.querySelector('#ownerRecoveryRequestForm').addEventListener('submit',requestOwnerPasswordRecovery);
