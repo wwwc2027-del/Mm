@@ -236,6 +236,9 @@ Deno.serve(async (req: Request) => {
       return json(req, { error: "Invalid user or role" }, 400);
     }
     if (userId === platformOwnerId) return json(req, { error: "OWNER_ACCOUNT_PROTECTED" }, 403);
+    if (nextRole === "admin" && !isPlatformOwner) {
+      return json(req, { error: "ONLY_PLATFORM_OWNER_CAN_CREATE_ADMINS" }, 403);
+    }
     const { data: target, error: targetError } = await admin.from("erp_user_access")
       .select("role").eq("user_id", userId).eq("workspace_id", workspaceId).maybeSingle();
     if (targetError || !target) return json(req, { error: "Target user not found" }, 404);
