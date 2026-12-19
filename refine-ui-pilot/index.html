@@ -740,200 +740,59 @@ nav details button:before{color:#168ba2}
 </script>
 <header><div class="brand"><div class="logo">أفـق</div><div><h1>نظام أفق لإدارة الموارد ERP</h1><small>نظام الإدارة المالية والإدارية المتكامل</small></div></div><div class="headinfo">الإصدار 2.0 — واجهة تشغيل محلية<br><span id="today"></span><button onclick="logout()">خروج</button></div></header>
 <div class="shell"><aside class="classic-tree"><div class="org"><b>قائمة البرامج الرئيسية</b><small>أفق ERP — إدارة الأنظمة</small></div><div class="ofuq-tree-search-wrap"><label for="ofuqTreeSearch">بحث في الفروع والشاشات</label><input id="ofuqTreeSearch" type="search" autocomplete="off" placeholder="اكتب اسم الشاشة أو النظام..."><small id="ofuqTreeSearchCount" aria-live="polite"></small></div><nav id="nav" aria-label="قائمة البرامج الرئيسية">
-<button data-page="accounts" data-direct-chart="1" class="chart-direct-link">📚 الدليل المحاسبي — شجرة الحسابات</button>
-
-<details open class="setup-root">
+<details class="main-program setup-root">
  <summary>تهيئة النظام</summary>
- <details class="setup-general">
-  <summary>تهيئة عامة</summary>
-  <button data-page="settings">بيانات المنشأة والفروع</button>
-  <button data-page="settings">السنة المالية والفترات</button>
-  <button data-page="settings">إعدادات التشغيل العامة</button>
-  <button data-page="users">المستخدمون والصلاحيات الأساسية</button>
-  <button data-page="audit">سجل تغييرات الإعدادات العامة</button>
+ <details class="setup-general"><summary>التهيئة العامة</summary>
+  <button data-page="settings">بيانات المنشأة والفروع</button><button data-page="settings">السنة المالية والفترات</button><button data-page="settings">إعدادات التشغيل العامة</button><button data-page="users">المستخدمون والصلاحيات الأساسية</button><button data-page="audit">سجل تغييرات الإعدادات العامة</button>
  </details>
- <details class="setup-gl">
-  <summary>تهيئة الأستاذ العام</summary>
-  <button data-page="accounts">الدليل المحاسبي وشجرة الحسابات</button>
-  <button data-page="glSetup" data-setup-list="accountTypes">أنواع الحسابات</button>
-  <button data-page="glSetup" data-setup-list="accountGroups">مجموعات الحسابات</button>
-  <button data-page="glSetup" data-setup-list="reportTypes">أنواع تقارير الحسابات</button>
-  <button data-page="glSetup" data-setup-list="costCenterTypes">أنواع مراكز التكلفة</button>
-  <button data-page="glSetup" data-setup-list="costCenters">دليل مراكز التكلفة</button>
-  <button data-page="glSetup" data-setup-list="costCenterGroups">مجموعات مراكز التكلفة</button>
-  <button data-page="glSetup" data-setup-list="fiscalPeriods">الفترات المالية</button>
-  <button data-page="glSetup" data-setup-list="voucherTypes">أنواع الوثائق والسندات</button>
-  <button data-page="glSetup" data-setup-list="currencies">العملات</button>
-  <button data-page="glSetup" data-setup-list="intermediaryAccounts">الحسابات الوسيطة</button>
-  <button data-page="glSetup" data-setup-list="cashboxes">تهيئة الصناديق</button>
-  <button data-page="glSetup" data-setup-list="banks">تهيئة البنوك</button>
+ <details class="setup-gl"><summary>تهيئة الأستاذ العام</summary>
+  <button data-page="accounts">الدليل المحاسبي وشجرة الحسابات</button><button data-page="glSetup" data-setup-list="accountTypes">أنواع الحسابات</button><button data-page="glSetup" data-setup-list="accountGroups">مجموعات الحسابات</button><button data-page="glSetup" data-setup-list="reportTypes">أنواع تقارير الحسابات</button><button data-page="glSetup" data-setup-list="costCenterTypes">أنواع مراكز التكلفة</button><button data-page="glSetup" data-setup-list="costCenters">دليل مراكز التكلفة</button><button data-page="glSetup" data-setup-list="costCenterGroups">مجموعات مراكز التكلفة</button><button data-page="glSetup" data-setup-list="fiscalPeriods">الفترات المالية</button><button data-page="glSetup" data-setup-list="voucherTypes">أنواع الوثائق والسندات</button><button data-page="glSetup" data-setup-list="currencies">العملات</button><button data-page="glSetup" data-setup-list="intermediaryAccounts">الحسابات الوسيطة</button><button data-page="glSetup" data-setup-list="cashboxes">تهيئة الصناديق</button><button data-page="glSetup" data-setup-list="banks">تهيئة البنوك</button>
  </details>
- <details class="setup-inventory">
-  <summary>تهيئة المخزون</summary>
-  <button data-page="stores" data-setup-master="itemGroups">مجموعات الأصناف</button>
-  <button data-page="stores" data-setup-master="units">وحدات القياس</button>
-  <button data-page="stores" data-setup-master="items">بيانات الأصناف</button>
-  <button data-page="stores" data-setup-master="warehouses">بيانات المخازن</button>
-  <button data-page="stores" data-setup-master="inventoryPolicies">سياسات تقييم وتكلفة المخزون</button>
-  <button data-page="glSetup" data-setup-master="inventoryAccounts">ربط حسابات المخزون</button>
+ <details class="setup-inventory"><summary>تهيئة المخزون</summary>
+  <button data-page="stores" data-setup-master="itemGroups">مجموعات الأصناف</button><button data-page="stores" data-setup-master="units">وحدات القياس</button><button data-page="stores" data-setup-master="items">بيانات الأصناف</button><button data-page="stores" data-setup-master="warehouses">بيانات المخازن</button><button data-page="stores" data-setup-master="inventoryPolicies">سياسات تقييم وتكلفة المخزون</button><button data-page="glSetup" data-setup-master="inventoryAccounts">ربط حسابات المخزون</button>
  </details>
- <details class="setup-suppliers">
-  <summary>تهيئة الموردين</summary>
-  <button data-page="purchases" data-setup-master="supplierGroups">مجموعات الموردين</button>
-  <button data-page="purchases" data-setup-master="suppliers">بيانات الموردين</button>
-  <button data-page="purchases" data-setup-master="supplierReps">بيانات مندوبي الموردين</button>
-  <button data-page="settings" data-setup-master="paymentTerms">شروط وطرق السداد</button>
-  <button data-page="glSetup" data-setup-master="supplierAccounts">ربط حسابات الموردين</button>
+ <details class="setup-suppliers"><summary>تهيئة الموردين</summary>
+  <button data-page="purchases" data-setup-master="supplierGroups">مجموعات الموردين</button><button data-page="purchases" data-setup-master="suppliers">بيانات الموردين</button><button data-page="purchases" data-setup-master="supplierReps">بيانات مندوبي الموردين</button><button data-page="settings" data-setup-master="paymentTerms">شروط وطرق السداد</button><button data-page="glSetup" data-setup-master="supplierAccounts">ربط حسابات الموردين</button>
  </details>
- <details class="setup-customers">
-  <summary>تهيئة العملاء</summary>
-  <button data-page="sales" data-setup-master="customerAreas">بيانات المناطق</button>
-  <button data-page="sales" data-setup-master="customerGroups">مجموعات العملاء</button>
-  <button data-page="sales" data-setup-master="customers">بيانات العملاء</button>
-  <button data-page="sales" data-setup-master="collectors">المحصلون</button>
-  <button data-page="sales" data-setup-master="salesReps">بيانات مندوبي المبيعات</button>
-  <button data-page="settings" data-setup-master="paymentTerms">شروط وطرق السداد</button>
-  <button data-page="glSetup" data-setup-master="customerAccounts">ربط حسابات العملاء</button>
+ <details class="setup-customers"><summary>تهيئة العملاء</summary>
+  <button data-page="sales" data-setup-master="customerAreas">بيانات المناطق</button><button data-page="sales" data-setup-master="customerGroups">مجموعات العملاء</button><button data-page="sales" data-setup-master="customers">بيانات العملاء</button><button data-page="sales" data-setup-master="collectors">المحصلون</button><button data-page="sales" data-setup-master="salesReps">بيانات مندوبي المبيعات</button><button data-page="settings" data-setup-master="paymentTerms">شروط وطرق السداد</button><button data-page="glSetup" data-setup-master="customerAccounts">ربط حسابات العملاء</button>
  </details>
 </details>
-
-<details open>
- <summary>إدارة النظم</summary>
- <details><summary>مدخلات إدارة النظم</summary>
-  <button data-page="users">المستخدمون</button>
-  <button data-page="users">مجموعات المستخدمين</button>
-  <button data-page="users">صلاحيات الشاشات والعمليات</button>
-  <button data-page="settings">إعدادات النظام</button>
- </details>
- <details><summary>عمليات إدارة النظم</summary>
-  <button data-page="backup">النسخ الاحتياطي والاستعادة</button>
-  <button data-page="audit">مراجعة وتدقيق البيانات</button>
- </details>
- <details><summary>تقارير إدارة النظم</summary>
-  <button data-page="audit">سجل تدقيق المستخدمين</button>
-  <button data-page="audit">متابعة جلسات المستخدمين</button>
- </details>
+<details class="main-program"><summary>إدارة النظام</summary>
+ <details><summary>مدخلات إدارة النظام</summary><button data-page="users">المستخدمون</button><button data-page="users">مجموعات المستخدمين</button><button data-page="users">صلاحيات الشاشات والعمليات</button><button data-page="settings">إعدادات النظام</button></details>
+ <details><summary>عمليات إدارة النظام</summary><button data-page="backup">النسخ الاحتياطي والاستعادة</button><button data-page="audit">مراجعة وتدقيق البيانات</button></details>
+ <details><summary>تقارير إدارة النظام</summary><button data-page="audit">سجل تدقيق المستخدمين</button><button data-page="audit">متابعة جلسات المستخدمين</button></details>
 </details>
-
-<details open>
- <summary>نظام إدارة الحسابات</summary>
- <details><summary>مدخلات الحسابات</summary>
-  <button data-page="accounts">الدليل المحاسبي وشجرة الحسابات</button>
-  <button data-page="glSetup" data-setup-list="costCenters">مراكز التكلفة</button>
-  <button data-page="glSetup" data-setup-list="currencies">العملات</button>
-  <button data-page="glSetup" data-setup-list="voucherTypes">أنواع السندات والوثائق</button>
-  <button data-page="opening">الأرصدة الافتتاحية</button>
- </details>
- <details><summary>عمليات الحسابات</summary>
-  <button data-page="journal">القيود اليومية</button>
-  <button data-page="receipts">سندات القبض</button>
-  <button data-page="payments">سندات الصرف</button>
-  <button data-page="cheques">أوراق القبض والدفع والشيكات</button>
-  <button data-page="banks">الصناديق والبنوك والتحويلات</button>
-  <button data-page="ledger">ترحيل ومراجعة الأستاذ</button>
- </details>
- <details><summary>تقارير الحسابات</summary>
-  <button data-page="ledger">كشف الحساب والأستاذ العام</button>
-  <button data-page="reports">ميزان المراجعة</button>
-  <button data-page="reports">قائمة الدخل</button>
-  <button data-page="reports">الميزانية العمومية</button>
-  <button data-page="reports">التدفقات النقدية</button>
- </details>
+<details class="main-program"><summary>نظام إدارة الحسابات</summary>
+ <details><summary>مدخلات الأستاذ العام</summary><button data-page="accounts">الدليل المحاسبي وشجرة الحسابات</button><button data-page="glSetup" data-setup-list="costCenters">مراكز التكلفة</button><button data-page="glSetup" data-setup-list="currencies">العملات</button><button data-page="glSetup" data-setup-list="voucherTypes">أنواع السندات والوثائق</button><button data-page="opening">الأرصدة الافتتاحية</button></details>
+ <details><summary>عمليات الأستاذ العام</summary><button data-page="journal">القيود اليومية</button><button data-page="receipts">سندات القبض</button><button data-page="payments">سندات الصرف</button><button data-page="cheques">أوراق القبض والدفع والشيكات</button><button data-page="banks">الصناديق والبنوك والتحويلات</button></details>
+ <details><summary>تقارير الأستاذ العام</summary><button data-page="ledger">كشف الحساب والأستاذ العام</button><button data-page="reports">ميزان المراجعة</button><button data-page="reports">قائمة الدخل</button><button data-page="reports">الميزانية العمومية</button><button data-page="reports">التدفقات النقدية</button></details>
+ <details><summary>الترحيل</summary><button data-page="ledger">ترحيل ومراجعة الأستاذ</button><button data-page="ledger">مراجعة القيود غير المرحلة</button></details>
 </details>
-
-<details open>
- <summary>نظام المخازن</summary>
- <details><summary>مدخلات المخازن</summary>
-  <button data-page="stores">بيانات الأصناف</button>
-  <button data-page="stores">مجموعات الأصناف</button>
-  <button data-page="stores">بيانات المخازن</button>
-  <button data-page="stores">وحدات القياس</button>
- </details>
- <details><summary>عمليات المخازن</summary>
-  <button data-page="inventoryIssue">أمر الصرف المخزني (IASINVT003)</button>
-  <button data-page="stores">أذون الاستلام والإضافة</button>
-  <button data-page="stores">التحويلات بين المخازن</button>
-  <button data-page="stores">الجرد والتسويات المخزنية</button>
-  <button data-page="stores">حركة الأصناف</button>
- </details>
- <details><summary>تقارير المخازن</summary>
-  <button data-page="reports">أرصدة المخزون</button>
-  <button data-page="reports">كارت الصنف</button>
-  <button data-page="reports">تقارير حركة المخزون</button>
- </details>
+<details class="main-program"><summary>نظام إدارة المخازن</summary>
+ <details><summary>مدخلات المخزون</summary><button data-page="stores">بيانات الأصناف</button><button data-page="stores">مجموعات الأصناف</button><button data-page="stores">بيانات المخازن</button><button data-page="stores">وحدات القياس</button></details>
+ <details><summary>عمليات المخزون</summary><button data-page="inventoryIssue">أمر الصرف المخزني (IASINVT003)</button><button data-page="stores">أذون الاستلام والإضافة</button><button data-page="stores">التحويلات بين المخازن</button><button data-page="stores">الجرد والتسويات المخزنية</button><button data-page="stores">حركة الأصناف</button></details>
+ <details><summary>تقارير المخزون</summary><button data-page="reports">أرصدة المخزون</button><button data-page="reports">كارت الصنف</button><button data-page="reports">تقارير حركة المخزون</button></details>
 </details>
-
-<details open>
- <summary>نظام الموردين والمشتريات</summary>
- <details><summary>مدخلات الموردين</summary>
-  <button data-page="purchases">بيانات الموردين</button>
-  <button data-page="purchases">مجموعات الموردين</button>
-  <button data-page="purchases">بيانات المندوبين</button>
-  <button data-page="purchases">شروط وطرق السداد</button>
- </details>
- <details><summary>عمليات الموردين</summary>
-  <button data-page="purchases">طلبات الشراء وأوامر الشراء</button>
-  <button data-page="purchases">فواتير المشتريات</button>
-  <button data-page="purchases">مرتجعات المشتريات</button>
-  <button data-page="payments">مدفوعات الموردين</button>
- </details>
- <details><summary>تقارير الموردين</summary>
-  <button data-page="reports">كشف حساب المورد</button>
-  <button data-page="reports">أعمار الديون للموردين</button>
-  <button data-page="reports">تقارير المشتريات</button>
- </details>
+<details class="main-program"><summary>نظام إدارة المشتريات والموردين</summary>
+ <details><summary>مدخلات الموردين</summary><button data-page="purchases">بيانات الموردين</button><button data-page="purchases">مجموعات الموردين</button><button data-page="purchases">بيانات المندوبين</button><button data-page="purchases">شروط وطرق السداد</button></details>
+ <details><summary>عمليات المشتريات والموردين</summary><button data-page="purchases">طلبات الشراء وأوامر الشراء</button><button data-page="purchases">فواتير المشتريات</button><button data-page="purchases">مرتجعات المشتريات</button><button data-page="payments">مدفوعات الموردين</button></details>
+ <details><summary>تقارير المشتريات والموردين</summary><button data-page="reports">كشف حساب المورد</button><button data-page="reports">أعمار الديون للموردين</button><button data-page="reports">تقارير المشتريات</button></details>
 </details>
-
-<details open class="customer-menu">
- <summary>نظام العملاء</summary>
- <details class="customer-inputs" open>
-  <summary>مدخلات العملاء</summary>
-  <button data-page="sales" class="customer-file">بيانات المناطق</button>
-  <button data-page="sales" class="customer-file">مجموعة العملاء</button>
-  <button data-page="sales" class="customer-file">المحصلون</button>
-  <button data-page="sales" class="customer-file">بيانات مندوبي المبيعات</button>
-  <button data-page="sales" class="customer-file">بيانات العملاء</button>
-  <button data-page="stores" class="customer-file">الأصناف المطلوبة</button>
-  <button data-page="sales" class="customer-file">المخطط الشهري للأصناف</button>
-  <button data-page="sales" class="customer-file">المخطط الشهري للعملاء</button>
-  <button data-page="sales" class="customer-file">المخطط الشهري للعملاء / الأصناف</button>
-  <button data-page="sales" class="customer-file">مخطط التحصيل</button>
- </details>
- <details class="customer-operations"><summary>عمليات العملاء</summary>
-  <button data-page="sales">عروض الأسعار وطلبات العملاء</button>
-  <button data-page="sales">فواتير المبيعات</button>
-  <button data-page="sales">مرتجعات المبيعات</button>
-  <button data-page="receipts">سندات قبض العملاء</button>
- </details>
- <details class="customer-reports"><summary>تقارير العملاء</summary>
-  <button data-page="reports">كشف حساب العميل</button>
-  <button data-page="reports">أعمار ديون العملاء</button>
-  <button data-page="reports">تقارير المبيعات والتحصيل</button>
- </details>
+<details class="main-program"><summary>نظام إدارة المبيعات والعملاء</summary>
+ <details><summary>مدخلات العملاء</summary><button data-page="sales">بيانات المناطق</button><button data-page="sales">مجموعة العملاء</button><button data-page="sales">المحصلون</button><button data-page="sales">بيانات مندوبي المبيعات</button><button data-page="sales">بيانات العملاء</button><button data-page="stores">الأصناف المطلوبة</button><button data-page="sales">المخطط الشهري للأصناف</button><button data-page="sales">المخطط الشهري للعملاء</button><button data-page="sales">المخطط الشهري للعملاء / الأصناف</button><button data-page="sales">مخطط التحصيل</button></details>
+ <details><summary>عمليات المبيعات والعملاء</summary><button data-page="sales">عروض الأسعار وطلبات العملاء</button><button data-page="sales">فواتير المبيعات</button><button data-page="sales">مرتجعات المبيعات</button><button data-page="receipts">سندات قبض العملاء</button></details>
+ <details><summary>تقارير المبيعات والعملاء</summary><button data-page="reports">كشف حساب العميل</button><button data-page="reports">أعمار ديون العملاء</button><button data-page="reports">تقارير المبيعات والتحصيل</button></details>
 </details>
-
-<details><summary>نظام الموارد البشرية</summary>
- <details><summary>مدخلات الموارد البشرية</summary><button data-page="hr">ملفات الموظفين والبيانات الوظيفية</button></details>
- <details><summary>عمليات الموارد البشرية</summary><button data-page="hr">الرواتب وشؤون الموظفين</button></details>
- <details><summary>تقارير الموارد البشرية</summary><button data-page="reports">تقارير الموظفين والرواتب</button></details>
+<details class="main-program"><summary>نظام إدارة المعلومات</summary>
+ <details><summary>الموارد البشرية</summary><button data-page="hr">ملفات الموظفين والبيانات الوظيفية</button><button data-page="hr">الرواتب وشؤون الموظفين</button><button data-page="reports">تقارير الموظفين والرواتب</button></details>
+ <details><summary>الأصول الثابتة</summary><button data-page="assets">دليل الأصول</button><button data-page="assets">الإضافات والاستبعادات والإهلاك</button><button data-page="reports">تقارير الأصول والإهلاك</button></details>
+ <details><summary>المشاريع والتكاليف</summary><button data-page="projects">دليل المشاريع ومراكز التكلفة</button><button data-page="projects">حركة وتكاليف المشاريع</button><button data-page="reports">تقارير تكاليف المشاريع</button></details>
+ <details><summary>النظام الصناعي</summary><button data-page="manufacturing">تعريف المعامل والورش</button><button data-page="manufacturing">أوامر الإنتاج والتشغيل</button><button data-page="reports">تقارير الإنتاج</button></details>
+ <details><summary>التقارير والمعلومات</summary><button data-page="reports">التقارير والمؤشرات</button><button data-page="audit">تقارير التدقيق</button></details>
 </details>
-<details><summary>نظام الأصول</summary>
- <details><summary>مدخلات الأصول</summary><button data-page="assets">دليل الأصول</button></details>
- <details><summary>عمليات الأصول</summary><button data-page="assets">الإضافات والاستبعادات والإهلاك</button></details>
- <details><summary>تقارير الأصول</summary><button data-page="reports">تقارير الأصول والإهلاك</button></details>
-</details>
-<details><summary>نظام المشاريع والتكاليف</summary>
- <details><summary>مدخلات المشاريع</summary><button data-page="projects">دليل المشاريع ومراكز التكلفة</button></details>
- <details><summary>عمليات المشاريع</summary><button data-page="projects">حركة وتكاليف المشاريع</button></details>
- <details><summary>تقارير المشاريع</summary><button data-page="reports">تقارير تكاليف المشاريع</button></details>
-</details>
-<details><summary>النظام الصناعي</summary>
- <details><summary>مدخلات النظام الصناعي</summary><button data-page="manufacturing">تعريف المعامل والورش</button></details>
- <details><summary>عمليات النظام الصناعي</summary><button data-page="manufacturing">أوامر الإنتاج والتشغيل</button></details>
- <details><summary>تقارير النظام الصناعي</summary><button data-page="reports">تقارير الإنتاج</button></details>
-</details>
-<details><summary>التقارير والمعلومات</summary>
- <details><summary>تقارير الإدارة العامة</summary><button data-page="reports">التقارير والمؤشرات</button><button data-page="audit">تقارير التدقيق</button></details>
+<details class="main-program"><summary>الشاشات المساعدة</summary>
+ <button data-page="accounts" data-direct-chart="1">الدليل المحاسبي — شجرة الحسابات</button><button data-page="settings">إعدادات عامة</button><button data-page="audit">سجل التدقيق</button><button data-page="reports">مركز التقارير</button>
 </details>
 </nav></aside>
 <main><div class="toolbar classic-toolbar"><div class="crumb" id="pageTitle">لوحة التحكم الرئيسية</div><div class="actions"><button onclick="showPage('home')">⌂ الرئيسية</button><button onclick="showPage('journal')">＋ قيد جديد</button><button onclick="window.print()">▤ طباعة</button><button onclick="showShortcutHelp()">؟ تعليمات</button><button onclick="showPage('home')">↩ خروج</button></div></div><div id="view"></div></main></div>
