@@ -48,7 +48,7 @@ Deno.serve(async (req: Request) => {
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data, error } = await admin.rpc("erp_bootstrap_platform_owner", { p_user_id: authData.user.id });
   if (error) {
-    const known = ["PLATFORM_OWNER_ALREADY_INITIALIZED", "OWNER_ERP_ACCESS_REQUIRED"];
+    const known = ["PLATFORM_OWNER_ALREADY_INITIALIZED", "OWNER_ERP_ACCESS_REQUIRED", "OWNER_ADMIN_ACCESS_REQUIRED"];
     const code = known.find((item) => error.message.includes(item));
     if (code) return reply(req, code === "PLATFORM_OWNER_ALREADY_INITIALIZED" ? 409 : 403, { error: code });
     console.error("erp-owner-bootstrap failed", { code: error.code, message: error.message });
