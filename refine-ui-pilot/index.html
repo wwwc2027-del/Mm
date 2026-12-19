@@ -897,9 +897,9 @@ function initOwnerRecoveryUI(){
  const content=document.querySelector('.login-content');
  if(content){
   const panel=document.createElement('section');panel.id='ownerRecoveryPanel';panel.style.cssText='display:none;grid-column:1/-1;border:1px solid #9eb5c7;background:#f4f8fb;padding:16px;margin-top:10px';
-  panel.innerHTML='<h3 style="margin:0 0 10px">تعيين كلمة مرور جديدة للمالك</h3><p>اكتب كلمة مرور جديدة لا تقل عن 8 أحرف، ثم أكدها.</p><form id="ownerRecoveryForm"><div class="login-fields"><div class="field"><label for="ownerRecoveryPassword">كلمة المرور الجديدة</label><input id="ownerRecoveryPassword" type="password" minlength="8" autocomplete="new-password" required></div><div class="field"><label for="ownerRecoveryConfirm">تأكيد كلمة المرور</label><input id="ownerRecoveryConfirm" type="password" minlength="8" autocomplete="new-password" required></div></div><div id="ownerRecoveryError" class="login-error" role="alert"></div><div class="login-actions"><button type="submit" class="primary">حفظ كلمة المرور</button><button type="button" id="ownerRecoveryCancel">إلغاء</button></div></form>';
+  panel.innerHTML='<h3 style="margin:0 0 10px">تعيين كلمة مرور جديدة للمالك</h3><p>اكتب كلمة مرور جديدة لا تقل عن 8 أحرف، ثم أكدها.</p><div class="login-fields"><div class="field"><label for="ownerRecoveryPassword">كلمة المرور الجديدة</label><input id="ownerRecoveryPassword" type="password" minlength="8" autocomplete="new-password" required></div><div class="field"><label for="ownerRecoveryConfirm">تأكيد كلمة المرور</label><input id="ownerRecoveryConfirm" type="password" minlength="8" autocomplete="new-password" required></div></div><div id="ownerRecoveryError" class="login-error" role="alert"></div><div class="login-actions"><button type="button" class="primary" id="ownerRecoverySave">حفظ كلمة المرور</button><button type="button" id="ownerRecoveryCancel">إلغاء</button></div>';
   content.appendChild(panel);
-  panel.querySelector('#ownerRecoveryForm').addEventListener('submit',saveOwnerRecoveryPassword);
+  panel.querySelector('#ownerRecoverySave').addEventListener('click',saveOwnerRecoveryPassword);
   panel.querySelector('#ownerRecoveryCancel').addEventListener('click',async()=>{await sb.auth.signOut();hideOwnerRecoveryPanel();history.replaceState(null,'',location.pathname);});
  }
 }
@@ -912,8 +912,7 @@ async function requestOwnerPasswordRecovery(){
  if(error){document.getElementById('loginError').textContent='تعذر إرسال رابط الاستعادة: '+error.message;return;}
  document.getElementById('loginError').textContent='إذا كان العنوان مرتبطاً بحساب المالك، فسيصلك رابط الاستعادة. افحص صندوق الوارد والرسائل غير المرغوب فيها.';
 }
-async function saveOwnerRecoveryPassword(event){
- event.preventDefault();
+async function saveOwnerRecoveryPassword(){
  const p=document.getElementById('ownerRecoveryPassword').value;
  const c=document.getElementById('ownerRecoveryConfirm').value;
  const err=document.getElementById('ownerRecoveryError');err.textContent='';
