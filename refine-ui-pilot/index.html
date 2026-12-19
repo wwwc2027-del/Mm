@@ -732,34 +732,57 @@ nav details button:before{color:#168ba2}
 <div class="shell"><aside class="classic-tree"><div class="org"><b>قائمة البرامج الرئيسية</b><small>أفق ERP — إدارة الأنظمة</small></div><div class="ofuq-tree-search-wrap"><label for="ofuqTreeSearch">بحث في الفروع والشاشات</label><input id="ofuqTreeSearch" type="search" autocomplete="off" placeholder="اكتب اسم الشاشة أو النظام..."><small id="ofuqTreeSearchCount" aria-live="polite"></small></div><nav id="nav" aria-label="قائمة البرامج الرئيسية">
 <button data-page="accounts" data-direct-chart="1" class="chart-direct-link">📚 الدليل المحاسبي — شجرة الحسابات</button>
 
-<details open>
+<details open class="setup-root">
  <summary>تهيئة النظام</summary>
- <details><summary>مدخلات التهيئة العامة</summary>
+ <details class="setup-general">
+  <summary>تهيئة عامة</summary>
   <button data-page="settings">بيانات المنشأة والفروع</button>
   <button data-page="settings">السنة المالية والفترات</button>
-  <button data-page="glSetup">العملات وأنواع الوثائق</button>
+  <button data-page="settings">إعدادات التشغيل العامة</button>
+  <button data-page="users">المستخدمون والصلاحيات الأساسية</button>
+  <button data-page="audit">سجل تغييرات الإعدادات العامة</button>
  </details>
- <details><summary>عمليات التهيئة العامة</summary>
-  <button data-page="settings">إعدادات التشغيل</button>
-  <button data-page="users">إدارة المستخدمين والصلاحيات</button>
- </details>
- <details><summary>تقارير التهيئة العامة</summary>
-  <button data-page="audit">سجل تغييرات الإعدادات</button>
- </details>
- <details><summary>تهيئة الأستاذ العام</summary>
-  <button data-page="glSetup">متغيرات الأستاذ العام</button>
+ <details class="setup-gl">
+  <summary>تهيئة الأستاذ العام</summary>
+  <button data-page="accounts">الدليل المحاسبي وشجرة الحسابات</button>
   <button data-page="glSetup" data-setup-list="accountTypes">أنواع الحسابات</button>
-  <button data-page="glSetup" data-setup-list="reportTypes">أنواع تقارير الحسابات</button>
   <button data-page="glSetup" data-setup-list="accountGroups">مجموعات الحسابات</button>
+  <button data-page="glSetup" data-setup-list="reportTypes">أنواع تقارير الحسابات</button>
   <button data-page="glSetup" data-setup-list="costCenterTypes">أنواع مراكز التكلفة</button>
-  <button data-page="glSetup" data-setup-list="fiscalPeriods">فترات النظام</button>
-  <button data-page="glSetup" data-setup-list="voucherTypes">أنواع الوثائق</button>
+  <button data-page="glSetup" data-setup-list="costCenters">دليل مراكز التكلفة</button>
+  <button data-page="glSetup" data-setup-list="costCenterGroups">مجموعات مراكز التكلفة</button>
+  <button data-page="glSetup" data-setup-list="fiscalPeriods">الفترات المالية</button>
+  <button data-page="glSetup" data-setup-list="voucherTypes">أنواع الوثائق والسندات</button>
   <button data-page="glSetup" data-setup-list="currencies">العملات</button>
   <button data-page="glSetup" data-setup-list="intermediaryAccounts">الحسابات الوسيطة</button>
   <button data-page="glSetup" data-setup-list="cashboxes">تهيئة الصناديق</button>
   <button data-page="glSetup" data-setup-list="banks">تهيئة البنوك</button>
-  <button data-page="glSetup" data-setup-list="costCenters">دليل مراكز التكلفة</button>
-  <button data-page="glSetup" data-setup-list="costCenterGroups">مجموعات مراكز التكلفة</button>
+ </details>
+ <details class="setup-inventory">
+  <summary>تهيئة المخزون</summary>
+  <button data-page="stores">مجموعات الأصناف</button>
+  <button data-page="stores">وحدات القياس</button>
+  <button data-page="stores">بيانات الأصناف</button>
+  <button data-page="stores">بيانات المخازن</button>
+  <button data-page="stores">سياسات تقييم وتكلفة المخزون</button>
+  <button data-page="stores">ربط حسابات المخزون</button>
+ </details>
+ <details class="setup-suppliers">
+  <summary>تهيئة الموردين</summary>
+  <button data-page="purchases">مجموعات الموردين</button>
+  <button data-page="purchases">بيانات الموردين</button>
+  <button data-page="purchases">بيانات مندوبي الموردين</button>
+  <button data-page="purchases">شروط وطرق السداد</button>
+  <button data-page="purchases">ربط حسابات الموردين</button>
+ </details>
+ <details class="setup-customers">
+  <summary>تهيئة العملاء</summary>
+  <button data-page="sales">بيانات المناطق</button>
+  <button data-page="sales">مجموعات العملاء</button>
+  <button data-page="sales">بيانات العملاء</button>
+  <button data-page="sales">المحصلون ومندوبو المبيعات</button>
+  <button data-page="sales">شروط وطرق السداد</button>
+  <button data-page="sales">ربط حسابات العملاء</button>
  </details>
 </details>
 
