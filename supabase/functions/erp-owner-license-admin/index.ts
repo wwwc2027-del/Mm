@@ -39,6 +39,16 @@ Deno.serve(async (req: Request) => {
   let body: Record<string, unknown>;
   try { body = await req.json(); } catch { return reply(req, 400, { error: "INVALID_JSON" }); }
 
+  if (body.action === "create_company") {
+    const companyName = String(body.company_name || "").trim();
+    if (!companyName || companyName.length > 160) return reply(req, 400, { error: "COMPANY_NAME_REQUIRED" });
+    const { data: company, error } = await admin.from("erp_workspaces")
+      .insert({ owner_id: control.owner_user_id, name: companyName })
+      .select("id,name,created_at").single();
+    if (error || !company) return reply(req, 409, { error: error?.message || "COMPANY_CREATE_FAILED" });
+    return reply(req, 200, { success: true, company });
+  }
+
   if (body.action === "list_companies") {
     const { data: workspaces, error } = await admin.from("erp_workspaces")
       .select("id,name,created_at").order("created_at", { ascending: true });
