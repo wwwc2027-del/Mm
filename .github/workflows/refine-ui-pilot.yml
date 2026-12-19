@@ -5,8 +5,16 @@ on:
     branches:
       - refine-ui-pilot
       - integration/pr-45-safe-merge
+      - integration/owner-license-rbac-safe
     paths:
       - "refine-ui-pilot/**"
+      - "supabase/functions/erp-admin-users/**"
+      - "supabase/functions/erp-owner-license-admin/**"
+      - "supabase/functions/erp-license-status/**"
+      - "supabase/functions/erp-ai-assistant/**"
+      - "supabase/functions/erp-company-pos-points/**"
+      - "supabase/functions/erp-owner-bootstrap/**"
+      - "supabase/migrations/**"
       - ".github/workflows/refine-ui-pilot.yml"
   pull_request:
     branches:
@@ -38,6 +46,10 @@ jobs:
       - run: node scripts/check-inline-scripts.mjs
       - run: npm install
       - run: npm run build
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno check --node-modules-dir=auto ../supabase/functions/erp-admin-users/index.ts ../supabase/functions/erp-owner-license-admin/index.ts ../supabase/functions/erp-license-status/index.ts ../supabase/functions/erp-ai-assistant/index.ts ../supabase/functions/erp-company-pos-points/index.ts ../supabase/functions/erp-owner-bootstrap/index.ts
       - name: Upload built preview
         uses: actions/upload-artifact@v4
         with:
