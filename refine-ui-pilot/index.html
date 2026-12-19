@@ -3749,6 +3749,7 @@ async function createManagedUser(){
  let createError=data?.error||'';
  if(error?.context&&typeof error.context.json==='function'){try{const payload=await error.context.json();createError=payload?.error||payload?.message||createError}catch{}}
  if(error||createError){alert('تعذر إنشاء المستخدم: '+(createError||error.message));return}
+ const numberField=document.getElementById('newUserNo');if(numberField)numberField.value=String(data.user_no||'');
  alert('تم إنشاء المستخدم بنجاح. رقم المستخدم: '+data.user_no+' — احتفظ بالرقم لتسجيل الدخول.');
  usersPage();
 }
