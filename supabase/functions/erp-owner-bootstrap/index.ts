@@ -29,8 +29,10 @@ Deno.serve(async (req: Request) => {
   const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const bootstrapToken = Deno.env.get("ERP_OWNER_BOOTSTRAP_TOKEN");
+  // Independently pin the one permitted owner account; admin role + bootstrap token alone are not identity proof.
+  const permittedOwnerUserId = Deno.env.get("ERP_PLATFORM_OWNER_AUTH_USER_ID") || "";
   const authHeader = req.headers.get("Authorization") || "";
-  if (!url || !anonKey || !serviceKey || !bootstrapToken || bootstrapToken.length < 32) {
+  if (!url || !anonKey || !serviceKey || !bootstrapToken || bootstrapToken.length < 32 || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(permittedOwnerUserId)) {
     return reply(req, 503, { error: "OWNER_BOOTSTRAP_NOT_CONFIGURED" });
   }
   if (!authHeader.startsWith("Bearer ")) return reply(req, 401, { error: "AUTH_REQUIRED" });
@@ -44,6 +46,11 @@ Deno.serve(async (req: Request) => {
   });
   const { data: authData, error: authError } = await auth.auth.getUser();
   if (authError || !authData.user) return reply(req, 401, { error: "AUTH_REQUIRED" });
+
+  // Fail closed: only the pre-verified Auth user may claim platform ownership.
+  if (authData.user.id.toLowerCase() !== permittedOwnerUserId.toLowerCase()) {
+    return reply(req, 403, { error: "OWNER_IDENTITY_MISMATCH" });
+  }
 
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data, error } = await admin.rpc("erp_bootstrap_platform_owner", { p_user_id: authData.user.id });
