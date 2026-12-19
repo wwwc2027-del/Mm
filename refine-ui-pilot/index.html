@@ -2061,9 +2061,22 @@ async function inventoryIssueSecondPrint(){
  w.document.close();
 }
 
-function inventoryItemModal(id=''){
- inventoryInit();const x=db.inventoryItems.find(a=>a.id===id)||{code:'',name:'',unit:'قطعة',opening:0,reorder:0,cost:0};
- openModal(id?'تعديل صنف':'إضافة صنف',`<div class="formgrid"><label>رمز الصنف<input id="itCode" value="${esc(x.code)}"></label><label>اسم الصنف<input id="itName" value="${esc(x.name)}"></label><label>وحدة القياس<input id="itUnit" value="${esc(x.unit)}"></label><label>الرصيد الافتتاحي<input id="itOpening" type="number" min="0" step="0.001" value="${x.opening}"></label><label>حد إعادة الطلب<input id="itReorder" type="number" min="0" step="0.001" value="${x.reorder}"></label><label>تكلفة الوحدة<input id="itCost" type="number" min="0" step="0.01" value="${x.cost}"></label></div>`,async()=>{
+async function inventoryItemModal(id=''){
+ inventoryInit();
+ const x=db.inventoryItems.find(a=>a.id===id)||{code:'',name:'',unit:'قطعة',opening:0,reorder:0,cost:0};
+ const canManageMap=!!(isAdmin()||currentAccess?.permissions?.stock_issue_manage_accounts===true);
+ let map={inventory_account_code:'',issue_expense_account_code:''};
+ if(id&&currentAccess?.workspace_id){
+  const {data,error}=await sb.from('inventory_item_account_map').select('inventory_account_code,issue_expense_account_code').eq('workspace_id',currentAccess.workspace_id).eq('item_code',x.code).maybeSingle();
+  if(error){alert('تعذر تحميل ربط حسابات الصنف: '+error.message);return}
+  if(data)map=data;
+ }
+ const accounts=leafAccounts().filter(a=>a.isActive!==false);
+ const accountOptions=(selected)=>'<option value="">— اختر حساباً تحليلياً —</option>'+accounts.map(a=>'<option value="'+esc(a.code)+'" '+(a.code===selected?'selected':'')+'>'+esc(a.code+' — '+a.name)+'</option>').join('');
+ const mappingHtml=canManageMap
+  ? '<div class="panel" style="margin-top:12px"><div class="panel-title">الربط المحاسبي للصنف</div><div class="panel-body"><div class="formgrid"><label>حساب المخزون<select id="itInventoryAccount">'+accountOptions(map.inventory_account_code)+'</select></label><label>حساب مصروف الصرف<select id="itIssueExpenseAccount">'+accountOptions(map.issue_expense_account_code)+'</select></label></div><small>لا يُقبل إلا الحساب التحليلي النشط القابل للترحيل. الحفظ يتم عبر صلاحية مستقلة ويسجل في سجل التدقيق.</small></div></div>'
+  : '<div class="notice" style="margin-top:12px">عرض بيانات الصنف متاح؛ تعديل الربط المحاسبي يتطلب صلاحية ربط حسابات المخزون.</div>';
+ openModal(id?'تعديل صنف':'إضافة صنف',`<div class="formgrid"><label>رمز الصنف<input id="itCode" value="${esc(x.code)}"></label><label>اسم الصنف<input id="itName" value="${esc(x.name)}"></label><label>وحدة القياس<input id="itUnit" value="${esc(x.unit)}"></label><label>الرصيد الافتتاحي<input id="itOpening" type="number" min="0" step="0.001" value="${x.opening}"></label><label>حد إعادة الطلب<input id="itReorder" type="number" min="0" step="0.001" value="${x.reorder}"></label><label>تكلفة الوحدة<input id="itCost" type="number" min="0" step="0.01" value="${x.cost}"></label></div>${mappingHtml}`,async()=>{
  const rollbackSnapshot=JSON.parse(JSON.stringify(db));
  const code=val('itCode').trim(),name=val('itName').trim(),unit=val('itUnit').trim()||'قطعة',opening=Number(val('itOpening')),reorder=Number(val('itReorder')),cost=Number(val('itCost'));
  if(!code||!name||![opening,reorder,cost].every(Number.isFinite)||opening<0||reorder<0||cost<0){alert('أدخل الرمز والاسم وكميات وتكلفة صحيحة غير سالبة.');return}
@@ -2083,9 +2096,17 @@ function inventoryItemModal(id=''){
   db.inventoryItems.push(item);
   if(opening>0&&!await finalizeAtomicPosting(['stores','accounting'],rollbackSnapshot,'stores'))return;
  }
+ if(canManageMap){
+  const inventoryAccountCode=val('itInventoryAccount'),issueExpenseAccountCode=val('itIssueExpenseAccount');
+  if(!inventoryAccountCode||!issueExpenseAccountCode){db=rollbackSnapshot;alert('اختر حساب المخزون وحساب مصروف الصرف قبل حفظ ربط الصنف.');return}
+  if(!currentAccess?.workspace_id){db=rollbackSnapshot;alert('لا توجد مساحة عمل نشطة لحفظ الربط المحاسبي.');return}
+  const {data,error}=await sb.rpc('set_inventory_item_accounts',{p_workspace_id:currentAccess.workspace_id,p_item_code:code,p_inventory_account_code:inventoryAccountCode,p_issue_expense_account_code:issueExpenseAccountCode});
+  if(error||!data?.success){db=rollbackSnapshot;alert('تعذر حفظ الربط المحاسبي: '+(error?.message||'لم يؤكد الخادم نجاح العملية'));return}
+ }
  save();closeModal();storesPage();
  });
 }
+
 function stockMoveModal(){
  alert('تم إيقاف الحركات اليدوية مؤقتاً لمنع تغيير رصيد المخزون دون مستند مالي متوازن. استخدم فواتير المشتريات والمبيعات أو محاضر الجرد.');return;
  inventoryInit();if(!db.inventoryItems.length){alert('أضف صنفاً أولاً.');return}
