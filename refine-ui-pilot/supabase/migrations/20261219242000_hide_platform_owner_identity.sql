@@ -10,8 +10,8 @@ using (
   private.erp_is_platform_owner()
   or (
     private.erp_is_admin()
-    and actor_id is distinct from private.erp_platform_owner_id()
-    and target_user_id is distinct from private.erp_platform_owner_id()
+    and not private.erp_is_platform_owner_row(actor_id)
+    and not private.erp_is_platform_owner_row(target_user_id)
   )
 );
 commit;
