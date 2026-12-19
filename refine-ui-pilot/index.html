@@ -4170,7 +4170,7 @@ async function loadUserPermissions(userId){
   return;
  }
  host.dataset.userId=userId;
- host.innerHTML='<h3>تعديل صلاحيات المستخدم</h3>'+MODULES.map(([k,label])=>{const locked=['accounting','reports','users','audit'].includes(k);return '<label style="display:inline-flex;gap:6px;align-items:center;margin:6px 12px 6px 0"><input type="checkbox" class="editperm" value="'+k+'" '+(!locked&&data.permissions?.[k]===true?'checked':'')+' '+(locked?'disabled title="هذه الصلاحية مقيدة للمدير حالياً"':'')+'> '+esc(label)+(locked?' — لا تُمنح للمستخدمين حالياً':'')+'</label>'}).join('')+'<p><button class="primary" onclick="saveManagedPermissions()">حفظ الصلاحيات</button></p>';
+ host.innerHTML='<h3>تعديل صلاحيات المستخدم</h3><p><b>صلاحيات مباشرة للمستخدم</b></p>'+MODULES.map(([k,label])=>{const locked=['accounting','reports','users','audit'].includes(k);return '<label style="display:inline-flex;gap:6px;align-items:center;margin:6px 12px 6px 0"><input type="checkbox" class="editperm" value="'+k+'" '+(!locked&&data.permissions?.[k]===true?'checked':'')+' '+(locked?'disabled title="هذه الصلاحية مقيدة للمدير حالياً"':'')+'> '+esc(label)+'</label>'}).join('')+'<p><b>منع فردي صريح (يتغلب على صلاحيات المجموعة)</b></p>'+MODULES.map(([k,label])=>'<label style="display:inline-flex;gap:6px;align-items:center;margin:6px 12px 6px 0"><input type="checkbox" class="denyperm" value="'+k+'" '+(data.overrides?.[k]===false?'checked':'')+'> منع '+esc(label)+'</label>').join('')+'<p><button class="primary" onclick="saveManagedPermissions()">حفظ الصلاحيات</button></p>';
 }
 async function saveManagedPermissions(){
  const host=document.getElementById('permissionsEditor'),userId=host.dataset.userId;
@@ -4178,6 +4178,9 @@ async function saveManagedPermissions(){
  const permissions={dashboard:true};host.querySelectorAll('.editperm:checked').forEach(x=>{if(!['accounting','reports','users','audit'].includes(x.value))permissions[x.value]=true});
  const {data,error}=await sb.functions.invoke('erp-admin-users',{body:{action:'set_permissions',user_id:userId,permissions}});
  if(error||data?.error){alert('تعذر تحديث الصلاحيات: '+(data?.error||error.message));return}
+ const overrides={};host.querySelectorAll('.denyperm:checked').forEach(x=>overrides[x.value]=false);
+ const {data:overrideData,error:overrideError}=await sb.functions.invoke('erp-admin-users',{body:{action:'set_overrides',user_id:userId,permissions:overrides}});
+ if(overrideError||overrideData?.error){alert('حُفظت الصلاحيات المباشرة لكن تعذر حفظ المنع الفردي: '+(overrideData?.error||overrideError?.message||''));return}
  alert('تم تحديث الصلاحيات وتسجيل العملية.');usersPage();
 }
 async function createManagedUser(role='user'){
