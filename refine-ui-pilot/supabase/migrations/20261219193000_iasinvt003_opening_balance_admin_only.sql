@@ -51,7 +51,7 @@ begin
   end if;
 
   if not private.can_manage_stock_opening_balances(p_workspace_id) then
-    raise exception 'STOCK_OPENING_ADMIN_PERMISSION_DENIED' using errcode = '42501';
+    raise exception 'STOCK_PERMISSION_DENIED' using errcode = '42501';
   end if;
 
   if coalesce(trim(p_item_code), '') = ''
@@ -124,7 +124,7 @@ begin
   end if;
 
   if not private.can_manage_stock_opening_balances(v_balance.workspace_id) then
-    raise exception 'STOCK_VALUATION_ADMIN_PERMISSION_DENIED' using errcode = '42501';
+    raise exception 'STOCK_VALUATION_PERMISSION_DENIED' using errcode = '42501';
   end if;
 
   if exists (
