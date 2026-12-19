@@ -236,6 +236,82 @@ Deno.serve(async (req: Request) => {
     return json(req, { success: true, role: nextRole });
   }
 
+  if (body.action === "list_groups") {
+    const { data: groups, error: groupsError } = await admin.from("erp_user_groups")
+      .select("id,workspace_id,group_name,description,is_active,created_at").eq("workspace_id", workspaceId).order("group_name");
+    if (groupsError) return json(req, { error: "GROUP_LIST_FAILED" }, 500);
+    const ids = (groups || []).map((g) => g.id);
+    const { data: perms, error: permsError } = ids.length
+      ? await admin.from("erp_group_permissions").select("group_id,permission_key,is_allowed").in("group_id", ids)
+      : { data: [], error: null };
+    if (permsError) return json(req, { error: "GROUP_PERMISSION_LIST_FAILED" }, 500);
+    return json(req, { groups: (groups || []).map((g) => ({ ...g, permissions: (perms || []).filter((p) => p.group_id === g.id) })) });
+  }
+
+  if (body.action === "save_group") {
+    const groupId = String(body.group_id || "");
+    const groupName = String(body.group_name || "").trim();
+    const description = String(body.description || "").trim();
+    if (!groupName || groupName.length > 120) return json(req, { error: "GROUP_NAME_REQUIRED" }, 400);
+    const payload = { workspace_id: workspaceId, group_name: groupName, description, is_active: body.is_active !== false, updated_at: new Date().toISOString() };
+    const result = groupId
+      ? await admin.from("erp_user_groups").update(payload).eq("id", groupId).eq("workspace_id", workspaceId).select("id").maybeSingle()
+      : await admin.from("erp_user_groups").insert(payload).select("id").single();
+    if (result.error || !result.data) return json(req, { error: result.error?.message || "GROUP_SAVE_FAILED" }, 409);
+    return json(req, { success: true, group_id: result.data.id });
+  }
+
+  if (body.action === "set_group_permissions") {
+    const groupId = String(body.group_id || "");
+    const source = body.permissions && typeof body.permissions === "object" && !Array.isArray(body.permissions)
+      ? body.permissions as Record<string, unknown> : {};
+    const { data: group } = await admin.from("erp_user_groups").select("id").eq("id", groupId).eq("workspace_id", workspaceId).maybeSingle();
+    if (!group) return json(req, { error: "GROUP_NOT_FOUND" }, 404);
+    const rows = Object.entries(source).filter(([key, value]) => /^[a-zA-Z0-9_.:-]{1,120}$/.test(key) && typeof value === "boolean")
+      .map(([permission_key, is_allowed]) => ({ group_id: groupId, permission_key, is_allowed }));
+    const { error: deleteError } = await admin.from("erp_group_permissions").delete().eq("group_id", groupId);
+    if (deleteError) return json(req, { error: "GROUP_PERMISSION_CLEAR_FAILED" }, 500);
+    if (rows.length) {
+      const { error: insertError } = await admin.from("erp_group_permissions").insert(rows);
+      if (insertError) return json(req, { error: "GROUP_PERMISSION_SAVE_FAILED" }, 500);
+    }
+    return json(req, { success: true, count: rows.length });
+  }
+
+  if (body.action === "assign_group") {
+    const userId = String(body.user_id || "");
+    const groupId = body.group_id ? String(body.group_id) : null;
+    if (!userId || userId === platformOwnerId) return json(req, { error: "OWNER_ACCOUNT_PROTECTED" }, 403);
+    const { data: target } = await admin.from("erp_user_access").select("role").eq("user_id", userId).eq("workspace_id", workspaceId).maybeSingle();
+    if (!target || (target.role === "admin" && !isPlatformOwner)) return json(req, { error: "TARGET_USER_NOT_FOUND_OR_PROTECTED" }, 404);
+    if (groupId) {
+      const { data: group } = await admin.from("erp_user_groups").select("id").eq("id", groupId).eq("workspace_id", workspaceId).eq("is_active", true).maybeSingle();
+      if (!group) return json(req, { error: "ACTIVE_GROUP_REQUIRED" }, 400);
+    }
+    const { error } = await admin.from("erp_user_access").update({ group_id: groupId, updated_at: new Date().toISOString() })
+      .eq("user_id", userId).eq("workspace_id", workspaceId);
+    if (error) return json(req, { error: "GROUP_ASSIGNMENT_FAILED" }, 400);
+    return json(req, { success: true });
+  }
+
+  if (body.action === "set_overrides") {
+    const userId = String(body.user_id || "");
+    if (!userId || userId === platformOwnerId) return json(req, { error: "OWNER_ACCOUNT_PROTECTED" }, 403);
+    const { data: target } = await admin.from("erp_user_access").select("role").eq("user_id", userId).eq("workspace_id", workspaceId).maybeSingle();
+    if (!target || (target.role === "admin" && !isPlatformOwner)) return json(req, { error: "TARGET_USER_NOT_FOUND_OR_PROTECTED" }, 404);
+    const source = body.permissions && typeof body.permissions === "object" && !Array.isArray(body.permissions)
+      ? body.permissions as Record<string, unknown> : {};
+    const rows = Object.entries(source).filter(([key, value]) => /^[a-zA-Z0-9_.:-]{1,120}$/.test(key) && typeof value === "boolean")
+      .map(([permission_key, is_allowed]) => ({ workspace_id: workspaceId, user_id: userId, permission_key, is_allowed }));
+    const { error: deleteError } = await admin.from("erp_user_permission_overrides").delete().eq("workspace_id", workspaceId).eq("user_id", userId);
+    if (deleteError) return json(req, { error: "USER_OVERRIDE_CLEAR_FAILED" }, 500);
+    if (rows.length) {
+      const { error: insertError } = await admin.from("erp_user_permission_overrides").insert(rows);
+      if (insertError) return json(req, { error: "USER_OVERRIDE_SAVE_FAILED" }, 500);
+    }
+    return json(req, { success: true, count: rows.length });
+  }
+
   if (body.action === "list_users") {
     const { data, error } = await admin.from("erp_user_access")
       .select("user_id, user_no, role, permissions, workspace_id, created_at, updated_at")
