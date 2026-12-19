@@ -1691,7 +1691,8 @@ async function inventoryIssueRefreshCosts(){
  rows.forEach((tr,i)=>{
   const code=tr.querySelector('.ii-code')?.value.trim()||'';
   const warehouse=document.getElementById('iiWarehouse')?.value.trim()||d.warehouse||'';
-  const cached=d.items?.[i]?.unitCost;
+  const cachedLine=d.items?.[i];
+  const cached=cachedLine?.itemCode===code&&(cachedLine?.warehouse||d.warehouse||'')===warehouse?cachedLine.unitCost:null;
   const itemCost=d.posted?(costs.get(i+1)?.unitCost??cached):(costs.get(i+1)?.unitCost??costs.get(code+'|'+warehouse)?.unitCost??cached);
   const valid=itemCost!==null&&itemCost!==undefined&&itemCost!==''&&Number.isFinite(Number(itemCost));
   const costInput=tr.querySelector('.ii-cost');
