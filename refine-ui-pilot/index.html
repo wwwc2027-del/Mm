@@ -3423,6 +3423,18 @@ function classicReturnScreen(kind){
  document.getElementById('view').innerHTML='<div class="panel"><div class="panel-title">'+title+'</div><div class="panel-body"><div class="actions no-print"><button class="primary" onclick="openReturnModal(\''+kind+'\')">＋ مرتجع جديد</button><button onclick="window.print()">طباعة</button></div><div class="tablewrap"><table><thead><tr><th>رقم المرتجع</th><th>'+(sales?'العميل':'المورد')+'</th><th>التاريخ</th><th>الفاتورة الأصلية</th><th>القيمة</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody>'+body+(body?'':'<tr><td colspan="7" class="empty">لا توجد مرتجعات مسجلة.</td></tr>')+'</tbody></table></div></div></div>';
  operationalModuleClassicDecorate(title,sales?'IASSAL003':'IASPUR003',page);window.currentPage=page;
 }
+function classicStocktakePage(){
+ inventoryInit();
+ document.getElementById('pageTitle').textContent='الجرد والتسويات المخزنية';
+ document.getElementById('view').innerHTML=stocktakePanel()+'<div class="notice">تُحفظ محاضر الجرد كمسودات، ولا يتغير رصيد المخزون أو الأستاذ العام إلا بعد الترحيل والتحقق من الحسابات والصلاحيات.</div>';
+ operationalModuleClassicDecorate('الجرد والتسويات المخزنية','IASINVT007','stores');window.currentPage='stores';
+}
+function classicInventoryBalancesPage(){
+ inventoryInit();const rows=db.inventoryItems.map(x=>({...x,qty:stockQty(x)}));
+ document.getElementById('pageTitle').textContent='أرصدة المخزون';
+ document.getElementById('view').innerHTML='<div class="panel"><div class="panel-title">أرصدة الأصناف حسب المخزون المتاح</div><div class="panel-body"><div class="actions no-print"><button onclick="window.print()">طباعة</button><button onclick="inventoryExport()">تصدير CSV</button></div><div class="field" style="max-width:420px;margin:8px 0"><label>بحث عن صنف أو مخزن</label><input id="classicBalanceSearch" type="search" oninput="classicFilterList(\'classicBalanceSearch\',\'classicBalanceBody\')" placeholder="رقم الصنف أو الاسم أو المخزن"></div><div class="tablewrap"><table><thead><tr><th>رقم الصنف</th><th>اسم الصنف</th><th>المخزن</th><th>الوحدة</th><th>الرصيد الحالي</th><th>حد إعادة الطلب</th><th>الحالة</th></tr></thead><tbody id="classicBalanceBody">'+rows.map(x=>'<tr><td>'+esc(x.code)+'</td><td>'+esc(x.name)+'</td><td>'+esc(x.warehouse||'—')+'</td><td>'+esc(x.unit||'')+'</td><td class="num">'+money(x.qty)+'</td><td class="num">'+money(x.reorder||0)+'</td><td>'+(x.qty<=Number(x.reorder||0)?'<span class="tag">عند حد الطلب</span>':'متاح')+'</td></tr>').join('')||'<tr><td colspan="7" class="empty">لا توجد أرصدة أصناف.</td></tr>'+'</tbody></table></div></div></div>';
+ operationalModuleClassicDecorate('أرصدة المخزون','IASINVT008','stores');window.currentPage='stores';
+}
 function classicStockMovesPage(){
  inventoryInit();const rows=(db.stockMoves||[]).slice().reverse();
  document.getElementById('pageTitle').textContent='حركة الأصناف';
@@ -3448,6 +3460,11 @@ function classicMenuDispatch(button){
   'بيانات المخازن':()=>setupMasterPage('warehouses'),
   'وحدات القياس':()=>setupMasterPage('units'),
   'أمر الصرف المخزني (IASINVT003)':()=>showPage('inventoryIssue'),
+  'الجرد والتسويات المخزنية':()=>classicStocktakePage(),
+  'أرصدة المخزون':()=>classicInventoryBalancesPage(),
+  'كارت الصنف':()=>classicInventoryItemsPage(),
+  'أذون الاستلام والإضافة':()=>classicUnavailableScreen('أذون الاستلام والإضافة','IASINVT002','دورة سند استلام مخزني مستقلة غير مكتملة بعد؛ لن نربطها بمسودة شراء غير معتمدة.'),
+  'التحويلات بين المخازن':()=>classicUnavailableScreen('التحويلات بين المخازن','IASINVT004','لم تكتمل بعد دورة التحويل ذات الطرفين والتحقق من الأرصدة والترحيل العكسي.'),
   'حركة الأصناف':()=>classicStockMovesPage(),
   'بيانات العملاء':()=>classicOperationalListPage('sales','customers','IASSAL001'),
   'بيانات الموردين':()=>classicOperationalListPage('purchases','suppliers','IASPUR001'),
