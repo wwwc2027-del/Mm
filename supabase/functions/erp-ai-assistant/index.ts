@@ -7,12 +7,23 @@ Deno.serve(async (req: Request) => {
   try {
     const authHeader = req.headers.get("Authorization") ?? "";
     if (!authHeader.startsWith("Bearer ")) return new Response(JSON.stringify({ error: "Authentication required" }), { status: 401, headers: { ...cors, "Content-Type": "application/json" } });
-    const supabaseUrl = Deno.env.get("SUPABASE_URL"), anonKey = Deno.env.get("SUPABASE_ANON_KEY"), openaiKey = Deno.env.get("OPENAI_API_KEY");
-    if (!supabaseUrl || !anonKey) throw new Error("Supabase environment is not configured");
+    const supabaseUrl = Deno.env.get("SUPABASE_URL"), anonKey = Deno.env.get("SUPABASE_ANON_KEY"), serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"), openaiKey = Deno.env.get("OPENAI_API_KEY");
+    if (!supabaseUrl || !anonKey || !serviceKey) throw new Error("Supabase environment is not configured");
     if (!openaiKey) return new Response(JSON.stringify({ error: "OPENAI_API_KEY is not configured in Supabase secrets" }), { status: 503, headers: { ...cors, "Content-Type": "application/json" } });
     const supabase = createClient(supabaseUrl, anonKey, { global: { headers: { Authorization: authHeader } } });
     const { data: { user }, error } = await supabase.auth.getUser();
     if (error || !user) return new Response(JSON.stringify({ error: "Invalid or expired session" }), { status: 401, headers: { ...cors, "Content-Type": "application/json" } });
+    const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
+    const { data: control, error: controlError } = await admin.from("erp_platform_control").select("owner_user_id").eq("singleton", true).maybeSingle();
+    if (controlError || !control?.owner_user_id) return new Response(JSON.stringify({ error: "Platform license protection is not configured" }), { status: 503, headers: { ...cors, "Content-Type": "application/json" } });
+    if (user.id !== control.owner_user_id) {
+      const { data: access, error: accessError } = await admin.from("erp_user_access").select("workspace_id").eq("user_id", user.id).maybeSingle();
+      if (accessError || !access?.workspace_id) return new Response(JSON.stringify({ error: "Company access not found" }), { status: 403, headers: { ...cors, "Content-Type": "application/json" } });
+      const { data: license, error: licenseError } = await admin.from("erp_company_licenses").select("starts_at,expires_at,is_suspended").eq("workspace_id", access.workspace_id).maybeSingle();
+      const now = Date.now();
+      const active = !!license && !license.is_suspended && now >= Date.parse(license.starts_at) && now < Date.parse(license.expires_at);
+      if (licenseError || !active) return new Response(JSON.stringify({ error: "COMPANY_LICENSE_EXPIRED_OR_INACTIVE" }), { status: 403, headers: { ...cors, "Content-Type": "application/json" } });
+    }
     const body = await req.json(), messages = Array.isArray(body.messages) ? body.messages : [];
     if (!messages.length || messages.length > 30) return new Response(JSON.stringify({ error: "messages must contain between 1 and 30 entries" }), { status: 400, headers: { ...cors, "Content-Type": "application/json" } });
     const input = messages.map((m: any) => ({ role: m?.role === "assistant" ? "assistant" : "user", content: String(m?.content ?? "").slice(0, 8000) }));
