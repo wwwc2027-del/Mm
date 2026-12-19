@@ -4098,8 +4098,9 @@ async function auditPage(){
 
 document.getElementById('today').textContent=new Date().toLocaleDateString('ar-YE',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
 async function loadAccess(user){
- const {data,error}=await sb.from('erp_user_access').select('role,permissions,workspace_id').eq('user_id',user.id).single();
+ const {data,error}=await sb.from('erp_user_access').select('role,permissions,workspace_id,is_active').eq('user_id',user.id).single();
  if(error||!data)throw new Error('هذا الحساب غير مضاف إلى نظام أفق. اطلب من المدير تفعيل حسابك.');
+ if(data.is_active===false)throw new Error('هذا الحساب موقوف. راجع مدير النظام لإعادة تفعيله.');
  if(!data.workspace_id)throw new Error('حسابك غير مرتبط بمؤسسة. راجع مدير النظام.');
  currentUser=user;currentAccess=data;
  const scopedKey='ofuq_erp_v2_'+user.id;
