@@ -3745,13 +3745,14 @@ async function createManagedUser(role='user'){
  const password=val('newUserPassword');
  const permissions={dashboard:true};document.querySelectorAll('.perm:checked').forEach(x=>{if(!['accounting','reports','users'].includes(x.value))permissions[x.value]=true});
  if(password.length<12){alert('أدخل كلمة مرور لا تقل عن 12 حرفاً');return}
- if(role==='admin'&&!confirm('سيتم إنشاء حساب بصلاحيات مدير النظام الكاملة، بما فيها إدارة المستخدمين وجميع الوحدات. هل تؤكد؟'))return;\n const {data,error}=await sb.functions.invoke('erp-admin-users',{body:{action:role==='admin'?'create_admin':'create_user',password,permissions}});
+ if(role==='admin'&&!confirm('سيتم إنشاء حساب بصلاحيات مدير النظام الكاملة، بما فيها إدارة المستخدمين وجميع الوحدات. هل تؤكد؟'))return;
+ const {data,error}=await sb.functions.invoke('erp-admin-users',{body:{action:role==='admin'?'create_admin':'create_user',password,permissions}});
  let createError=data?.error||'';
  if(error?.context&&typeof error.context.json==='function'){try{const payload=await error.context.json();createError=payload?.error||payload?.message||createError}catch{}}
  if(error||createError){alert('تعذر إنشاء المستخدم: '+(createError||error.message));return}
+ await usersPage();
  const numberField=document.getElementById('newUserNo');if(numberField)numberField.value=String(data.user_no||'');
  alert('تم إنشاء '+(data.role==='admin'?'مدير النظام':'المستخدم')+' بنجاح. رقم المستخدم: '+data.user_no+' — احتفظ بالرقم لتسجيل الدخول.');
- usersPage();
 }
 async function initLogin(){
  const sel=document.getElementById('loginYear');
