@@ -978,7 +978,7 @@ const CLOUD_MODULES={
  assets:['fixedAssets','assetDepreciations','assetPostingConfig'],
  projects:['projects','projectCostCenters','projectCosts','projectCostPostingConfig'],
  manufacturing:['workOrders','workshopJobs','billOfMaterials','manufacturingConfig'],
- settings:['companySettings'],generalLedgerSetup:['generalLedgerSetup']
+ settings:['companySettings','setupMasters'],generalLedgerSetup:['generalLedgerSetup']
 };
 function modulePayload(key){const out={};(CLOUD_MODULES[key]||[]).forEach(k=>{if(Object.prototype.hasOwnProperty.call(db,k))out[k]=db[k]});return out}
 function cloudStableJson(value){if(Array.isArray(value))return '['+value.map(cloudStableJson).join(',')+']';if(value&&typeof value==='object')return '{'+Object.keys(value).sort().map(k=>JSON.stringify(k)+':'+cloudStableJson(value[k])).join(',')+'}';return JSON.stringify(value)}
