@@ -177,7 +177,7 @@ Deno.serve(async (req: Request) => {
     if (!userId || !permissions || typeof permissions !== "object" || Array.isArray(permissions))
       return json(req, { error: "User and permissions are required" }, 400);
     const { data: target } = await admin.from("erp_user_access").select("role, permissions").eq("user_id", userId).eq("workspace_id", workspaceId).maybeSingle();
-    if (!target || target.role !== "user") return json(req, { error: "Target user not found or cannot be modified" }, 404);
+    if (!target || userId === platformOwnerId || target.role !== "user") return json(req, { error: "Target user not found or cannot be modified" }, 404);
     const { error: updateError } = await admin.from("erp_user_access")
       .update({ permissions, updated_at: new Date().toISOString() }).eq("user_id", userId).eq("workspace_id", workspaceId);
     if (updateError) return json(req, { error: updateError.message }, 400);
