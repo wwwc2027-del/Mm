@@ -14,4 +14,6 @@ for (let i = 0; i < blocks.length; i++) {
   checked++;
 }
 if (!checked) throw new Error("No inline JavaScript blocks were checked.");
-console.log("Syntax OK: checked " + checked + " inline JavaScript blocks.");
+const mappedItemCodeGuard = /if\(old\.code!==code&&\(map\.inventory_account_code\|\|map\.issue_expense_account_code\)\)/.test(html);
+if (!mappedItemCodeGuard) throw new Error("Mapped inventory item code protection is missing.");
+console.log("Syntax and inventory guard OK: checked " + checked + " inline JavaScript blocks.");
