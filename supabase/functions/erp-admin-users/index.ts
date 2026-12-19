@@ -18,7 +18,7 @@ const allowedPermissionKeys = new Set([
   "dashboard", "stores", "purchases", "sales", "hr",
   "assets", "projects", "manufacturing", "backup", "settings", "accounting", "reports", "audit", "users",
   "stock_issue_view", "stock_issue_create", "stock_issue_edit", "stock_issue_delete",
-  "stock_issue_print", "stock_issue_post", "stock_issue_unpost",
+  "stock_issue_print", "stock_issue_post", "stock_issue_unpost", "stock_issue_manage_accounts",
 ]);
 function normalizePermissions(value: unknown): Record<string, boolean> {
   const source = value && typeof value === "object" && !Array.isArray(value)
