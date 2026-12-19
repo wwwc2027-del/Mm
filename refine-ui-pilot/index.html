@@ -859,7 +859,7 @@ nav details button:before{color:#168ba2}
 const SUPABASE_URL="https://yxmgswnywqimaekfsbhe.supabase.co";
 const SUPABASE_KEY="sb_publishable_Ri3ogHxD3VaA8ZQzMc-htg_aiMfGPyj";
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
-let currentUser=null,currentAccess=null;
+let currentUser=null,currentAccess=null,currentIsPlatformOwner=false;
 const PAGE_PERMISSION={home:"dashboard",accounts:"accounting",banks:"accounting",opening:"accounting",journal:"accounting",receipts:"accounting",payments:"accounting",ledger:"accounting",reports:"accounting",audit:"accounting",backup:"backup",users:"accounting",settings:"settings",glSetup:"accounting",hr:"hr",assets:"assets",stores:"stores",purchases:"purchases",sales:"sales",projects:"projects",manufacturing:"manufacturing",cheques:"accounting",inventoryIssue:"stores"};
 const MODULES=[["dashboard","لوحة التحكم"],["accounting","النظام المالي — للمدير فقط مؤقتاً"],["reports","التقارير المالية — للمدير فقط مؤقتاً"],["stores","المخازن"],["purchases","المشتريات"],["sales","المبيعات"],["hr","الموارد البشرية"],["assets","الأصول"],["projects","المشاريع"],["manufacturing","المعامل والورش"],["stock_issue_view","عرض أوامر الصرف المخزني"],["stock_issue_create","إضافة أوامر الصرف المخزني"],["stock_issue_edit","تعديل أوامر الصرف المخزني"],["stock_issue_delete","حذف أوامر الصرف المخزني"],["stock_issue_print","طباعة أوامر الصرف المخزني"],["stock_issue_post","ترحيل أوامر الصرف المخزني"],["stock_issue_unpost","إلغاء ترحيل أمر الصرف المخزني"],["stock_issue_manage_accounts","ربط حسابات أصناف المخزون"],["audit","التدقيق المركزي — المدير فقط"],["backup","النسخ الاحتياطي"],["settings","الإعدادات"],["users","إدارة المستخدمين — المدير فقط"]];
 function isAdmin(){return currentAccess?.role==="admin"}
@@ -4038,6 +4038,11 @@ async function enterApp(user,year){
  document.getElementById('status').textContent='المستخدم '+(user.email||user.phone||user.id)+' — السنة '+year+(isAdmin()?' — مدير النظام':'');
  showPage('home');
 }
+async function verifyCompanyLicense(){
+ const {data,error}=await sb.functions.invoke('erp-license-status',{body:{}});
+ if(error||!data)throw new Error('تعذر التحقق من صلاحية تشغيل النسخة. حاول لاحقاً.');
+ return data;
+}
 async function login(){
  const y=val('loginYear'),u=val('loginUser').trim(),p=val('loginPassword');
  const error=document.getElementById('loginError');error.textContent='';
@@ -4047,16 +4052,61 @@ async function login(){
   const loginEmail=/^\d+$/.test(u)?('u'+u+'@users.ofuq-erp.com'):u;
   const {data,error:authError}=await sb.auth.signInWithPassword({email:loginEmail,password:p});
   if(authError||!data.user)throw new Error('رقم المستخدم أو كلمة المرور غير صحيحة');
+  const license=await verifyCompanyLicense();
+  currentIsPlatformOwner=license.is_owner===true;
+  if(!currentIsPlatformOwner&&!license.active)throw new Error('انتهت صلاحية تشغيل نسخة الشركة أو لم يتم تفعيل الترخيص. يرجى التواصل مع مالك النظام.');
   await loadAccess(data.user);
   await enterApp(data.user,y);
  }catch(e){currentUser=null;currentAccess=null;error.textContent=e.message||'تعذر تسجيل الدخول. تحقق من الاتصال.';error.setAttribute('role','alert');console.error('ERP login failed:',e);try{await sb.auth.signOut()}catch(signOutError){console.warn('Supabase sign-out cleanup failed:',signOutError)}}
  finally{btn.disabled=false;btn.textContent='موافق'}
 }
 async function logout(){
- cloudReady=false;clearTimeout(cloudSyncTimer);await cloudSyncChain.catch(()=>{});await sb.auth.signOut();currentUser=null;currentAccess=null;
+ cloudReady=false;clearTimeout(cloudSyncTimer);await cloudSyncChain.catch(()=>{});await sb.auth.signOut();currentUser=null;currentAccess=null;currentIsPlatformOwner=false;
  document.body.classList.remove('authenticated');document.body.classList.add('logged-out');
  document.getElementById('loginPassword').value='';document.getElementById('loginError').textContent='';
  document.getElementById('loginScreen').style.display='grid';document.getElementById('loginUser').focus();
+}
+async function ownerLicensesPage(){
+ if(!currentIsPlatformOwner){document.getElementById('view').innerHTML='<div class="notice">هذه الإدارة مخصصة لمالك التطبيق فقط.</div>';return}
+ const host=document.getElementById('view');host.innerHTML='<div class="notice">جارٍ تحميل تراخيص الشركات…</div>';
+ const {data,error}=await sb.functions.invoke('erp-owner-license-admin',{body:{action:'list_companies'}});
+ if(error||data?.error){host.innerHTML='<div class="notice">تعذر تحميل التراخيص: '+esc(data?.error||error?.message||'')+'</div>';return}
+ const companies=data?.companies||[];
+ host.innerHTML='<div class="panel"><div class="panel-title">إدارة تراخيص الشركات ونقاط البيع</div><div class="panel-body"><div class="notice">هذه الإدارة لا تظهر إلا لحساب مالك التطبيق. كل شركة لها مدة ترخيص وحد مستقل لنقاط البيع.</div><div class="tablewrap"><table><thead><tr><th>الشركة</th><th>بداية الترخيص</th><th>نهاية الترخيص</th><th>نقاط البيع المرخصة</th><th>النقاط النشطة</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody>'+companies.map(x=>{const l=x.license||{};return '<tr><td>'+esc(x.company_name)+'</td><td><input type="datetime-local" id="licStart_'+esc(x.workspace_id)+'" value="'+(l.starts_at?new Date(l.starts_at).toISOString().slice(0,16):'')+'"></td><td><input type="datetime-local" id="licEnd_'+esc(x.workspace_id)+'" value="'+(l.expires_at?new Date(l.expires_at).toISOString().slice(0,16):'')+'"></td><td><input type="number" min="0" step="1" id="licPos_'+esc(x.workspace_id)+'" value="'+(l.pos_limit??1)+'"></td><td>'+esc(x.active_pos_points)+'</td><td><label><input type="checkbox" id="licSusp_'+esc(x.workspace_id)+'" '+(l.is_suspended?'checked':'')+'> موقوف</label></td><td><button class="primary" onclick="saveCompanyLicense(\''+esc(x.workspace_id)+'\')">حفظ الترخيص</button> <button onclick="showCompanyPoints(\''+esc(x.workspace_id)+'\')">نقاط البيع</button></td></tr>'}).join('')+'</tbody></table></div><p><button onclick="usersPage()">العودة إلى المستخدمين</button></p></div></div>';
+}
+async function saveCompanyLicense(workspaceId){
+ const starts=document.getElementById('licStart_'+workspaceId)?.value;
+ const ends=document.getElementById('licEnd_'+workspaceId)?.value;
+ const pos=document.getElementById('licPos_'+workspaceId)?.value;
+ const suspended=document.getElementById('licSusp_'+workspaceId)?.checked===true;
+ if(!starts||!ends||!Number.isInteger(Number(pos))||Number(pos)<0){alert('أدخل بداية ونهاية صحيحتين وعدد نقاط بيع صحيحاً.');return}
+ const {data,error}=await sb.functions.invoke('erp-owner-license-admin',{body:{action:'save_license',workspace_id:workspaceId,starts_at:new Date(starts).toISOString(),expires_at:new Date(ends).toISOString(),pos_limit:Number(pos),is_suspended:suspended}});
+ if(error||data?.error){alert('تعذر حفظ الترخيص: '+(data?.error||error?.message||''));return}
+ alert('تم حفظ الترخيص.');ownerLicensesPage();
+}
+async function showCompanyPoints(workspaceId){
+ const host=document.getElementById('view');host.innerHTML='<div class="notice">جارٍ تحميل نقاط البيع…</div>';
+ const {data,error}=await sb.functions.invoke('erp-owner-license-admin',{body:{action:'list_points',workspace_id:workspaceId}});
+ if(error||data?.error){host.innerHTML='<div class="notice">تعذر تحميل نقاط البيع.</div>';return}
+ const points=data?.points||[];
+ host.innerHTML='<div class="panel"><div class="panel-title">نقاط بيع الشركة</div><div class="panel-body"><div class="gridform"><div class="field"><label>رمز النقطة</label><input id="posCode"></div><div class="field"><label>اسم نقطة البيع</label><input id="posName"></div></div><p><button class="primary" onclick="saveCompanyPoint(\''+esc(workspaceId)+'\')">إضافة نقطة بيع</button> <button onclick="ownerLicensesPage()">العودة للتراخيص</button></p><div class="tablewrap"><table><thead><tr><th>الرمز</th><th>الاسم</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>'+points.map(p=>'<tr><td>'+esc(p.point_code)+'</td><td>'+esc(p.point_name)+'</td><td>'+(p.is_active?'نشطة':'موقوفة')+'</td><td><button onclick="toggleCompanyPoint(\''+esc(workspaceId)+'\',\''+esc(p.id)+'\','+(p.is_active?'false':'true')+')">'+(p.is_active?'إيقاف':'تفعيل')+'</button> <button onclick="deleteCompanyPoint(\''+esc(workspaceId)+'\',\''+esc(p.id)+'\')">حذف</button></td></tr>').join('')+'</tbody></table></div></div></div>';
+}
+async function saveCompanyPoint(workspaceId){
+ const point_code=val('posCode').trim(),point_name=val('posName').trim();
+ const {data,error}=await sb.functions.invoke('erp-owner-license-admin',{body:{action:'save_point',workspace_id:workspaceId,point_code,point_name}});
+ if(error||data?.error){alert('تعذر إضافة نقطة البيع: '+(data?.error||error?.message||''));return}
+ showCompanyPoints(workspaceId);
+}
+async function toggleCompanyPoint(workspaceId,pointId,is_active){
+ const {data,error}=await sb.functions.invoke('erp-owner-license-admin',{body:{action:'save_point',workspace_id:workspaceId,point_id:pointId,point_code:'P',point_name:'Point',is_active}});
+ if(error||data?.error){alert('تعذر تغيير حالة النقطة.');return}
+ showCompanyPoints(workspaceId);
+}
+async function deleteCompanyPoint(workspaceId,pointId){
+ if(!confirm('هل تريد حذف نقطة البيع؟'))return;
+ const {data,error}=await sb.functions.invoke('erp-owner-license-admin',{body:{action:'delete_point',workspace_id:workspaceId,point_id:pointId}});
+ if(error||data?.error){alert('تعذر حذف نقطة البيع.');return}
+ showCompanyPoints(workspaceId);
 }
 async function usersPage(){
  if(!isAdmin()){document.getElementById('view').innerHTML='<div class="notice">هذه الصفحة للمدير فقط.</div>';return}
@@ -4064,7 +4114,7 @@ async function usersPage(){
  if(error){document.getElementById('view').innerHTML='<div class="notice">تعذر تحميل المستخدمين: '+esc(error.message)+'</div>';return}
  const users=data?.users||[];
  const moduleChecks=MODULES.map(([k,label])=>{const locked=['accounting','reports','users','audit'].includes(k);return '<label style="display:inline-flex;gap:6px;align-items:center;margin:6px 12px 6px 0"><input type="checkbox" class="perm" value="'+k+'" '+(locked?'disabled title="هذه الصلاحية مقيدة للمدير حالياً"':'')+'> '+esc(label)+(locked?' — لا تُمنح للمستخدمين حالياً':'')+'</label>'}).join('');
- document.getElementById('view').innerHTML=`<div class="panel"><div class="panel-title">إنشاء مستخدم جديد ومنحه الصلاحيات</div><div class="panel-body"><div class="gridform"><div class="field"><label>رقم المستخدم</label><input id="newUserNo" type="text" dir="ltr" readonly placeholder="يُنشأ تلقائياً عند الحفظ"></div><div class="field"><label>كلمة مرور قوية (12 حرفاً على الأقل)</label><input id="newUserPassword" type="password" autocomplete="new-password"></div></div><p><b>الصلاحيات الممنوحة لهذا المستخدم فقط</b></p><div>${moduleChecks}</div><p><button class="primary" onclick="createManagedUser('user')">إنشاء مستخدم عادي وحفظ صلاحياته</button> <button class="success" onclick="createManagedUser('admin')">منح صلاحيات المدير كاملة</button></p><div class="notice">لا يوجد تسجيل مفتوح. المدير وحده ينشئ الحسابات ويمنح الصلاحيات. لا تُرسل كلمة المرور عبر الرسائل.</div><div class="notice"><b>قيد أمني مطبق:</b> بيانات المحاسبة القديمة محجوبة عن المستخدمين العاديين على مستوى قاعدة البيانات، وصلاحية النظام المالي متاحة للمدير فقط مؤقتاً. لن تُفتح للمستخدمين إلا بعد فصل الصناديق والشيكات والقيود المرتبطة بها بصلاحيات مستقلة واختبارها.</div></div></div><div class="panel"><div class="panel-title">المستخدمون المسجلون</div><div class="tablewrap"><table><thead><tr><th>رقم المستخدم</th><th>الدور</th><th>الصلاحيات</th><th>تاريخ الإضافة</th></tr></thead><tbody>${users.map(u=>'<tr><td dir="ltr">'+esc(u.user_no??'—')+'</td><td>'+esc(u.role)+'</td><td>'+MODULES.filter(m=>u.permissions?.[m[0]]===true).map(m=>esc(m[1])).join('، ')+'</td><td>'+esc(u.created_at||'')+'</td><td><button onclick="loadUserPermissions(\''+esc(u.user_id)+'\')">تعديل الصلاحيات</button></td></tr>').join('')||'<tr><td colspan="5" class="empty">لا يوجد مستخدمون بعد</td></tr>'}</tbody></table></div><div id="permissionsEditor" class="panel-body"></div></div>`;
+ document.getElementById('view').innerHTML=`<div class="panel"><div class="panel-title">إنشاء مستخدم جديد ومنحه الصلاحيات</div><div class="panel-body">'+(currentIsPlatformOwner?'<p><button class="success" onclick="ownerLicensesPage()">إدارة تراخيص الشركات ونقاط البيع</button></p>':'')+'<div class="gridform"><div class="field"><label>رقم المستخدم</label><input id="newUserNo" type="text" dir="ltr" readonly placeholder="يُنشأ تلقائياً عند الحفظ"></div><div class="field"><label>كلمة مرور قوية (12 حرفاً على الأقل)</label><input id="newUserPassword" type="password" autocomplete="new-password"></div></div><p><b>الصلاحيات الممنوحة لهذا المستخدم فقط</b></p><div>${moduleChecks}</div><p><button class="primary" onclick="createManagedUser('user')">إنشاء مستخدم عادي وحفظ صلاحياته</button> <button class="success" onclick="createManagedUser('admin')">منح صلاحيات المدير كاملة</button></p><div class="notice">لا يوجد تسجيل مفتوح. المدير وحده ينشئ الحسابات ويمنح الصلاحيات. لا تُرسل كلمة المرور عبر الرسائل.</div><div class="notice"><b>قيد أمني مطبق:</b> بيانات المحاسبة القديمة محجوبة عن المستخدمين العاديين على مستوى قاعدة البيانات، وصلاحية النظام المالي متاحة للمدير فقط مؤقتاً. لن تُفتح للمستخدمين إلا بعد فصل الصناديق والشيكات والقيود المرتبطة بها بصلاحيات مستقلة واختبارها.</div></div></div><div class="panel"><div class="panel-title">المستخدمون المسجلون</div><div class="tablewrap"><table><thead><tr><th>رقم المستخدم</th><th>الدور</th><th>الصلاحيات</th><th>تاريخ الإضافة</th></tr></thead><tbody>${users.map(u=>'<tr><td dir="ltr">'+esc(u.user_no??'—')+'</td><td>'+esc(u.role)+'</td><td>'+MODULES.filter(m=>u.permissions?.[m[0]]===true).map(m=>esc(m[1])).join('، ')+'</td><td>'+esc(u.created_at||'')+'</td><td><button onclick="loadUserPermissions(\''+esc(u.user_id)+'\')">تعديل الصلاحيات</button></td></tr>').join('')||'<tr><td colspan="5" class="empty">لا يوجد مستخدمون بعد</td></tr>'}</tbody></table></div><div id="permissionsEditor" class="panel-body"></div></div>`;
 }
 async function loadUserPermissions(userId){
  const host=document.getElementById('permissionsEditor');
@@ -4105,8 +4155,8 @@ async function initLogin(){
  document.getElementById('today').textContent=new Date().toLocaleDateString('ar-YE',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
  const {data}=await sb.auth.getSession();
  if(data?.session?.user){
-  try{await loadAccess(data.session.user);await enterApp(data.session.user,sel.value)}
-  catch(e){await sb.auth.signOut();document.getElementById('loginError').textContent=e.message}
+  try{const license=await verifyCompanyLicense();currentIsPlatformOwner=license.is_owner===true;if(!currentIsPlatformOwner&&!license.active)throw new Error('انتهت صلاحية تشغيل نسخة الشركة أو لم يتم تفعيل الترخيص. يرجى التواصل مع مالك النظام.');await loadAccess(data.session.user);await enterApp(data.session.user,sel.value)}
+  catch(e){currentIsPlatformOwner=false;await sb.auth.signOut();document.getElementById('loginError').textContent=e.message}
  }
 }
 window.login=login;
