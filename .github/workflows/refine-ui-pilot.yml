@@ -11,6 +11,7 @@ on:
       - "supabase/functions/erp-admin-users/**"
       - "supabase/functions/erp-owner-license-admin/**"
       - "supabase/functions/erp-license-status/**"
+      - "supabase/functions/erp-ai-assistant/**"
       - ".github/workflows/refine-ui-pilot.yml"
   pull_request:
     branches:
@@ -36,7 +37,7 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - run: deno check --node-modules-dir=auto ../supabase/functions/erp-admin-users/index.ts ../supabase/functions/erp-owner-license-admin/index.ts ../supabase/functions/erp-license-status/index.ts
+      - run: deno check --node-modules-dir=auto ../supabase/functions/erp-admin-users/index.ts ../supabase/functions/erp-owner-license-admin/index.ts ../supabase/functions/erp-license-status/index.ts ../supabase/functions/erp-ai-assistant/index.ts
       - name: Upload built preview
         uses: actions/upload-artifact@v4
         with:
