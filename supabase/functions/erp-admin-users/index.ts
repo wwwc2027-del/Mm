@@ -124,13 +124,19 @@ Deno.serve(async (req: Request) => {
     if (!userId) return json(req, { error: "User is required" }, 400);
     const { data: target, error: targetError } = await admin
       .from("erp_user_access")
-      .select("user_id, role, permissions, created_at, updated_at")
+      .select("user_id, role, permissions, group_id, created_at, updated_at")
       .eq("user_id", userId)
       .eq("workspace_id", workspaceId)
       .maybeSingle();
     if (targetError) return json(req, { error: targetError.message }, 400);
     if (!target || target.user_id === platformOwnerId || target.role !== "user") return json(req, { error: "Target user not found or cannot be modified" }, 404);
-    return json(req, { user_id: target.user_id, role: target.role, permissions: normalizePermissions(target.permissions), created_at: target.created_at, updated_at: target.updated_at });
+    const { data: overrides, error: overridesError } = await admin.from("erp_user_permission_overrides")
+      .select("permission_key,is_allowed").eq("workspace_id", workspaceId).eq("user_id", userId);
+    if (overridesError) return json(req, { error: "USER_OVERRIDE_READ_FAILED" }, 500);
+    return json(req, { user_id: target.user_id, role: target.role, group_id: target.group_id,
+      permissions: normalizePermissions(target.permissions),
+      overrides: Object.fromEntries((overrides || []).map((x) => [x.permission_key, x.is_allowed])),
+      created_at: target.created_at, updated_at: target.updated_at });
   }
 
   if (body.action === "create_user" || body.action === "create_admin") {
