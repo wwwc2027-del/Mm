@@ -11,7 +11,7 @@ using (
   or private.erp_is_platform_owner()
   or (
     private.erp_is_workspace_admin(workspace_id)
-    and user_id <> private.erp_platform_owner_id()
+    and not private.erp_is_platform_owner_row(user_id)
   )
 );
 commit;
