@@ -89,6 +89,23 @@ Deno.serve(async (req: Request) => {
     return json(req, { error: "Administrator permission required" }, 403);
   }
 
+  // Resolve the protected platform owner from the server-only control row.
+  // Never include this identifier in any response to non-owner callers.
+  const { data: platformControl, error: platformControlError } = await admin
+    .from("erp_platform_control")
+    .select("owner_user_id")
+    .eq("singleton", true)
+    .maybeSingle();
+  if (platformControlError || !platformControl?.owner_user_id) {
+    console.error("erp-admin-users platform owner verification failed", platformControlError?.message);
+    return json(req, { error: "Platform owner protection is not configured" }, 503);
+  }
+  const platformOwnerId = String(platformControl.owner_user_id);
+  const isPlatformOwner = caller.id === platformOwnerId;
+  if (!isPlatformOwner && access?.role !== "admin") {
+    return json(req, { error: "Administrator permission required" }, 403);
+  }
+
   let body: Record<string, unknown>;
   try { body = await req.json(); } catch { return json(req, { error: "Invalid JSON" }, 400); }
 
@@ -102,7 +119,7 @@ Deno.serve(async (req: Request) => {
       .eq("workspace_id", workspaceId)
       .maybeSingle();
     if (targetError) return json(req, { error: targetError.message }, 400);
-    if (!target || target.role !== "user") return json(req, { error: "Target user not found or cannot be modified" }, 404);
+    if (!target || target.user_id === platformOwnerId || target.role !== "user") return json(req, { error: "Target user not found or cannot be modified" }, 404);
     return json(req, { user_id: target.user_id, role: target.role, permissions: normalizePermissions(target.permissions), created_at: target.created_at, updated_at: target.updated_at });
   }
 
@@ -179,9 +196,42 @@ Deno.serve(async (req: Request) => {
     return json(req, { user_id: userId, permissions });
   }
 
+  if (body.action === "set_role") {
+    const userId = String(body.user_id || "");
+    const nextRole = String(body.role || "");
+    if (!userId || !["user", "admin"].includes(nextRole)) {
+      return json(req, { error: "Invalid user or role" }, 400);
+    }
+    if (userId === platformOwnerId) return json(req, { error: "OWNER_ACCOUNT_PROTECTED" }, 403);
+    const { data: target, error: targetError } = await admin.from("erp_user_access")
+      .select("role").eq("user_id", userId).eq("workspace_id", workspaceId).maybeSingle();
+    if (targetError || !target) return json(req, { error: "Target user not found" }, 404);
+    if (target.role === "admin" && !isPlatformOwner) {
+      return json(req, { error: "ONLY_OWNER_CAN_MODIFY_ADMIN_USERS" }, 403);
+    }
+    const { error: updateError } = await admin.from("erp_user_access")
+      .update({ role: nextRole, updated_at: new Date().toISOString() })
+      .eq("user_id", userId).eq("workspace_id", workspaceId);
+    if (updateError) return json(req, { error: updateError.message }, 400);
+    const { error: auditError } = await admin.from("erp_audit_log").insert({
+      actor_id: caller.id, target_user_id: userId,
+      action: nextRole === "admin" ? "user_promoted_to_admin" : "admin_demoted_to_user",
+      details: { previous_role: target.role, role: nextRole },
+    });
+    if (auditError) {
+      await admin.from("erp_user_access").update({ role: target.role, updated_at: new Date().toISOString() })
+        .eq("user_id", userId).eq("workspace_id", workspaceId);
+      return json(req, { error: "Audit logging failed; role change was rolled back" }, 500);
+    }
+    return json(req, { success: true, role: nextRole });
+  }
+
   if (body.action === "list_users") {
     const { data, error } = await admin.from("erp_user_access")
-      .select("user_id, user_no, role, permissions, workspace_id, created_at, updated_at").eq("workspace_id", workspaceId).order("created_at");
+      .select("user_id, user_no, role, permissions, workspace_id, created_at, updated_at")
+      .eq("workspace_id", workspaceId)
+      .neq("user_id", platformOwnerId)
+      .order("created_at");
     if (error) return json(req, { error: error.message }, 400);
     return json(req, { users: data || [] });
   }
