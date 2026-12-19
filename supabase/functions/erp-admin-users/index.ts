@@ -105,6 +105,14 @@ Deno.serve(async (req: Request) => {
   if (!isPlatformOwner && access?.role !== "admin") {
     return json(req, { error: "Administrator permission required" }, 403);
   }
+  if (!isPlatformOwner) {
+    const { data: license, error: licenseError } = await admin.from("erp_company_licenses")
+      .select("starts_at,expires_at,is_suspended").eq("workspace_id", workspaceId).maybeSingle();
+    const now = Date.now();
+    const active = !!license && !license.is_suspended &&
+      now >= Date.parse(license.starts_at) && now < Date.parse(license.expires_at);
+    if (licenseError || !active) return json(req, { error: "COMPANY_LICENSE_EXPIRED_OR_INACTIVE" }, 403);
+  }
 
   let body: Record<string, unknown>;
   try { body = await req.json(); } catch { return json(req, { error: "Invalid JSON" }, 400); }
