@@ -29,8 +29,25 @@ Deno.serve(async (req: Request) => {
   if (authData.user.id === control.owner_user_id) return reply(req, 200, { is_owner: true, active: true });
 
   const { data: access, error: accessError } = await admin.from("erp_user_access")
-    .select("workspace_id").eq("user_id", authData.user.id).maybeSingle();
+    .select("workspace_id,role,permissions,group_id").eq("user_id", authData.user.id).maybeSingle();
   if (accessError || !access?.workspace_id) return reply(req, 403, { error: "WORKSPACE_ACCESS_NOT_FOUND" });
+
+  const effectivePermissions: Record<string, boolean> = {};
+  const direct = access.permissions && typeof access.permissions === "object" ? access.permissions as Record<string, unknown> : {};
+  for (const [key, allowed] of Object.entries(direct)) if (allowed === true) effectivePermissions[key] = true;
+  if (access.group_id) {
+    const { data: groupPermissions, error: groupError } = await admin.from("erp_group_permissions")
+      .select("permission_key,is_allowed").eq("group_id", access.group_id);
+    if (groupError) return reply(req, 503, { error: "PERMISSION_DATA_UNAVAILABLE" });
+    for (const item of groupPermissions || []) if (item.is_allowed) effectivePermissions[item.permission_key] = true;
+  }
+  const { data: overrides, error: overrideError } = await admin.from("erp_user_permission_overrides")
+    .select("permission_key,is_allowed").eq("workspace_id", access.workspace_id).eq("user_id", authData.user.id);
+  if (overrideError) return reply(req, 503, { error: "PERMISSION_DATA_UNAVAILABLE" });
+  for (const item of overrides || []) {
+    if (item.is_allowed) effectivePermissions[item.permission_key] = true;
+    else delete effectivePermissions[item.permission_key];
+  }
 
   const { data: license, error: licenseError } = await admin.from("erp_company_licenses")
     .select("starts_at,expires_at,pos_limit,is_suspended")
@@ -51,5 +68,6 @@ Deno.serve(async (req: Request) => {
     pos_limit: license?.pos_limit ?? 0,
     active_pos_points: activePoints ?? 0,
     suspended: license?.is_suspended ?? false,
+    effective_permissions: effectivePermissions,
   });
 });
