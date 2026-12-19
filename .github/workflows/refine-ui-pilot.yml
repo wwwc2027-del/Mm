@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - refine-ui-pilot
+      - integration/pr-45-safe-merge
     paths:
       - "refine-ui-pilot/**"
       - ".github/workflows/refine-ui-pilot.yml"
@@ -25,6 +26,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: node scripts/check-inline-scripts.mjs
       - run: npm install
       - run: npm run build
       - name: Upload built preview
