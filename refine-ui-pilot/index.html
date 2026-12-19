@@ -859,7 +859,7 @@ nav details button:before{color:#168ba2}
 const SUPABASE_URL="https://yxmgswnywqimaekfsbhe.supabase.co";
 const SUPABASE_KEY="sb_publishable_Ri3ogHxD3VaA8ZQzMc-htg_aiMfGPyj";
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
-let currentUser=null,currentAccess=null,currentIsPlatformOwner=false;
+let currentUser=null,currentAccess=null,currentIsPlatformOwner=false,currentLicenseStatus=null;
 const PAGE_PERMISSION={home:"dashboard",accounts:"accounting",banks:"accounting",opening:"accounting",journal:"accounting",receipts:"accounting",payments:"accounting",ledger:"accounting",reports:"accounting",audit:"accounting",backup:"backup",users:"accounting",settings:"settings",glSetup:"accounting",hr:"hr",assets:"assets",stores:"stores",purchases:"purchases",sales:"sales",projects:"projects",manufacturing:"manufacturing",cheques:"accounting",inventoryIssue:"stores"};
 const MODULES=[["dashboard","لوحة التحكم"],["accounting","النظام المالي — للمدير فقط مؤقتاً"],["reports","التقارير المالية — للمدير فقط مؤقتاً"],["stores","المخازن"],["purchases","المشتريات"],["sales","المبيعات"],["hr","الموارد البشرية"],["assets","الأصول"],["projects","المشاريع"],["manufacturing","المعامل والورش"],["stock_issue_view","عرض أوامر الصرف المخزني"],["stock_issue_create","إضافة أوامر الصرف المخزني"],["stock_issue_edit","تعديل أوامر الصرف المخزني"],["stock_issue_delete","حذف أوامر الصرف المخزني"],["stock_issue_print","طباعة أوامر الصرف المخزني"],["stock_issue_post","ترحيل أوامر الصرف المخزني"],["stock_issue_unpost","إلغاء ترحيل أمر الصرف المخزني"],["stock_issue_manage_accounts","ربط حسابات أصناف المخزون"],["audit","التدقيق المركزي — المدير فقط"],["backup","النسخ الاحتياطي"],["settings","الإعدادات"],["users","إدارة المستخدمين — المدير فقط"]];
 function isAdmin(){return currentAccess?.role==="admin"}
@@ -4022,7 +4022,7 @@ async function loadAccess(user){
  const {data,error}=await sb.from('erp_user_access').select('role,permissions,workspace_id').eq('user_id',user.id).single();
  if(error||!data)throw new Error('هذا الحساب غير مضاف إلى نظام أفق. اطلب من المدير تفعيل حسابك.');
  if(!data.workspace_id)throw new Error('حسابك غير مرتبط بمؤسسة. راجع مدير النظام.');
- currentUser=user;currentAccess=data;
+ currentUser=user;currentAccess={...data,permissions:currentLicenseStatus?.effective_permissions||data.permissions};
  const scopedKey='ofuq_erp_v2_'+user.id;
  const scopedData=localStorage.getItem(scopedKey);
  if(scopedData){try{db=JSON.parse(scopedData)||fresh()}catch(e){db=fresh()}}
@@ -4053,7 +4053,7 @@ async function login(){
   const {data,error:authError}=await sb.auth.signInWithPassword({email:loginEmail,password:p});
   if(authError||!data.user)throw new Error('رقم المستخدم أو كلمة المرور غير صحيحة');
   const license=await verifyCompanyLicense();
-  currentIsPlatformOwner=license.is_owner===true;
+  currentLicenseStatus=license;currentIsPlatformOwner=license.is_owner===true;
   if(!currentIsPlatformOwner&&!license.active)throw new Error('انتهت صلاحية تشغيل نسخة الشركة أو لم يتم تفعيل الترخيص. يرجى التواصل مع مالك النظام.');
   await loadAccess(data.user);
   await enterApp(data.user,y);
@@ -4061,7 +4061,7 @@ async function login(){
  finally{btn.disabled=false;btn.textContent='موافق'}
 }
 async function logout(){
- cloudReady=false;clearTimeout(cloudSyncTimer);await cloudSyncChain.catch(()=>{});await sb.auth.signOut();currentUser=null;currentAccess=null;currentIsPlatformOwner=false;
+ cloudReady=false;clearTimeout(cloudSyncTimer);await cloudSyncChain.catch(()=>{});await sb.auth.signOut();currentUser=null;currentAccess=null;currentIsPlatformOwner=false;currentLicenseStatus=null;
  document.body.classList.remove('authenticated');document.body.classList.add('logged-out');
  document.getElementById('loginPassword').value='';document.getElementById('loginError').textContent='';
  document.getElementById('loginScreen').style.display='grid';document.getElementById('loginUser').focus();
@@ -4163,8 +4163,8 @@ async function initLogin(){
  document.getElementById('today').textContent=new Date().toLocaleDateString('ar-YE',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
  const {data}=await sb.auth.getSession();
  if(data?.session?.user){
-  try{const license=await verifyCompanyLicense();currentIsPlatformOwner=license.is_owner===true;if(!currentIsPlatformOwner&&!license.active)throw new Error('انتهت صلاحية تشغيل نسخة الشركة أو لم يتم تفعيل الترخيص. يرجى التواصل مع مالك النظام.');await loadAccess(data.session.user);await enterApp(data.session.user,sel.value)}
-  catch(e){currentIsPlatformOwner=false;await sb.auth.signOut();document.getElementById('loginError').textContent=e.message}
+  try{const license=await verifyCompanyLicense();currentLicenseStatus=license;currentIsPlatformOwner=license.is_owner===true;if(!currentIsPlatformOwner&&!license.active)throw new Error('انتهت صلاحية تشغيل نسخة الشركة أو لم يتم تفعيل الترخيص. يرجى التواصل مع مالك النظام.');await loadAccess(data.session.user);await enterApp(data.session.user,sel.value)}
+  catch(e){currentIsPlatformOwner=false;currentLicenseStatus=null;await sb.auth.signOut();document.getElementById('loginError').textContent=e.message}
  }
 }
 window.login=login;
