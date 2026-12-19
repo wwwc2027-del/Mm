@@ -55,7 +55,7 @@ export const authProvider: AuthProvider = {
       data = result.data;
       error = result.error;
     }
-    if (error || !data.user) return { success: false, error: error ?? new Error("تعذر تسجيل الدخول") };
+    if (error || !data?.user) return { success: false, error: error ?? new Error("تعذر تسجيل الدخول") };
 
     try {
       const current = await getCurrentAccess();
