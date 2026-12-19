@@ -36,10 +36,16 @@ Deno.serve(async (req: Request) => {
   const direct = access.permissions && typeof access.permissions === "object" ? access.permissions as Record<string, unknown> : {};
   for (const [key, allowed] of Object.entries(direct)) if (allowed === true) effectivePermissions[key] = true;
   if (access.group_id) {
-    const { data: groupPermissions, error: groupError } = await admin.from("erp_group_permissions")
-      .select("permission_key,is_allowed").eq("group_id", access.group_id);
+    const { data: group, error: groupError } = await admin.from("erp_user_groups")
+      .select("id").eq("id", access.group_id).eq("workspace_id", access.workspace_id)
+      .eq("is_active", true).maybeSingle();
     if (groupError) return reply(req, 503, { error: "PERMISSION_DATA_UNAVAILABLE" });
-    for (const item of groupPermissions || []) if (item.is_allowed) effectivePermissions[item.permission_key] = true;
+    if (group) {
+      const { data: groupPermissions, error: permissionsError } = await admin.from("erp_group_permissions")
+        .select("permission_key,is_allowed").eq("group_id", access.group_id);
+      if (permissionsError) return reply(req, 503, { error: "PERMISSION_DATA_UNAVAILABLE" });
+      for (const item of groupPermissions || []) if (item.is_allowed) effectivePermissions[item.permission_key] = true;
+    }
   }
   const { data: overrides, error: overrideError } = await admin.from("erp_user_permission_overrides")
     .select("permission_key,is_allowed").eq("workspace_id", access.workspace_id).eq("user_id", authData.user.id);
