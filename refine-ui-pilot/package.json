@@ -9,8 +9,6 @@
     "preview": "vite preview --host 0.0.0.0"
   },
   "dependencies": {
-    "@capacitor/android": "7.6.11",
-    "@capacitor/core": "7.6.11",
     "@refinedev/core": "^5.0.0",
     "@refinedev/supabase": "^6.0.0",
     "@supabase/supabase-js": "^2.49.1",
@@ -18,7 +16,6 @@
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
-    "@capacitor/cli": "7.6.11",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "typescript": "~5.7.2",
