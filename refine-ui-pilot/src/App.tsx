@@ -53,7 +53,7 @@ function Login({ onLogin }: { onLogin: (value: AccessState) => void }) {
       <form className="login-panel" onSubmit={submit}>
         <div className="panel-title"><strong>أفق ERP</strong><span>واجهة إدارية كلاسيكية — Refine</span></div>
         <h2>تسجيل الدخول</h2>
-        <label>رقم المستخدم أو البريد الإلكتروني<input type="text" inputMode="numeric" autoComplete="username" required value={loginId} onChange={(e) => setLoginId(e.target.value)} placeholder="أدخل رقم المستخدم أو البريد الإلكتروني" /></label>
+        <label>رقم المستخدم أو البريد الإلكتروني<input type="text" inputMode="text" autoComplete="username" required value={loginId} onChange={(e) => setLoginId(e.target.value)} placeholder="أدخل رقم المستخدم أو البريد الإلكتروني" /></label>
         <label>كلمة المرور<input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></label>
         {error && <p className="error">{error}</p>}
         <button className="primary" disabled={busy}>{busy ? "جارٍ التحقق…" : "دخول آمن"}</button>
