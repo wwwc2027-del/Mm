@@ -103,7 +103,10 @@ Deno.serve(async (req: Request) => {
 
   if (body.action === "create_user" || body.action === "create_admin") {
     const password = String(body.password || "");
-    const role = body.action === "create_admin" ? "admin" : "user";\n    const permissions = role === "admin"\n      ? Object.fromEntries([...allowedPermissionKeys].map((key) => [key, true]))\n      : normalizePermissions(body.permissions);
+    const role = body.action === "create_admin" ? "admin" : "user";
+    const permissions = role === "admin"
+      ? Object.fromEntries([...allowedPermissionKeys].map((key) => [key, true]))
+      : normalizePermissions(body.permissions);
     if (password.length < 12) return json({ error: "كلمة المرور يجب ألا تقل عن 12 حرفاً" }, 400);
     const { data: numberData, error: numberError } = await admin.rpc("erp_allocate_user_no");
     if (numberError || !numberData) {
