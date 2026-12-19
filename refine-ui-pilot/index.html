@@ -116,6 +116,39 @@ nav details button:before{color:#168ba2}
 #view .coa-screen .coa-cycle{padding:8px;color:#a22;background:#fff0f0}
 #view .coa-screen .coa-node[hidden],#view .coa-screen .coa-missing-branch[hidden]{display:none!important}
 @media(max-width:850px){#view .coa-screen .coa-node>summary{grid-template-columns:1fr auto;gap:4px}#view .coa-screen .coa-code{grid-column:1}#view .coa-screen .coa-name{grid-column:1}#view .coa-screen .coa-level,#view .coa-screen .coa-kind,#view .coa-screen .coa-report{display:inline-block}#view .coa-screen .coa-actions{grid-column:1/-1;flex-wrap:wrap}#view .coa-screen .coa-tree{max-height:none}}
+/* Isolated System Administration Console — test Supabase only */
+.sys-admin{direction:rtl;color:#1d2b38}
+.sys-admin .sys-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px;background:linear-gradient(#e7eef4,#d6e1e9);border:1px solid #aebbc5;margin-bottom:12px}
+.sys-admin .sys-title{font-weight:bold;font-size:17px;color:#20374a}
+.sys-admin .sys-sales-settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px 18px}.sys-sales-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 10px;border:1px solid #d6dde4;background:#f8fafc;border-radius:4px}.sys-sales-row select,.sys-sales-row input{min-width:150px;max-width:190px;padding:7px;border:1px solid #aeb8c2;border-radius:3px;background:#fff}.sys-sales-flags{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px 16px;margin-top:16px}.sys-sales-flag{display:flex;align-items:center;gap:8px;padding:7px 9px;border-bottom:1px solid #e1e6eb}.sys-sales-flag input{width:16px;height:16px}@media(max-width:600px){.sys-sales-row{align-items:flex-start;flex-direction:column}.sys-sales-row select,.sys-sales-row input{width:100%;max-width:none}}.sys-tabs{display:flex;gap:5px;flex-wrap:wrap;border-bottom:1px solid #aebbc5;margin:10px 0}
+.sys-admin .sys-tabs button{border-radius:2px 2px 0 0;padding:8px 12px}
+.sys-admin .sys-tabs button.active{background:#263b50;color:#fff;border-color:#263b50}
+.sys-admin .sys-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.sys-admin .sys-formrow{display:flex;gap:8px;align-items:end;flex-wrap:wrap}
+.sys-admin .sys-formrow .field{flex:1;min-width:150px}
+.sys-admin .sys-muted{color:#647482;font-size:12px}
+.sys-admin .sys-table{overflow:auto}
+.sys-admin .sys-table table{min-width:720px}
+.sys-admin .sys-check{display:inline-flex;align-items:center;gap:5px;margin:3px 8px 3px 0;white-space:nowrap}
+.sys-admin .sys-check input{width:16px;height:16px}
+.sys-admin .sys-login{max-width:560px;margin:35px auto}
+.sys-admin .sys-danger{color:#a22}
+.sys-admin .sys-status{padding:8px 10px;background:#edf4f7;border:1px solid #c4d1d9;margin:8px 0}
+.sys-admin .sys-status.active{background:#e8f5ed;border-color:#a8d5b6;color:#17643a}
+.sys-admin .sys-status.ended{background:#f1f2f4;border-color:#cbd0d6;color:#5d6670}
+.sys-admin .sys-screen-layout{display:grid;grid-template-columns:minmax(220px,290px) minmax(0,1fr);gap:12px;align-items:start}
+.sys-admin .sys-screen-tree{border:1px solid #c7d0d8;background:#f7f9fb;max-height:560px;overflow:auto}
+.sys-admin .sys-tree-group{padding:8px 10px;background:#e7edf2;font-weight:bold;border-bottom:1px solid #ccd5dc}
+.sys-admin .sys-tree-node{display:block;width:100%;text-align:right;border:0;border-bottom:1px solid #e5e9ed;background:#fff;border-radius:0;padding:9px 12px;color:#243447}
+.sys-admin .sys-tree-node.selected{background:#dceefa;border-right:4px solid #1686a0;font-weight:bold}
+.sys-admin .sys-tree-node small{display:block;color:#647482;margin-top:3px}
+.sys-admin .sys-screen-editor{min-width:0}
+.sys-admin .sys-matrix table{min-width:1040px}.sys-admin .sys-matrix th,.sys-admin .sys-matrix td{text-align:center;vertical-align:middle}.sys-admin .sys-matrix th:first-child,.sys-admin .sys-matrix td:first-child{text-align:right;min-width:190px}.sys-admin .sys-matrix th{white-space:nowrap}.sys-admin .sys-matrix-head-actions,.sys-admin .sys-matrix-row-actions{display:flex;gap:4px;justify-content:center;margin-top:5px}.sys-admin .sys-matrix-head-actions button,.sys-admin .sys-matrix-row-actions button{font-size:10px;padding:3px 6px}.sys-admin .sys-matrix-screen{display:block;text-align:right;background:transparent;border:0;padding:0;color:inherit}.sys-admin .sys-matrix-screen small{display:block;color:#647482;margin-top:3px}.sys-admin .sys-matrix tr.selected{background:#eef7fc}.sys-admin .sys-matrix input{width:17px;height:17px}
+@media(max-width:700px){.sys-admin .sys-screen-layout{grid-template-columns:1fr}.sys-admin .sys-screen-tree{max-height:260px}}
+@media(max-width:700px){.sys-admin .sys-grid{grid-template-columns:1fr 1fr}.sys-admin .sys-head{align-items:flex-start}.sys-admin .sys-tabs{overflow:auto;flex-wrap:nowrap}.sys-admin .sys-tabs button{white-space:nowrap}}
+@media(max-width:460px){.sys-admin .sys-grid{grid-template-columns:1fr}.sys-admin .sys-login{margin:10px auto}}
+
+
 </style><meta name="theme-color" content="#172231">
 <meta name="description" content="أفق ERP - نظام إدارة الموارد والمؤسسة">
 <link rel="manifest" href="./manifest.webmanifest">
@@ -3713,14 +3746,7 @@ async function logout(){
  document.getElementById('loginPassword').value='';document.getElementById('loginError').textContent='';
  document.getElementById('loginScreen').style.display='grid';document.getElementById('loginUser').focus();
 }
-async function usersPage(){
- if(!isAdmin()){document.getElementById('view').innerHTML='<div class="notice">هذه الصفحة للمدير فقط.</div>';return}
- const {data,error}=await sb.functions.invoke('erp-admin-users',{body:{action:'list_users'}});
- if(error){document.getElementById('view').innerHTML='<div class="notice">تعذر تحميل المستخدمين: '+esc(error.message)+'</div>';return}
- const users=data?.users||[];
- const moduleChecks=MODULES.map(([k,label])=>{const locked=['accounting','reports','users','audit'].includes(k);return '<label style="display:inline-flex;gap:6px;align-items:center;margin:6px 12px 6px 0"><input type="checkbox" class="perm" value="'+k+'" '+(locked?'disabled title="هذه الصلاحية مقيدة للمدير حالياً"':'')+'> '+esc(label)+(locked?' — لا تُمنح للمستخدمين حالياً':'')+'</label>'}).join('');
- document.getElementById('view').innerHTML=`<div class="panel"><div class="panel-title">إنشاء مستخدم جديد ومنحه الصلاحيات</div><div class="panel-body"><div class="gridform"><div class="field"><label>البريد الإلكتروني</label><input id="newUserEmail" type="email" dir="ltr" placeholder="name@example.com" autocomplete="email"></div><div class="field"><label>كلمة مرور قوية (12 حرفاً على الأقل)</label><input id="newUserPassword" type="password" autocomplete="new-password"></div></div><p><b>الصلاحيات الممنوحة لهذا المستخدم فقط</b></p><div>${moduleChecks}</div><p><button class="primary" onclick="createManagedUser()">إنشاء المستخدم وحفظ صلاحياته</button></p><div class="notice">لا يوجد تسجيل مفتوح. المدير وحده ينشئ الحسابات ويمنح الصلاحيات. لا تُرسل كلمة المرور عبر الرسائل.</div><div class="notice"><b>قيد أمني مطبق:</b> بيانات المحاسبة القديمة محجوبة عن المستخدمين العاديين على مستوى قاعدة البيانات، وصلاحية النظام المالي متاحة للمدير فقط مؤقتاً. لن تُفتح للمستخدمين إلا بعد فصل الصناديق والشيكات والقيود المرتبطة بها بصلاحيات مستقلة واختبارها.</div></div></div><div class="panel"><div class="panel-title">المستخدمون المسجلون</div><div class="tablewrap"><table><thead><tr><th>معرّف المستخدم</th><th>الدور</th><th>الصلاحيات</th><th>تاريخ الإضافة</th></tr></thead><tbody>${users.map(u=>'<tr><td dir="ltr">'+esc(u.user_id)+'</td><td>'+esc(u.role)+'</td><td>'+MODULES.filter(m=>u.permissions?.[m[0]]===true).map(m=>esc(m[1])).join('، ')+'</td><td>'+esc(u.created_at||'')+'</td><td><button onclick="loadUserPermissions(\''+esc(u.user_id)+'\')">تعديل الصلاحيات</button></td></tr>').join('')||'<tr><td colspan="5" class="empty">لا يوجد مستخدمون بعد</td></tr>'}</tbody></table></div><div id="permissionsEditor" class="panel-body"></div></div>`;
-}
+async function usersPage(){ sysAdminPage(); }
 async function loadUserPermissions(userId){
  const host=document.getElementById('permissionsEditor');
  host.innerHTML='<div class="notice">جارٍ تحميل الصلاحيات…</div>';
@@ -4474,5 +4500,312 @@ function inventoryIssueCan(p){const keys=['stock_issue_view','stock_issue_create
  input.addEventListener('input',applyTreeSearch);
  input.addEventListener('keydown',e=>{if(e.key==='Escape'){input.value='';applyTreeSearch();input.blur();}});
 })();
+/* System administration UI is deliberately connected to the isolated test project.
+   It does not reuse the production ERP Supabase session or production database. */
+const SYS_ADMIN_TEST_URL="https://uvozbdhhxfepehfoybly.supabase.co";
+const SYS_ADMIN_TEST_KEY="sb_publishable_4WNYgXO1tjHqmq3MA66G-Q_xZgQ7Ov6";
+const sysAdminSb=window.supabase.createClient(SYS_ADMIN_TEST_URL,SYS_ADMIN_TEST_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+let sysAdminUser=null,sysAdminProfile=null,sysAdminSessionId=null,sysAdminData={users:[],groups:[],screens:[],entities:[],sales:[],audit:[],sessions:[]},sysAdminTab="users",sysAdminSelectedGroup="";
+let sysAdminSelectedScreen="IASINVT003",sysAdminTreeFilter="";
+const SYS_ADMIN_SCREENS=[
+{code:"IASADM001",name:"المستخدمون والمجموعات",module:"SYS_ADMIN"},{code:"IASADM005",name:"صلاحيات المستخدمين",module:"SYS_ADMIN"},{code:"IASADM006",name:"صلاحية الحسابات",module:"SYS_ADMIN"},{code:"IASADM009",name:"صلاحيات العمليات",module:"SYS_ADMIN"},{code:"IASADM010",name:"النسخ الاحتياطي",module:"SYS_ADMIN"},{code:"IASADM011",name:"إعدادات النظام",module:"SYS_ADMIN"},{code:"IASADM012",name:"التدقيق المركزي",module:"SYS_ADMIN"},
+{code:"IASGLI001",name:"الدليل المحاسبي",module:"GL"},{code:"IASGLI002",name:"الأرصدة الافتتاحية",module:"GL"},{code:"IASGLI003",name:"قيود اليومية",module:"GL"},{code:"IASGLI004",name:"قيود التسوية",module:"GL"},{code:"IASGLI005",name:"الفترات المالية",module:"GL"},{code:"IASGLI006",name:"مراكز التكلفة",module:"GL"},{code:"IASGLI007",name:"العملات وأسعار الصرف",module:"GL"},{code:"IASGLI008",name:"إقفال الفترة المالية",module:"GL"},
+{code:"IASCASH001",name:"سند قبض نقدي",module:"GL"},{code:"IASCASH002",name:"سند قبض شيك",module:"GL"},{code:"IASCASH003",name:"سند صرف نقدي",module:"GL"},{code:"IASCASH004",name:"سند صرف شيك",module:"GL"},{code:"IASCASH005",name:"تحويل بين الصناديق",module:"GL"},{code:"IASCASH006",name:"تحويل بين البنوك",module:"GL"},{code:"IASCASH007",name:"إيداع بنكي",module:"GL"},{code:"IASCASH008",name:"سحب بنكي",module:"GL"},{code:"IASCASH009",name:"تسوية الصندوق",module:"GL"},{code:"IASCASH010",name:"التسوية البنكية",module:"GL"},{code:"IASCASH011",name:"الضمانات البنكية",module:"GL"},{code:"IASCASH012",name:"أوراق القبض والشيكات",module:"GL"},{code:"IASCASH013",name:"أوراق الدفع والشيكات",module:"GL"},
+{code:"IASRPT001",name:"كشف حساب",module:"GL"},{code:"IASRPT002",name:"ميزان المراجعة",module:"GL"},{code:"IASRPT003",name:"دفتر الأستاذ العام",module:"GL"},{code:"IASRPT004",name:"اليومية العامة",module:"GL"},{code:"IASRPT005",name:"قائمة المركز المالي",module:"GL"},{code:"IASRPT006",name:"قائمة الدخل",module:"GL"},{code:"IASRPT007",name:"التدفقات النقدية",module:"GL"},{code:"IASRPT008",name:"تقارير الصندوق",module:"GL"},{code:"IASRPT009",name:"تقارير البنوك والشيكات",module:"GL"},{code:"IASRPT010",name:"تقارير القبض والصرف",module:"GL"},{code:"IASRPT011",name:"أعمار الديون",module:"GL"},{code:"IASRPT012",name:"تقارير العملاء والموردين",module:"GL"},
+{code:"IASSAL001",name:"عروض أسعار المبيعات",module:"SALES"},{code:"IASSAL002",name:"أوامر البيع",module:"SALES"},{code:"IASSAL003",name:"فواتير المبيعات",module:"SALES"},{code:"IASSAL004",name:"مرتجعات المبيعات",module:"SALES"},{code:"IASSAL005",name:"إشعارات الخصم والإضافة",module:"SALES"},{code:"IASSAL006",name:"العملاء وكشوف حساباتهم",module:"SALES"},
+{code:"IASPUR001",name:"طلبات الشراء",module:"PURCHASE"},{code:"IASPUR002",name:"أوامر الشراء",module:"PURCHASE"},{code:"IASPUR003",name:"فواتير المشتريات",module:"PURCHASE"},{code:"IASPUR004",name:"مرتجعات المشتريات",module:"PURCHASE"},{code:"IASPUR005",name:"إشعارات الموردين",module:"PURCHASE"},{code:"IASPUR006",name:"الموردون وكشوف حساباتهم",module:"PURCHASE"},
+{code:"IASINVT001",name:"تعريف الأصناف والوحدات",module:"INV"},{code:"IASINVT002",name:"الأرصدة الافتتاحية للمخزون",module:"INV"},{code:"IASINVT003",name:"أمر الصرف المخزني",module:"INV"},{code:"IASINVT004",name:"استلام مخزني",module:"INV"},{code:"IASINVT005",name:"تحويل بين المخازن",module:"INV"},{code:"IASINVT006",name:"الجرد والتسويات المخزنية",module:"INV"},{code:"IASINVT007",name:"مرتجعات المخزون",module:"INV"},{code:"IASINVT008",name:"تقارير حركة ورصيد الأصناف",module:"INV"},
+{code:"IASHR001",name:"ملفات الموظفين",module:"HR"},{code:"IASHR002",name:"الحضور والانصراف",module:"HR"},{code:"IASHR003",name:"الرواتب والأجور",module:"HR"},{code:"IASAST001",name:"دليل الأصول الثابتة",module:"ASSET"},{code:"IASAST002",name:"إضافات واستبعادات الأصول",module:"ASSET"},{code:"IASAST003",name:"احتساب الإهلاك",module:"ASSET"},{code:"IASPRJ001",name:"المشاريع وموازناتها",module:"PROJECT"},{code:"IASPRJ002",name:"تكاليف المشاريع",module:"PROJECT"},{code:"IASWRK001",name:"أوامر المعامل والورش",module:"WORKSHOP"},{code:"IASWRK002",name:"صرف مواد للورش",module:"WORKSHOP"}
+];
+const SYS_SCREEN_CODES=SYS_ADMIN_SCREENS.map(x=>x.code);
+const SYS_SCREEN_META=Object.fromEntries(SYS_ADMIN_SCREENS.map(x=>[x.code,x]));
+const SYS_SCREEN_ACTIONS=[["can_view","عرض"],["can_add","إضافة"],["can_edit","تعديل"],["can_delete","حذف"],["can_post","ترحيل"],["can_unpost","إلغاء الترحيل"],["can_print","طباعة"]];
+const PERMISSION_ACTIONS=SYS_SCREEN_ACTIONS;
+const SESSION_STATUS_META={active:{label:"نشطة",tone:"active"},ended:{label:"منتهية",tone:"ended"}};
+const SYS_ENTITY_ACTIONS=[["can_view","عرض"],["can_add","إضافة"],["can_edit","تعديل"],["can_delete","حذف"]];
+function sysAdminMsg(message,isError=false){const el=document.getElementById("sysAdminMessage");if(el){el.textContent=message;el.style.color=isError?"#a22":"#126b4f";}}
+function sysAdminPage(){
+ const host=document.getElementById("view");
+ document.getElementById("pageTitle").textContent="إدارة النظام — المستخدمون والمجموعات والصلاحيات";
+ host.innerHTML='<div class="sys-admin"><div class="panel"><div class="panel-title">وحدة إدارة النظام — بيئة اختبار معزولة</div><div class="panel-body"><div class="notice">هذه الواجهة متصلة بمشروع الاختبار المستقل فقط، ولا تستخدم جلسة أو بيانات قاعدة الإنتاج. لم يتم نشرها على الموقع الحي.</div><div id="sysAdminRoot"></div></div></div></div>';
+ sysAdminRender();
+}
+async function sysAdminRender(){
+ const root=document.getElementById("sysAdminRoot");if(!root)return;
+ const {data:{session}}=await sysAdminSb.auth.getSession();
+ if(!session){
+  root.innerHTML='<div class="sys-login"><div class="panel"><div class="panel-title">الدخول إلى بيئة إدارة النظام التجريبية</div><div class="panel-body"><div class="gridform"><div class="field wide"><label>البريد الإلكتروني لحساب الاختبار</label><input id="sysLoginEmail" type="email" dir="ltr" autocomplete="username"></div><div class="field wide"><label>كلمة المرور</label><input id="sysLoginPassword" type="password" autocomplete="current-password"></div></div><p><button class="primary" onclick="sysAdminLogin()">دخول</button></p><div id="sysAdminMessage" class="sys-status">يلزم حساب مصادق عليه في مشروع الاختبار.</div><p class="sys-muted">لتهيئة أول مدير: أنشئ حساب Auth مخصصاً للاختبار من لوحة Supabase، ثم سجّل الدخول هنا. زر التهيئة لا يعمل إلا إذا لم يوجد أي مستخدم نظام سابقاً.</p></div></div></div>';
+  return;
+ }
+ sysAdminUser=session.user;
+ const {data:profile,error}=await sysAdminSb.from("sys_users").select("*").eq("auth_user_id",sysAdminUser.id).maybeSingle();
+ if(error){root.innerHTML='<div class="notice">تعذر قراءة ملف المستخدم: '+esc(error.message)+'</div>';return}
+ if(!profile){
+  root.innerHTML='<div class="notice">هذا الحساب غير مربوط بمستخدم في نظام الإدارة التجريبي. إذا كانت هذه أول تهيئة ولم يسبق إنشاء أي مستخدم، يمكنك إنشاء مالك النظام الأول.</div><div class="field" style="max-width:420px"><label>اسم المدير الأول</label><input id="sysBootstrapName" value="مدير النظام"></div><p><button class="primary" onclick="sysAdminBootstrap()">تهيئة أول مدير نظام</button> <button onclick="sysAdminLogout()">خروج</button></p><div id="sysAdminMessage" class="sys-status"></div>';
+  return;
+ }
+ if(!profile.is_active||!["owner","admin"].includes(profile.role)){
+  root.innerHTML='<div class="notice">ليس لهذا الحساب صلاحية إدارة النظام في بيئة الاختبار.</div><button onclick="sysAdminLogout()">خروج</button>';return;
+ }
+ sysAdminProfile=profile;
+ await sysAdminStartSession();
+ await sysAdminLoadData();
+ sysAdminDrawWorkspace();
+}
+async function sysAdminLogin(){
+ const email=(document.getElementById("sysLoginEmail")?.value||"").trim(),password=document.getElementById("sysLoginPassword")?.value||"";
+ if(!email||!password)return sysAdminMsg("أدخل البريد وكلمة المرور.",true);
+ const {error}=await sysAdminSb.auth.signInWithPassword({email,password});
+ if(error)return sysAdminMsg("تعذر الدخول: "+error.message,true);
+ await sysAdminRender();
+}
+async function sysAdminStartSession(){
+ const authUserId=sysAdminUser?.id;if(!authUserId)return;
+ const {data:active,error:readError}=await sysAdminSb.from("sys_user_sessions").select("id").eq("auth_user_id",authUserId).is("ended_at",null).order("session_started_at",{ascending:false}).limit(1).maybeSingle();
+ if(readError)throw new Error("تعذر قراءة الجلسة: "+readError.message);
+ const now=new Date().toISOString();
+ if(active){
+  const {error}=await sysAdminSb.from("sys_user_sessions").update({last_seen_at:now,client_info:{source:"system_admin_console",userAgent:navigator.userAgent,language:navigator.language}}).eq("id",active.id);
+  if(error)throw new Error("تعذر تحديث الجلسة: "+error.message);
+  sysAdminSessionId=active.id;return;
+ }
+ const {data,error}=await sysAdminSb.from("sys_user_sessions").insert({auth_user_id:authUserId,session_started_at:now,last_seen_at:now,client_info:{source:"system_admin_console",userAgent:navigator.userAgent,language:navigator.language}}).select("id").single();
+ if(error)throw new Error("تعذر تسجيل الجلسة: "+error.message);
+ sysAdminSessionId=data.id;
+}
+async function sysAdminLogout(){
+ if(sysAdminSessionId){
+  const now=new Date().toISOString();
+  const {error}=await sysAdminSb.from("sys_user_sessions").update({ended_at:now,last_seen_at:now}).eq("id",sysAdminSessionId);
+  if(error)sysAdminMsg("تعذر إغلاق سجل الجلسة: "+error.message,true);
+ }
+ await sysAdminSb.auth.signOut();sysAdminUser=null;sysAdminProfile=null;sysAdminSessionId=null;sysAdminRender();
+}
+async function sysAdminBootstrap(){
+ const name=(document.getElementById("sysBootstrapName")?.value||"").trim();
+ const {data,error}=await sysAdminSb.functions.invoke("sys-admin-bootstrap",{body:{display_name:name||"مدير النظام"}});
+ if(error){sysAdminMsg("تعذرت التهيئة: "+error.message,true);return}
+ sysAdminMsg("تم إنشاء مالك النظام الأول. جارٍ تحميل شاشة الإدارة…");
+ await sysAdminRender();
+}
+async function sysAdminLoadData(){
+ const tables=[
+  ["users","sys_users","*"],["groups","sys_user_groups","*"],["screens","sys_screen_permissions","*"],
+  ["entities","sys_entity_permissions","*"],["sales","sys_sales_operation_permissions","*"],
+  ["audit","sys_audit_monitors","*"],["sessions","sys_user_sessions","*"]
+ ];
+ for(const [key,table,columns] of tables){
+  const orderColumn=key==="sessions"?"session_started_at":"created_at"; const {data,error}=await sysAdminSb.from(table).select(columns).order(orderColumn,{ascending:false}).limit(500);
+  if(error){throw new Error("تعذر تحميل "+table+": "+error.message)}
+  sysAdminData[key]=data||[];
+ }
+}
+function sysAdminDrawWorkspace(){
+ const root=document.getElementById("sysAdminRoot");if(!root)return;
+ const tabs=[["users","المستخدمون"],["groups","مجموعات المستخدمين"],["screens","صلاحيات الشاشات"],["entities","صلاحيات الكيانات"],["sales","عمليات المبيعات"],["audit","سجل الرقابة"],["sessions","الجلسات"]];
+ root.innerHTML='<div class="sys-head"><div><div class="sys-title">إدارة النظام والصلاحيات</div><div class="sys-muted">المستخدم: '+esc(sysAdminProfile.display_name)+' — '+esc(sysAdminProfile.role)+' — رقم '+esc(sysAdminProfile.user_no)+'</div></div><div><button onclick="sysAdminRefresh()">تحديث البيانات</button> <button onclick="sysAdminLogout()">خروج من الاختبار</button></div></div><div class="sys-tabs">'+tabs.map(([k,l])=>'<button class="'+(sysAdminTab===k?'active':'')+'" onclick="sysAdminTab=\''+k+'\';sysAdminDrawWorkspace()">'+l+'</button>').join("")+'</div><div id="sysAdminMessage" class="sys-status">تم تحميل بيانات الإدارة من قاعدة الاختبار.</div><div id="sysAdminPanel"></div>';
+ const panel=document.getElementById("sysAdminPanel");
+ const renderers={users:sysAdminUsersView,groups:sysAdminGroupsView,screens:sysAdminScreensView,entities:sysAdminEntitiesView,sales:sysAdminSalesView,audit:sysAdminAuditView,sessions:sysAdminSessionsView};
+ panel.innerHTML=(renderers[sysAdminTab]||sysAdminUsersView)();
+}
+async function sysAdminRefresh(){try{await sysAdminStartSession();await sysAdminLoadData();sysAdminDrawWorkspace();sysAdminMsg("تم تحديث البيانات.");}catch(e){sysAdminMsg(e.message,true)}}
+function sysAdminGroupsOptions(selected=""){return sysAdminData.groups.filter(g=>g.is_active).map(g=>'<option value="'+esc(g.id)+'" '+(g.id===selected?'selected':'')+'>'+esc(g.group_name)+' ('+esc(g.group_code)+')</option>').join("")}
+function sysAdminUsersView(){
+ const groups=sysAdminGroupsOptions();
+ return '<div class="panel"><div class="panel-title">دعوة مستخدم جديد</div><div class="panel-body"><div class="sys-formrow"><div class="field"><label>البريد الإلكتروني</label><input id="sysInviteEmail" type="email" dir="ltr" placeholder="user@example.com"></div><div class="field"><label>الاسم الظاهر</label><input id="sysInviteName"></div><div class="field"><label>المجموعة</label><select id="sysInviteGroup"><option value="">اختر مجموعة</option>'+groups+'</select></div><div class="field"><label>الدور</label><select id="sysInviteRole"><option value="user">مستخدم</option><option value="viewer">مشاهد</option><option value="manager">مدير وحدة</option>'+(sysAdminProfile.role==="owner"?'<option value="admin">مدير نظام</option>':"")+'</select></div><button class="primary" onclick="sysAdminInviteUser()">إرسال دعوة</button></div><p class="sys-muted">تُرسل الدعوة إلى البريد عند ضغط الزر، ولا تُخزن كلمات مرور داخل قاعدة النظام. مالك النظام وحده يستطيع دعوة مدير نظام آخر.</p></div></div><div class="panel"><div class="panel-title">المستخدمون المسجلون ('+sysAdminData.users.length+')</div><div class="sys-table"><table><thead><tr><th>رقم المستخدم</th><th>الاسم</th><th>الدور</th><th>المجموعة</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>'+sysAdminData.users.map(u=>'<tr><td class="num">'+u.user_no+'</td><td>'+esc(u.display_name)+'</td><td>'+esc(u.role)+'</td><td>'+esc(sysAdminData.groups.find(g=>g.id===u.group_id)?.group_name||"—")+'</td><td><span class="tag '+(u.is_active?'ok':'bad')+'">'+(u.is_active?'نشط':'موقوف')+'</span></td><td>'+(u.user_no===1?'<span class="sys-muted">محمي — المستخدم الأساسي</span>':'<button onclick="sysAdminEditUser(\''+u.id+'\')">تعديل</button> <button class="danger" onclick="sysAdminToggleUser(\''+u.id+'\','+(!u.is_active)+')">'+(u.is_active?'إيقاف':'تفعيل')+'</button>')+'</td></tr>').join("")||'<tr><td colspan="6" class="empty">لا يوجد مستخدمون بعد</td></tr>'+'</tbody></table></div><div id="sysUserEditHost" class="panel-body"></div></div>';
+}
+async function sysAdminInviteUser(){
+ const email=document.getElementById("sysInviteEmail")?.value.trim(),display_name=document.getElementById("sysInviteName")?.value.trim(),group_id=document.getElementById("sysInviteGroup")?.value,role=document.getElementById("sysInviteRole")?.value;
+ if(!email||!display_name||!group_id)return sysAdminMsg("أكمل البريد والاسم والمجموعة.",true);
+ const {data,error}=await sysAdminSb.functions.invoke("sys-admin-invite-user",{body:{email,display_name,group_id,role}});
+ if(error||data?.error)return sysAdminMsg("تعذر إرسال الدعوة: "+(data?.error||error.message),true);
+ await sysAdminRefresh();sysAdminMsg("تم إرسال دعوة المستخدم وإضافته برقم "+data.user_no+".");
+}
+function sysAdminEditUser(id){
+ const u=sysAdminData.users.find(x=>x.id===id);if(!u)return;
+ const host=document.getElementById("sysUserEditHost");
+ host.innerHTML='<div class="panel-title">تعديل المستخدم: '+esc(u.display_name)+'</div><div class="sys-formrow"><div class="field"><label>الاسم الظاهر</label><input id="sysEditUserName" value="'+esc(u.display_name)+'"></div><div class="field"><label>الدور</label><select id="sysEditUserRole"><option value="user">مستخدم</option><option value="viewer">مشاهد</option><option value="manager">مدير وحدة</option>'+(sysAdminProfile.role==="owner"?'<option value="admin">مدير نظام</option>':"")+'</select></div><div class="field"><label>المجموعة</label><select id="sysEditUserGroup">'+sysAdminGroupsOptions(u.group_id)+'</select></div><button class="primary" onclick="sysAdminSaveUser(\''+u.id+'\')">حفظ</button></div>';
+ document.getElementById("sysEditUserRole").value=u.role;
+}
+async function sysAdminSaveUser(id){
+ const u=sysAdminData.users.find(x=>x.id===id),role=document.getElementById("sysEditUserRole").value;
+ if(u&&["owner","admin"].includes(u.role)&&sysAdminProfile.role!=="owner")return sysAdminMsg("لا يمكن لمدير النظام تعديل حساب مالك النظام أو مدير نظام آخر.",true);
+ const patch={display_name:document.getElementById("sysEditUserName").value.trim(),role,group_id:document.getElementById("sysEditUserGroup").value};
+ if(!patch.display_name||!patch.group_id)return sysAdminMsg("الاسم والمجموعة مطلوبان.",true);
+ const {error}=await sysAdminSb.from("sys_users").update(patch).eq("id",id);
+ if(error)return sysAdminMsg("فشل الحفظ: "+error.message,true);
+ await sysAdminRefresh();sysAdminMsg("تم تحديث المستخدم.");
+}
+async function sysAdminToggleUser(id,active){
+ const u=sysAdminData.users.find(x=>x.id===id);if(!u||u.user_no===1)return;
+ if(["owner","admin"].includes(u.role)&&sysAdminProfile.role!=="owner")return sysAdminMsg("لا يمكن تعطيل مالك النظام أو مدير نظام آخر.",true);
+ if(!confirm(active?"تأكيد تفعيل المستخدم؟":"تأكيد تعطيل ملف المستخدم في نظام الصلاحيات؟ لن يُحذف حساب Auth."))return;
+ const {error}=await sysAdminSb.from("sys_users").update({is_active:active}).eq("id",id);
+ if(error)return sysAdminMsg("تعذر تغيير الحالة: "+error.message,true);
+ await sysAdminRefresh();sysAdminMsg("تم تحديث حالة المستخدم.");
+}
+function sysAdminGroupsView(){
+ return '<div class="panel"><div class="panel-title">إنشاء مجموعة مستخدمين</div><div class="panel-body"><div class="sys-formrow"><div class="field"><label>رمز المجموعة</label><input id="sysGroupCode" dir="ltr" placeholder="WAREHOUSE_USERS"></div><div class="field"><label>اسم المجموعة</label><input id="sysGroupName"></div><div class="field"><label>الوصف</label><input id="sysGroupDesc"></div><button class="primary" onclick="sysAdminAddGroup()">إضافة المجموعة</button></div></div></div><div class="panel"><div class="panel-title">المجموعات ('+sysAdminData.groups.length+')</div><div class="sys-table"><table><thead><tr><th>الرمز</th><th>اسم المجموعة</th><th>الوصف</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>'+sysAdminData.groups.map(g=>'<tr><td dir="ltr">'+esc(g.group_code)+'</td><td>'+esc(g.group_name)+'</td><td>'+esc(g.description||"")+'</td><td>'+(g.is_active?'نشطة':'موقوفة')+'</td><td><button onclick="sysAdminRenameGroup(\''+g.id+'\')">تعديل الاسم</button> <button class="danger" onclick="sysAdminDeleteGroup(\''+g.id+'\')">حذف</button></td></tr>').join("")||'<tr><td colspan="5" class="empty">لا توجد مجموعات</td></tr>'+'</tbody></table></div></div>';
+}
+async function sysAdminAddGroup(){
+ const group_code=document.getElementById("sysGroupCode").value.trim().toUpperCase(),group_name=document.getElementById("sysGroupName").value.trim(),description=document.getElementById("sysGroupDesc").value.trim();
+ if(!/^[A-Z0-9_]{2,40}$/.test(group_code)||!group_name)return sysAdminMsg("أدخل رمزاً إنجليزياً صالحاً واسم المجموعة.",true);
+ const {error}=await sysAdminSb.from("sys_user_groups").insert({group_code,group_name,description,is_active:true});
+ if(error)return sysAdminMsg("تعذر إنشاء المجموعة: "+error.message,true);
+ await sysAdminRefresh();sysAdminMsg("تم إنشاء المجموعة.");
+}
+async function sysAdminRenameGroup(id){
+ const g=sysAdminData.groups.find(x=>x.id===id);if(!g)return;
+ const name=prompt("اسم المجموعة الجديد",g.group_name);if(!name?.trim())return;
+ const {error}=await sysAdminSb.from("sys_user_groups").update({group_name:name.trim()}).eq("id",id);
+ if(error)return sysAdminMsg("تعذر التعديل: "+error.message,true);
+ await sysAdminRefresh();
+}
+async function sysAdminDeleteGroup(id){
+ const g=sysAdminData.groups.find(x=>x.id===id);if(!g||g.group_code==="SYS_OWNERS")return sysAdminMsg("المجموعة الأساسية لا يمكن حذفها.",true);
+ if(!confirm("حذف المجموعة؟ إذا كانت مرتبطة بمستخدمين أو صلاحيات سيرفض الخادم العملية."))return;
+ const {error}=await sysAdminSb.from("sys_user_groups").delete().eq("id",id);
+ if(error)return sysAdminMsg("تعذر الحذف: "+error.message,true);
+ await sysAdminRefresh();
+}
+function sysAdminGroupSelect(id,selected=""){return '<select id="'+id+'" onchange="sysAdminSelectedGroup=this.value;sysAdminDrawWorkspace()"><option value="">اختر المجموعة</option>'+sysAdminGroupsOptions(selected)+'</select>'}
+function sysAdminScreenTreeMarkup(){
+ const known=SYS_ADMIN_SCREENS.filter(x=>x.code.toLowerCase().includes(sysAdminTreeFilter.toLowerCase())||x.name.includes(sysAdminTreeFilter));
+ const unknown=[...new Set([...SYS_SCREEN_CODES,...sysAdminData.screens.map(x=>x.screen_code)])].filter(code=>!SYS_SCREEN_META[code]&&code.toLowerCase().includes(sysAdminTreeFilter.toLowerCase())).map(code=>({code,name:"شاشة مسجلة",module:"OTHER"}));
+ const all=[...known,...unknown];const groups=[["SYS_ADMIN","إدارة النظام"],["GL","المحاسبة والسندات والتقارير"],["SALES","المبيعات"],["PURCHASE","المشتريات"],["INV","المخزون"],["HR","الموارد البشرية"],["ASSET","الأصول الثابتة"],["PROJECT","المشاريع"],["WORKSHOP","المعامل والورش"],["OTHER","شاشات أخرى"]];
+ return groups.map(([module,label])=>{const items=all.filter(x=>x.module===module);if(!items.length)return "";return '<div class="sys-tree-group">'+label+'</div>'+items.map(x=>'<button type="button" class="sys-tree-node '+(sysAdminSelectedScreen===x.code?'selected':'')+'" onclick="sysAdminSelectScreen(\''+esc(x.code)+'\')"><span dir="ltr">'+esc(x.code)+'</span><small>'+esc(x.name)+'</small></button>').join("")}).join("")||'<div class="empty">لا توجد شاشات مطابقة للبحث.</div>';
+}
+function sysAdminScreenTreeFilterChanged(value){sysAdminTreeFilter=String(value||"");const host=document.getElementById("sysScreenTree");if(host)host.innerHTML=sysAdminScreenTreeMarkup();}
+function sysAdminSelectScreen(code){sysAdminSelectedScreen=code;sysAdminDrawWorkspace();}
+function sysAdminScreensView(){
+ const groupId=sysAdminSelectedGroup||sysAdminData.groups[0]?.id||"";
+ const codes=[...new Set([...SYS_SCREEN_CODES,...sysAdminData.screens.map(x=>x.screen_code)])];
+ if(!codes.includes(sysAdminSelectedScreen))sysAdminSelectedScreen=codes[0]||"";
+ const code=sysAdminSelectedScreen,meta=SYS_SCREEN_META[code]||{name:"شاشة أخرى",module:"OTHER"};
+ const p=sysAdminData.screens.find(x=>x.group_id===groupId&&x.screen_code===code)||{};
+ return '<div class="panel"><div class="panel-body"><div class="sys-formrow"><div class="field"><label>المجموعة</label>'+sysAdminGroupSelect("sysScreenGroup",groupId)+'</div><div class="field"><label>إضافة رمز شاشة</label><input id="sysNewScreenCode" dir="ltr" placeholder="IASXXX001"></div><button onclick="sysAdminAddScreenCode()">إضافة رمز</button></div></div></div><div class="field"><label>البحث في شجرة الشاشات</label><input value="'+esc(sysAdminTreeFilter)+'" oninput="sysAdminScreenTreeFilterChanged(this.value)" placeholder="ابحث برمز الشاشة أو اسمها"></div><div class="sys-screen-layout"><div id="sysScreenTree" class="sys-screen-tree">'+sysAdminScreenTreeMarkup()+'</div><div class="sys-screen-editor"><div class="panel"><div class="panel-title"><span dir="ltr">'+esc(code)+'</span> — '+esc(meta.name)+' <span class="sys-muted">'+esc(meta.module)+'</span></div><div class="panel-body"><div class="sys-checks">'+SYS_SCREEN_ACTIONS.map(([k,l])=>'<label class="sys-check"><input type="checkbox" '+(p[k]?'checked':'')+' onchange="sysAdminSaveScreen(\''+esc(groupId)+'\',\''+esc(code)+'\',\''+k+'\',this.checked)"> '+l+'</label>').join("")+'</div></div></div><div class="notice">تُحفظ صلاحيات الشاشة للمجموعة المحددة في قاعدة الاختبار. لا تُطبق هذه الصلاحيات على وحدات الإنتاج حتى الآن.</div></div></div>'+sysAdminScreenMatrixMarkup(groupId,codes);
+}
+async function sysAdminBulkScreenPermissions(groupId,codes,keys,value){
+ if(!groupId||!codes.length||!keys.length)return sysAdminMsg("اختر مجموعة وشاشات صالحة.",true);
+ const rows=codes.map(code=>{
+  const current=sysAdminData.screens.find(x=>x.group_id===groupId&&x.screen_code===code)||{};
+  const row={group_id:groupId,screen_code:code,can_view:!!current.can_view,can_add:!!current.can_add,can_edit:!!current.can_edit,can_delete:!!current.can_delete,can_post:!!current.can_post,can_unpost:!!current.can_unpost,can_print:!!current.can_print};
+  keys.forEach(key=>{if(SYS_SCREEN_ACTIONS.some(x=>x[0]===key))row[key]=!!value;});
+  return row;
+ });
+ const {error}=await sysAdminSb.from("sys_screen_permissions").upsert(rows,{onConflict:"group_id,screen_code"});
+ if(error)return sysAdminMsg("تعذر تطبيق التغييرات الجماعية: "+error.message,true);
+ await sysAdminLoadData();sysAdminDrawWorkspace();sysAdminMsg("تم حفظ التغييرات الجماعية للمجموعة.");
+}
+async function sysAdminSetScreenRow(groupId,code,value){return sysAdminBulkScreenPermissions(groupId,[code],SYS_SCREEN_ACTIONS.map(x=>x[0]),value);}
+async function sysAdminSetScreenColumn(groupId,codes,key,value){return sysAdminBulkScreenPermissions(groupId,codes,[key],value);}
+async function sysAdminSetAllScreenPermissions(groupId,codes,value){return sysAdminBulkScreenPermissions(groupId,codes,SYS_SCREEN_ACTIONS.map(x=>x[0]),value);}
+function sysAdminGetScreenCodes(){return [...new Set([...SYS_SCREEN_CODES,...sysAdminData.screens.map(x=>x.screen_code)])];}
+function sysAdminScreenMatrixMarkup(groupId,codes){
+ const headers=SYS_SCREEN_ACTIONS.map(([key,label])=>'<th>'+label+'<div class="sys-matrix-head-actions"><button type="button" onclick="sysAdminSetScreenColumn(\''+esc(groupId)+'\','+ 'sysAdminGetScreenCodes()' +',\''+key+'\',true)">الكل</button><button type="button" onclick="sysAdminSetScreenColumn(\''+esc(groupId)+'\','+ 'sysAdminGetScreenCodes()' +',\''+key+'\',false)">إلغاء</button></div></th>').join("");
+ const rows=codes.map(code=>{
+  const p=sysAdminData.screens.find(x=>x.group_id===groupId&&x.screen_code===code)||{},meta=SYS_SCREEN_META[code]||{name:"شاشة أخرى"};
+  return '<tr class="'+(sysAdminSelectedScreen===code?'selected':'')+'"><td><button type="button" class="sys-matrix-screen" onclick="sysAdminSelectScreen(\''+esc(code)+'\')"><b dir="ltr">'+esc(code)+'</b><small>'+esc(meta.name)+'</small></button><div class="sys-matrix-row-actions"><button type="button" onclick="sysAdminSetScreenRow(\''+esc(groupId)+'\',\''+esc(code)+'\',true)">منح الكل</button><button type="button" onclick="sysAdminSetScreenRow(\''+esc(groupId)+'\',\''+esc(code)+'\',false)">إلغاء الكل</button></div></td>'+SYS_SCREEN_ACTIONS.map(([key])=>'<td><input aria-label="'+esc(meta.name)+' '+key+'" type="checkbox" '+(p[key]?'checked':'')+' onchange="sysAdminSaveScreen(\''+esc(groupId)+'\',\''+esc(code)+'\',\''+key+'\',this.checked)"></td>').join("")+'</tr>';
+ }).join("");
+ return '<div class="panel"><div class="panel-title">مصفوفة صلاحيات الشاشات</div><div class="panel-body"><div class="sys-formrow"><button type="button" class="primary" onclick="sysAdminSetAllScreenPermissions(\''+esc(groupId)+'\','+ 'sysAdminGetScreenCodes()' +',true)">منح جميع الصلاحيات</button><button type="button" class="danger" onclick="sysAdminSetAllScreenPermissions(\''+esc(groupId)+'\','+ 'sysAdminGetScreenCodes()' +',false)">إلغاء جميع الصلاحيات</button></div><div class="sys-table sys-matrix"><table><thead><tr><th>الشاشة</th>'+headers+'</tr></thead><tbody>'+rows+'</tbody></table></div></div></div>';
+}
+async function sysAdminAddScreenCode(){
+ const code=document.getElementById("sysNewScreenCode")?.value.trim().toUpperCase();
+ const group_id=sysAdminSelectedGroup||sysAdminData.groups[0]?.id||"";
+ if(!/^[A-Z0-9_]{3,32}$/.test(code||""))return sysAdminMsg("رمز الشاشة غير صالح.",true);
+ if(!group_id)return sysAdminMsg("أنشئ مجموعة مستخدمين أولاً قبل إضافة شاشة.",true);
+ if(!SYS_SCREEN_CODES.includes(code))SYS_SCREEN_CODES.push(code);
+ const existing=sysAdminData.screens.find(x=>x.group_id===group_id&&x.screen_code===code);
+ if(!existing){
+  const {error}=await sysAdminSb.from("sys_screen_permissions").upsert({group_id,screen_code:code,can_view:false,can_add:false,can_edit:false,can_delete:false,can_post:false,can_unpost:false,can_print:false},{onConflict:"group_id,screen_code"});
+  if(error)return sysAdminMsg("تعذر تسجيل رمز الشاشة: "+error.message,true);
+  await sysAdminLoadData();
+ }
+ sysAdminSelectedGroup=group_id;sysAdminSelectedScreen=code;sysAdminTab="screens";sysAdminDrawWorkspace();sysAdminMsg("تم تسجيل الشاشة ضمن صلاحيات المجموعة دون منح أي صلاحية.");
+}
+async function sysAdminSaveScreen(group_id,screen_code,key,value){
+ if(!group_id)return sysAdminMsg("اختر المجموعة أولاً.",true);
+ const current=sysAdminData.screens.find(x=>x.group_id===group_id&&x.screen_code===screen_code)||{};
+ const row={group_id,screen_code,can_view:!!current.can_view,can_add:!!current.can_add,can_edit:!!current.can_edit,can_delete:!!current.can_delete,can_post:!!current.can_post,can_unpost:!!current.can_unpost,can_print:!!current.can_print};
+ row[key]=value;
+ const {error}=await sysAdminSb.from("sys_screen_permissions").upsert(row,{onConflict:"group_id,screen_code"});
+ if(error){sysAdminMsg("تعذر حفظ صلاحية الشاشة: "+error.message,true);return}
+ await sysAdminLoadData();sysAdminMsg("تم حفظ صلاحية "+screen_code+".");
+}
+function sysAdminEntitiesView(){
+ const groupId=sysAdminSelectedGroup||sysAdminData.groups[0]?.id||"";
+ return '<div class="panel"><div class="panel-body"><div class="sys-formrow"><div class="field"><label>المجموعة</label>'+sysAdminGroupSelect("sysEntityGroup",groupId)+'</div><div class="field"><label>نوع الكيان</label><input id="sysEntityType" dir="ltr" placeholder="ITEM"></div><div class="field"><label>رمز الكيان</label><input id="sysEntityCode" dir="ltr" placeholder="ITEM_MASTER"></div><button class="primary" onclick="sysAdminAddEntityPermission()">إضافة صلاحية كيان</button></div></div></div><div class="panel"><div class="panel-title">صلاحيات الكيانات</div><div class="sys-table"><table><thead><tr><th>نوع الكيان</th><th>الرمز</th><th>المجموعة</th><th>الصلاحيات</th></tr></thead><tbody>'+sysAdminData.entities.filter(x=>x.group_id===groupId).map(p=>'<tr><td dir="ltr">'+esc(p.entity_type)+'</td><td dir="ltr">'+esc(p.entity_code)+'</td><td>'+esc(sysAdminData.groups.find(g=>g.id===p.group_id)?.group_name||"")+'</td><td>'+SYS_ENTITY_ACTIONS.map(([k,l])=>'<label class="sys-check"><input type="checkbox" '+(p[k]?'checked':'')+' onchange="sysAdminUpdateEntity(\''+p.id+'\',\''+k+'\',this.checked)"> '+l+'</label>').join("")+'</td></tr>').join("")||'<tr><td colspan="4" class="empty">لا توجد صلاحيات كيانات لهذه المجموعة</td></tr>'+'</tbody></table></div></div>';
+}
+async function sysAdminAddEntityPermission(){
+ const group_id=document.getElementById("sysEntityGroup").value,entity_type=document.getElementById("sysEntityType").value.trim().toUpperCase(),entity_code=document.getElementById("sysEntityCode").value.trim().toUpperCase();
+ if(!group_id||!entity_type||!entity_code)return sysAdminMsg("أكمل المجموعة ونوع الكيان ورمزه.",true);
+ const {error}=await sysAdminSb.from("sys_entity_permissions").upsert({group_id,entity_type,entity_code},{onConflict:"group_id,entity_type,entity_code"});
+ if(error)return sysAdminMsg("تعذر إضافة الصلاحية: "+error.message,true);
+ await sysAdminRefresh();
+}
+async function sysAdminUpdateEntity(id,key,value){
+ const {error}=await sysAdminSb.from("sys_entity_permissions").update({[key]:value}).eq("id",id);
+ if(error)return sysAdminMsg("تعذر حفظ الصلاحية: "+error.message,true);
+ await sysAdminLoadData();sysAdminMsg("تم حفظ صلاحية الكيان.");
+}
+const SYS_SALES_MODE_FIELDS=[
+ ["credit_limit_mode","تجاوز حد الدين"],
+ ["below_cost_mode","البيع بأقل من التكلفة"],
+ ["below_min_mode","البيع بأقل من الحد الأدنى"],
+ ["above_max_mode","البيع بأعلى من الحد الأعلى"],
+ ["item_min_mode","تعدي الحد الأدنى للأصناف"]
+];
+const SYS_SALES_FLAG_FIELDS=[
+ ["hide_cost","إخفاء التكلفة"],
+ ["view_master_statement","استعراض كشف حساب رئيسي"],
+ ["require_order_in_invoice","إلزامية أمر الطلب في الفاتورة"],
+ ["allow_discount_edit","السماح بتعديل الخصم والمجاني في الفاتورة"],
+ ["manual_price_entry","إدخال يدوي للأسعار"],
+ ["allow_bill_amount_edit","السماح بتعديل مبلغ الكمبيالة"],
+ ["allow_cash","نقداً"],["allow_credit","آجل"],["allow_pos","نقاط بيع"],
+ ["allow_check","شيك"],["allow_transfer","تحويل"],["allow_cash_check","نقد/شيك"],
+ ["allow_inv_reports","استعراض تقارير المخزون"],["allow_notes","ملاحظات"]
+];
+const SYS_SALES_DEFAULTS={credit_limit_mode:1,below_cost_mode:1,below_min_mode:1,above_max_mode:1,item_min_mode:1,max_discount_pct:0,hide_cost:false,view_master_statement:false,require_order_in_invoice:false,allow_discount_edit:false,manual_price_entry:false,allow_bill_amount_edit:false,allow_cash:false,allow_credit:false,allow_pos:false,allow_check:false,allow_transfer:false,allow_cash_check:false,allow_inv_reports:false,allow_notes:false};
+function sysAdminSalesView(){
+ const groupId=sysAdminSelectedGroup||sysAdminData.groups[0]?.id||"";
+ const saved=sysAdminData.sales.find(x=>x.group_id===groupId&&x.operation_code==="SALES_DEFAULTS")||{};
+ const cfg={...SYS_SALES_DEFAULTS,...saved};
+ const modes=SYS_SALES_MODE_FIELDS.map(([key,label])=>'<label class="sys-sales-row"><span>'+label+'</span><select onchange="sysAdminSaveSalesSetting(\''+esc(groupId)+'\',\''+key+'\',Number(this.value))"><option value="1" '+(Number(cfg[key])===1?'selected':'')+'>1- لا يسمح</option><option value="2" '+(Number(cfg[key])===2?'selected':'')+'>2- يسمح مع التنبيه</option><option value="3" '+(Number(cfg[key])===3?'selected':'')+'>3- يسمح</option></select></label>').join("");
+ const flags=SYS_SALES_FLAG_FIELDS.map(([key,label])=>'<label class="sys-sales-flag"><input type="checkbox" '+(cfg[key]?'checked':'')+' onchange="sysAdminSaveSalesSetting(\''+esc(groupId)+'\',\''+key+'\',this.checked)"> <span>'+label+'</span></label>').join("");
+ const discount='<label class="sys-sales-row"><span>أعلى نسبة تخفيض مسموح بها (%)</span><input type="number" min="0" max="100" step="0.01" value="'+Number(cfg.max_discount_pct||0)+'" onchange="sysAdminSaveSalesSetting(\''+esc(groupId)+'\',\'max_discount_pct\',this.value)"></label>';
+ return '<div class="panel"><div class="panel-body"><div class="sys-formrow"><div class="field"><label>المجموعة</label>'+sysAdminGroupSelect("sysSalesGroup",groupId)+'</div></div></div></div>'+
+ '<div class="panel"><div class="panel-title">ضوابط عمليات البيع للمجموعة</div><div class="panel-body"><div class="sys-sales-settings">'+modes+discount+'</div><div class="sys-sales-flags">'+flags+'</div><p class="sys-muted">يتم حفظ كل تغيير مباشرة في قاعدة الاختبار. القيم: 1 لا يسمح، 2 يسمح مع التنبيه، 3 يسمح.</p></div></div>'+
+ '<div class="panel"><div class="panel-title">صلاحيات عمليات المبيعات الإضافية</div><div class="panel-body"><div class="sys-formrow"><div class="field"><label>رمز العملية</label><input id="sysSalesCode" dir="ltr" placeholder="SALES_RETURN_APPROVE"></div><button class="primary" onclick="sysAdminAddSalesOperation()">إضافة عملية</button></div></div><div class="sys-table"><table><thead><tr><th>رمز العملية</th><th>مسموح</th></tr></thead><tbody>'+sysAdminData.sales.filter(x=>x.group_id===groupId&&x.operation_code!=="SALES_DEFAULTS").map(p=>'<tr><td dir="ltr">'+esc(p.operation_code)+'</td><td><input type="checkbox" '+(p.is_allowed?'checked':'')+' onchange="sysAdminUpdateSales(\''+p.id+'\',this.checked)"></td></tr>').join("")||'<tr><td colspan="2" class="empty">لا توجد عمليات إضافية لهذه المجموعة</td></tr>'+'</tbody></table></div></div>';
+}
+async function sysAdminSaveSalesSetting(group_id,key,value){
+ if(!group_id)return sysAdminMsg("اختر المجموعة أولاً.",true);
+ if(key==="max_discount_pct"){value=Number(value);if(!Number.isFinite(value)||value<0||value>100)return sysAdminMsg("نسبة التخفيض يجب أن تكون بين 0 و100.",true);}
+ if(SYS_SALES_MODE_FIELDS.some(x=>x[0]===key)){value=Number(value);if(![1,2,3].includes(value))return sysAdminMsg("قيمة سياسة البيع غير صالحة.",true);}
+ if(!SYS_SALES_MODE_FIELDS.some(x=>x[0]===key)&&key!=="max_discount_pct"&&!SYS_SALES_FLAG_FIELDS.some(x=>x[0]===key))return sysAdminMsg("حقل غير معروف.",true);
+ const current=sysAdminData.sales.find(x=>x.group_id===group_id&&x.operation_code==="SALES_DEFAULTS")||{};
+ const row={...SYS_SALES_DEFAULTS,...current,group_id,operation_code:"SALES_DEFAULTS",is_allowed:true,[key]:value};
+ const {error}=await sysAdminSb.from("sys_sales_operation_permissions").upsert(row,{onConflict:"group_id,operation_code"});
+ if(error)return sysAdminMsg("تعذر حفظ إعدادات عمليات البيع: "+error.message,true);
+ await sysAdminLoadData();
+ sysAdminMsg("تم حفظ إعدادات عمليات البيع للمجموعة.");
+}
+async function sysAdminAddSalesOperation(){
+ const group_id=document.getElementById("sysSalesGroup")?.value||sysAdminSelectedGroup||sysAdminData.groups[0]?.id;
+ const operation_code=document.getElementById("sysSalesCode")?.value.trim().toUpperCase();
+ if(!group_id||!/^[A-Z0-9_]{3,50}$/.test(operation_code)||operation_code==="SALES_DEFAULTS")return sysAdminMsg("اختر مجموعة وأدخل رمز عملية صالحاً.",true);
+ const {error}=await sysAdminSb.from("sys_sales_operation_permissions").upsert({group_id,operation_code,is_allowed:true},{onConflict:"group_id,operation_code"});
+ if(error)return sysAdminMsg("تعذر الإضافة: "+error.message,true);
+ await sysAdminRefresh();
+}
+async function sysAdminUpdateSales(id,is_allowed){
+ const {error}=await sysAdminSb.from("sys_sales_operation_permissions").update({is_allowed}).eq("id",id);
+ if(error)return sysAdminMsg("تعذر التحديث: "+error.message,true);
+ await sysAdminLoadData();sysAdminMsg("تم تحديث العملية.");
+}
+function sysAdminAuditView(){return '<div class="panel"><div class="panel-title">سجل التغييرات ('+sysAdminData.audit.length+')</div><div class="sys-table"><table><thead><tr><th>التاريخ</th><th>الفاعل</th><th>الحدث</th><th>الكيان</th><th>التفاصيل</th></tr></thead><tbody>'+sysAdminData.audit.map(a=>'<tr><td>'+esc(new Date(a.created_at).toLocaleString("ar"))+'</td><td dir="ltr">'+esc(a.actor_auth_user_id||"—")+'</td><td>'+esc(a.event_code)+'</td><td>'+esc(a.entity_type||"")+' / '+esc(a.entity_id||"")+'</td><td><code>'+esc(JSON.stringify(a.details||{}))+'</code></td></tr>').join("")||'<tr><td colspan="5" class="empty">لا توجد أحداث رقابية بعد</td></tr>'+'</tbody></table></div></div>'}
+function sysAdminSessionsView(){return '<div class="panel"><div class="panel-title">جلسات المستخدمين ('+sysAdminData.sessions.length+')</div><div class="sys-table"><table><thead><tr><th>المستخدم</th><th>حالة الجلسة</th><th>بداية الجلسة</th><th>آخر نشاط</th><th>انتهاء الجلسة</th><th>معلومات الجهاز</th></tr></thead><tbody>'+sysAdminData.sessions.map(s=>{const status=SESSION_STATUS_META[s.ended_at?"ended":"active"];return '<tr><td dir="ltr">'+esc(s.auth_user_id)+'</td><td><span class="sys-status '+status.tone+'">'+status.label+'</span></td><td>'+esc(new Date(s.session_started_at).toLocaleString("ar"))+'</td><td>'+esc(new Date(s.last_seen_at).toLocaleString("ar"))+'</td><td>'+esc(s.ended_at?new Date(s.ended_at).toLocaleString("ar"):"—")+'</td><td>'+esc(JSON.stringify(s.client_info||{}))+'</td></tr>'}).join("")||'<tr><td colspan="6" class="empty">لا توجد جلسات مسجلة في بيئة الاختبار حتى الآن.</td></tr>'+'</tbody></table></div></div>'}
+
+
 </script>
 </body></html>
