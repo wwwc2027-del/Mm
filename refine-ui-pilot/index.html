@@ -3439,7 +3439,15 @@ function classicMenuDispatch(button){
   'طلبات البيع':()=>classicOperationalListPage('sales','salesOrders','IASSAL004')
  };
  const action=map[label];if(action)return action();
- return showPage(button.dataset.page);
+ return classicUnavailableMenuPage(label,button.dataset.page);
+}
+function classicUnavailableMenuPage(label,page){
+ const allowed=['settings','users','accounts','banks','opening','journal','receipts','payments','cheques','ledger','reports','audit','backup','stores','purchases','sales','hr','assets','projects','manufacturing'];
+ if(!allowed.includes(page))return alert('تعذر تحديد الوحدة المرتبطة بهذه الشاشة.');
+ if(!hasPermission(page))return alert('ليس لديك صلاحية الوصول إلى هذه الشاشة.');
+ document.getElementById('pageTitle').textContent=label;
+ document.getElementById('view').innerHTML='<div class="panel"><div class="panel-title">'+esc(label)+'</div><div class="panel-body"><div class="notice"><b>هذه الشاشة لم تكتمل وظيفياً بعد.</b><br>تم إيقاف التحويل إلى صفحة عامة حتى لا تظهر بيانات أو عمليات غير مطابقة لاسم الشاشة.</div><p>ستُفعّل هذه الشاشة بعد بناء نموذجها وربطه بقاعدة البيانات والصلاحيات واختباره.</p></div></div>';
+ window.currentPage=page;
 }
 document.getElementById('nav').addEventListener('click',e=>{const b=e.target.closest('button[data-page]');if(b)classicMenuDispatch(b);});
 
