@@ -4130,9 +4130,7 @@ async function login(){
    const {data:sessionData,error:sessionError}=await sb.auth.setSession({access_token:ownerResult.session.access_token,refresh_token:ownerResult.session.refresh_token});
    if(sessionError||!sessionData?.user)throw new Error('تعذر إنشاء جلسة دخول مالك المنصة.');
    user=sessionData.user;
-   const license=await verifyCompanyLicense();
-   currentLicenseStatus=license;
-   currentIsPlatformOwner=license.is_owner===true;
+   await ofuqRefreshPlatformOwnerContext();
    if(!currentIsPlatformOwner)throw new Error('تعذر إثبات هوية مالك المنصة.');
   }else{
    currentIsPlatformOwner=false;
