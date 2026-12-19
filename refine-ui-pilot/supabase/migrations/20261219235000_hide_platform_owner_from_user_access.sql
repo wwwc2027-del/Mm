@@ -1,8 +1,14 @@
 -- Hide the platform owner's access row from every other authenticated user at RLS level.
 begin;
-create or replace function private.erp_platform_owner_id()
-returns uuid language sql stable security definer set search_path = ''
-as $ select c.owner_user_id from public.erp_platform_control c where c.singleton = true; $;
+create or replace function private.erp_is_platform_owner_row(p_user_id uuid)
+returns boolean language sql stable security definer set search_path = ''
+as $body$
+  select exists (
+    select 1 from public.erp_platform_control c
+    where c.singleton = true and c.owner_user_id = p_user_id
+  );
+$body$;
+
 drop policy if exists erp_access_select on public.erp_user_access;
 create policy erp_access_select on public.erp_user_access
 for select to authenticated
