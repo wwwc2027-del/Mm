@@ -4121,8 +4121,38 @@ async function usersPage(){
  const {data,error}=await sb.functions.invoke('erp-admin-users',{body:{action:'list_users'}});
  if(error){document.getElementById('view').innerHTML='<div class="notice">تعذر تحميل المستخدمين: '+esc(error.message)+'</div>';return}
  const users=data?.users||[];
+ const {data:groupData}=await sb.functions.invoke('erp-admin-users',{body:{action:'list_groups'}});
+ const groups=groupData?.groups||[];
  const moduleChecks=MODULES.map(([k,label])=>{const locked=['accounting','reports','users','audit'].includes(k);return '<label style="display:inline-flex;gap:6px;align-items:center;margin:6px 12px 6px 0"><input type="checkbox" class="perm" value="'+k+'" '+(locked?'disabled title="هذه الصلاحية مقيدة للمدير حالياً"':'')+'> '+esc(label)+(locked?' — لا تُمنح للمستخدمين حالياً':'')+'</label>'}).join('');
- document.getElementById('view').innerHTML=`<div class="panel"><div class="panel-title">إنشاء مستخدم جديد ومنحه الصلاحيات</div><div class="panel-body">${currentIsPlatformOwner?'<p><button class="success" onclick="ownerLicensesPage()">إدارة تراخيص الشركات ونقاط البيع</button></p>':''}<div class="gridform"><div class="field"><label>رقم المستخدم</label><input id="newUserNo" type="text" dir="ltr" readonly placeholder="يُنشأ تلقائياً عند الحفظ"></div><div class="field"><label>كلمة مرور قوية (12 حرفاً على الأقل)</label><input id="newUserPassword" type="password" autocomplete="new-password"></div></div><p><b>الصلاحيات الممنوحة لهذا المستخدم فقط</b></p><div>${moduleChecks}</div><p><button class="primary" onclick="createManagedUser('user')">إنشاء مستخدم عادي وحفظ صلاحياته</button> <button class="success" onclick="createManagedUser('admin')">منح صلاحيات المدير كاملة</button></p><div class="notice">لا يوجد تسجيل مفتوح. المدير وحده ينشئ الحسابات ويمنح الصلاحيات. لا تُرسل كلمة المرور عبر الرسائل.</div><div class="notice"><b>قيد أمني مطبق:</b> بيانات المحاسبة القديمة محجوبة عن المستخدمين العاديين على مستوى قاعدة البيانات، وصلاحية النظام المالي متاحة للمدير فقط مؤقتاً. لن تُفتح للمستخدمين إلا بعد فصل الصناديق والشيكات والقيود المرتبطة بها بصلاحيات مستقلة واختبارها.</div></div></div><div class="panel"><div class="panel-title">المستخدمون المسجلون</div><div class="tablewrap"><table><thead><tr><th>رقم المستخدم</th><th>الدور</th><th>الصلاحيات</th><th>تاريخ الإضافة</th></tr></thead><tbody>${users.map(u=>'<tr><td dir="ltr">'+esc(u.user_no??'—')+'</td><td>'+esc(u.role)+'</td><td>'+MODULES.filter(m=>u.permissions?.[m[0]]===true).map(m=>esc(m[1])).join('، ')+'</td><td>'+esc(u.created_at||'')+'</td><td><button onclick="loadUserPermissions(\''+esc(u.user_id)+'\')">تعديل الصلاحيات</button></td></tr>').join('')||'<tr><td colspan="5" class="empty">لا يوجد مستخدمون بعد</td></tr>'}</tbody></table></div><div id="permissionsEditor" class="panel-body"></div></div>`;
+ document.getElementById('view').innerHTML=`<div class="panel"><div class="panel-title">إنشاء مستخدم جديد ومنحه الصلاحيات</div><div class="panel-body">${currentIsPlatformOwner?'<p><button class="success" onclick="ownerLicensesPage()">إدارة تراخيص الشركات ونقاط البيع</button></p>':''}<div class="gridform"><div class="field"><label>رقم المستخدم</label><input id="newUserNo" type="text" dir="ltr" readonly placeholder="يُنشأ تلقائياً عند الحفظ"></div><div class="field"><label>كلمة مرور قوية (12 حرفاً على الأقل)</label><input id="newUserPassword" type="password" autocomplete="new-password"></div></div><p><b>الصلاحيات الممنوحة لهذا المستخدم فقط</b></p><div>${moduleChecks}</div><p><button class="primary" onclick="createManagedUser('user')">إنشاء مستخدم عادي وحفظ صلاحياته</button> <button class="success" onclick="createManagedUser('admin')">منح صلاحيات المدير كاملة</button></p><div class="notice">لا يوجد تسجيل مفتوح. المدير وحده ينشئ الحسابات ويمنح الصلاحيات. لا تُرسل كلمة المرور عبر الرسائل.</div><div class="notice"><b>قيد أمني مطبق:</b> بيانات المحاسبة القديمة محجوبة عن المستخدمين العاديين على مستوى قاعدة البيانات، وصلاحية النظام المالي متاحة للمدير فقط مؤقتاً. لن تُفتح للمستخدمين إلا بعد فصل الصناديق والشيكات والقيود المرتبطة بها بصلاحيات مستقلة واختبارها.</div></div></div><div class="panel"><div class="panel-title">مجموعات الصلاحيات</div><div class="panel-body"><div class="gridform"><div class="field"><label>اسم المجموعة</label><input id="newGroupName" maxlength="120"></div><div class="field"><label>الوصف</label><input id="newGroupDescription" maxlength="250"></div></div><p><button class="primary" onclick="createUserGroup()">إنشاء مجموعة</button></p><div class="tablewrap"><table><thead><tr><th>المجموعة</th><th>الحالة</th><th>الصلاحيات</th></tr></thead><tbody>${groups.map(g=>'<tr><td>'+esc(g.group_name)+'</td><td>'+(g.is_active?'نشطة':'موقوفة')+'</td><td><button onclick="editGroupPermissions(\''+esc(g.id)+'\')">إدارة صلاحيات المجموعة</button></td></tr>').join('')||'<tr><td colspan="3">لا توجد مجموعات بعد</td></tr>'}</tbody></table></div><div id="groupPermissionsEditor" class="panel-body"></div></div></div><div class="panel"><div class="panel-title">المستخدمون المسجلون</div><div class="tablewrap"><table><thead><tr><th>رقم المستخدم</th><th>الدور</th><th>الصلاحيات</th><th>تاريخ الإضافة</th></tr></thead><tbody>${users.map(u=>'<tr><td dir="ltr">'+esc(u.user_no??'—')+'</td><td>'+esc(u.role)+'</td><td>'+MODULES.filter(m=>u.permissions?.[m[0]]===true).map(m=>esc(m[1])).join('، ')+'</td><td>'+esc(u.created_at||'')+'</td><td><button onclick="loadUserPermissions(\''+esc(u.user_id)+'\')">تعديل الصلاحيات</button></td></tr>').join('')||'<tr><td colspan="5" class="empty">لا يوجد مستخدمون بعد</td></tr>'}</tbody></table></div><div id="permissionsEditor" class="panel-body"></div></div>`;
+}
+async function createUserGroup(){
+ const group_name=val('newGroupName').trim(),description=val('newGroupDescription').trim();
+ if(!group_name){alert('أدخل اسم المجموعة.');return}
+ const {data,error}=await sb.functions.invoke('erp-admin-users',{body:{action:'save_group',group_name,description}});
+ if(error||data?.error){alert('تعذر إنشاء المجموعة: '+(data?.error||error?.message||''));return}
+ usersPage();
+}
+async function editGroupPermissions(groupId){
+ const host=document.getElementById('groupPermissionsEditor');
+ const {data,error}=await sb.functions.invoke('erp-admin-users',{body:{action:'list_groups'}});
+ const group=(data?.groups||[]).find(g=>g.id===groupId);
+ if(error||!group){host.innerHTML='<div class="notice">تعذر تحميل المجموعة.</div>';return}
+ host.dataset.groupId=groupId;
+ const current=Object.fromEntries((group.permissions||[]).map(p=>[p.permission_key,p.is_allowed]));
+ host.innerHTML='<h3>صلاحيات المجموعة: '+esc(group.group_name)+'</h3>'+MODULES.map(([k,label])=>'<label style="display:inline-flex;gap:6px;align-items:center;margin:6px 12px 6px 0"><input type="checkbox" class="groupperm" value="'+k+'" '+(current[k]===true?'checked':'')+'> '+esc(label)+'</label>').join('')+'<p><button class="primary" onclick="saveGroupPermissions()">حفظ صلاحيات المجموعة</button></p>';
+}
+async function saveGroupPermissions(){
+ const host=document.getElementById('groupPermissionsEditor'),group_id=host.dataset.groupId;
+ if(!group_id)return;
+ const permissions={};host.querySelectorAll('.groupperm').forEach(x=>permissions[x.value]=x.checked);
+ const {data,error}=await sb.functions.invoke('erp-admin-users',{body:{action:'set_group_permissions',group_id,permissions}});
+ if(error||data?.error){alert('تعذر حفظ صلاحيات المجموعة: '+(data?.error||error?.message||''));return}
+ alert('تم حفظ صلاحيات المجموعة.');usersPage();
+}
+async function assignUserGroup(userId,groupId){
+ const {data,error}=await sb.functions.invoke('erp-admin-users',{body:{action:'assign_group',user_id:userId,group_id:groupId||null}});
+ if(error||data?.error){alert('تعذر ربط المستخدم بالمجموعة: '+(data?.error||error?.message||''));usersPage();return}
 }
 async function loadUserPermissions(userId){
  const host=document.getElementById('permissionsEditor');
