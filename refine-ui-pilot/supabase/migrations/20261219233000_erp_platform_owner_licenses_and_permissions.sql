@@ -12,24 +12,14 @@ create table if not exists public.erp_platform_control (
 alter table public.erp_platform_control enable row level security;
 revoke all on public.erp_platform_control from anon, authenticated;
 
-do $$
-declare
-  v_workspace_count integer;
-  v_owner_id uuid;
-begin
-  select count(*) into v_workspace_count from public.erp_workspaces;
-  if v_workspace_count <> 1 then
-    raise exception 'PLATFORM_OWNER_BOOTSTRAP_REQUIRES_EXACTLY_ONE_VERIFIED_WORKSPACE';
-  end if;
-  select owner_id into v_owner_id from public.erp_workspaces limit 1;
-  if v_owner_id is null then
-    raise exception 'PLATFORM_OWNER_BOOTSTRAP_REQUIRES_EXACTLY_ONE_VERIFIED_WORKSPACE';
-  end if;
-  insert into public.erp_platform_control(singleton, owner_user_id)
-  values(true, v_owner_id)
-  on conflict(singleton) do nothing;
-end;
-$$;
+-- Deliberately do not infer the platform owner from erp_workspaces.owner_id,
+-- the Supabase project owner, or the first administrator. The singleton remains
+-- empty (and owner-only operations fail closed) until an operator explicitly
+-- provisions the verified platform owner's Auth UUID out-of-band:
+--   insert into public.erp_platform_control(singleton, owner_user_id)
+--   values (true, '<EXPLICITLY_VERIFIED_AUTH_USER_UUID>');
+-- This mapping must be performed only after the product owner identity is
+-- independently verified; never derive it from tenant/workspace ownership.
 
 create or replace function private.erp_is_platform_owner()
 returns boolean language sql stable security definer set search_path = ''
