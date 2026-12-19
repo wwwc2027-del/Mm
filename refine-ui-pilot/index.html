@@ -1995,7 +1995,7 @@ async function inventoryItemModal(id=''){
  const code=val('itCode').trim(),name=val('itName').trim(),unit=val('itUnit').trim()||'قطعة',opening=Number(val('itOpening')),reorder=Number(val('itReorder')),cost=Number(val('itCost'));
  if(!code||!name||![opening,reorder,cost].every(Number.isFinite)||opening<0||reorder<0||cost<0){alert('أدخل الرمز والاسم وكميات وتكلفة صحيحة غير سالبة.');return}
  if(db.inventoryItems.some(a=>a.code===code&&a.id!==id)){alert('رمز الصنف مستخدم بالفعل.');return}
- if(id){let old=db.inventoryItems.find(a=>a.id===id);if(old.opening!==opening){alert('لا يمكن تغيير الرصيد الافتتاحي بعد إنشاء الصنف؛ استخدم محضر جرد وتسوية معتمداً.');return}if(Math.abs(Number(old.cost||0)-cost)>.000001&&(db.stockMoves||[]).some(m=>m.itemId===id)){alert('لا يمكن تعديل متوسط تكلفة صنف له حركات مخزنية؛ يلزم إجراء إعادة تقييم مخزني بقيد معتمد حتى لا تتغير تكلفة المبيعات السابقة.');return}Object.assign(old,{code,name,unit,opening,reorder,cost})}
+ if(id){let old=db.inventoryItems.find(a=>a.id===id);if(old.code!==code&&(map.inventory_account_code||map.issue_expense_account_code)){alert('لا يمكن تغيير رمز الصنف بعد ربطه بحسابات؛ افصل الربط المحاسبي بإجراء معتمد أولاً.');return}if(old.opening!==opening){alert('لا يمكن تغيير الرصيد الافتتاحي بعد إنشاء الصنف؛ استخدم محضر جرد وتسوية معتمداً.');return}if(Math.abs(Number(old.cost||0)-cost)>.000001&&(db.stockMoves||[]).some(m=>m.itemId===id)){alert('لا يمكن تعديل متوسط تكلفة صنف له حركات مخزنية؛ يلزم إجراء إعادة تقييم مخزني بقيد معتمد حتى لا تتغير تكلفة المبيعات السابقة.');return}Object.assign(old,{code,name,unit,opening,reorder,cost})}
  else {
   const item={id:'itm_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),code,name,unit,opening,reorder,cost};
   if(opening>0){
