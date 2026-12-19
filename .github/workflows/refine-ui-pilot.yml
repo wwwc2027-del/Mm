@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - refine-ui-pilot
+      - feature/admin-permissions-ui-isolated
     paths:
       - "refine-ui-pilot/**"
       - ".github/workflows/refine-ui-pilot.yml"
