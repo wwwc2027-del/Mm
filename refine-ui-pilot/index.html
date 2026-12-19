@@ -4417,21 +4417,30 @@ async function initLogin(){
  if(sel&&!sel.options.length){for(let y=2020;y<=2035;y++){let o=document.createElement('option');o.value=y;o.textContent=y;if(y===new Date().getFullYear())o.selected=true;sel.appendChild(o)}}
  const loginForm=document.getElementById('loginForm');if(loginForm&&!loginForm.dataset.bound){loginForm.addEventListener('submit',e=>{e.preventDefault();login()});loginForm.dataset.bound='1';}
  document.getElementById('today').textContent=new Date().toLocaleDateString('ar-YE',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
- const recoveryRequested=new URLSearchParams(location.search).has('owner-recovery');
- // Always let Supabase finish processing the callback URL before deciding which screen to show.
- const {data,error}=await sb.auth.getSession();
+ const params=new URLSearchParams(location.search);
+ const recoveryRequested=params.has('owner-recovery');
+ // Let Supabase process the callback. If this is a PKCE callback and the client
+ // has not exchanged it yet, exchange the one-time code explicitly.
+ let {data,error}=await sb.auth.getSession();
+ if(recoveryRequested&&!data?.session?.user&&params.has('code')){
+  const exchanged=await sb.auth.exchangeCodeForSession(params.get('code'));
+  if(!exchanged.error){const refreshed=await sb.auth.getSession();data=refreshed.data;error=refreshed.error;}
+  else error=exchanged.error;
+ }
  if(recoveryRequested){
+  const panel=document.getElementById('ownerRecoveryPanel');
+  if(panel)panel.style.display='block';
+  const loginContent=document.querySelector('.login-content');
+  if(loginContent)loginContent.style.display='none';
   if(data?.session?.user){
    showOwnerRecoveryPanel();
   }else{
-   const params=new URLSearchParams(location.search);
-   const reason=params.get('error_description')||params.get('error_code')||params.get('error');
-   const err=document.getElementById('ownerRecoveryError');
-   if(err)err.textContent=reason?'رابط الاستعادة غير صالح أو انتهت صلاحيته: '+decodeURIComponent(reason.replace(/\+/g,' ')):'لم يتم إنشاء جلسة الاستعادة. افتح أحدث رسالة استعادة وجرّب الرابط مرة واحدة.';
-   const setForm=document.getElementById('ownerRecoverySetForm');if(setForm)setForm.hidden=false;
-   const request=document.getElementById('ownerRecoveryRequestForm');if(request)request.hidden=true;
-   const panel=document.getElementById('ownerRecoveryPanel');if(panel)panel.style.display='block';
-   const loginContent=document.querySelector('.login-content');if(loginContent)loginContent.style.display='none';
+   // Never offer password update without a valid recovery session.
+   const setForm=document.getElementById('ownerRecoverySetForm');if(setForm)setForm.hidden=true;
+   const request=document.getElementById('ownerRecoveryRequestForm');if(request)request.hidden=false;
+   const err=document.getElementById('ownerRecoveryRequestError');
+   const reason=params.get('error_description')||params.get('error_code')||params.get('error')||error?.message;
+   if(err)err.textContent=reason?'تعذر تفعيل رابط الاستعادة: '+String(reason).replace(/\+/g,' ')+'. أعد طلب رابط جديد.':'لم تصل جلسة الاستعادة من الرابط. أعد طلب رابط جديد وافتح أحدث رسالة.';
   }
   return;
  }
