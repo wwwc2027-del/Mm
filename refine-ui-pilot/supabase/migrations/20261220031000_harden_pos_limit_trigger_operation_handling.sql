@@ -31,13 +31,10 @@ begin
     into v_limit
     from public.erp_company_licenses l
    where l.workspace_id = new.workspace_id
-     and not l.is_suspended
-     and now() >= l.starts_at
-     and now() < l.expires_at
    for update;
 
   if v_limit is null then
-    raise exception 'COMPANY_LICENSE_NOT_ACTIVE' using errcode = '42501';
+    raise exception 'COMPANY_LICENSE_NOT_CONFIGURED' using errcode = '42501';
   end if;
 
   select count(*)
