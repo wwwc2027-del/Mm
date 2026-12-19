@@ -44,6 +44,16 @@ nav details button:before{content:'◆';font-size:8px;color:#8be2ed;margin-left:
 header .headinfo button{margin-right:8px}
 @media(max-width:650px){.login-content{grid-template-columns:1fr;padding:14px}.login-brand{min-height:90px;border-left:0;border-bottom:1px solid #dce4eb;padding-bottom:10px}.login-brand strong{font-size:27px}.login-fields .field{grid-template-columns:105px 1fr}.login-top h2{font-size:20px}}
 
+
+/* قائمة العملاء: مجلدات وملفات على نمط المرجع المرسل */
+.customer-menu>summary,.customer-inputs>summary,.customer-operations>summary,.customer-reports>summary{font-family:Tahoma,Arial,sans-serif;font-size:15px!important;font-weight:700!important;color:#172d73!important;background:#f7f8fa!important;border:0!important;padding:7px 28px 7px 5px!important;position:relative}
+.customer-menu>summary:before,.customer-inputs>summary:before,.customer-operations>summary:before,.customer-reports>summary:before{content:"📂"!important;position:absolute;right:5px;top:5px;font-size:15px;margin:0!important;color:inherit!important}
+.customer-operations>summary:before,.customer-reports>summary:before{content:"📚"!important}
+.customer-file{position:relative!important;display:block!important;width:100%!important;text-align:right!important;padding:6px 34px 6px 5px!important;margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;color:#172d73!important;font-family:Tahoma,Arial,sans-serif!important;font-size:14px!important;font-weight:600!important}
+.customer-file:before{content:"📄"!important;position:absolute!important;right:9px!important;top:5px!important;font-size:15px!important;color:#174b9b!important;margin:0!important}
+.customer-file:hover,.customer-file.active{background:#e7eef9!important;color:#10245d!important}
+.customer-inputs{margin-right:14px!important;border-right:1px dotted #aab5c3!important}
+
 /* واجهة سطح المكتب وفق مرجع ONYX المرسل */
 :root{--navy:#202632;--navy2:#303b4a;--cyan:#13b5d1;--line:#a6a6a6;--bg:#fff;--ink:#222}
 body{background:#fff;font-family:Tahoma,Arial,sans-serif;font-size:13px}
@@ -725,7 +735,24 @@ nav details button:before{color:#168ba2}
 <details open><summary>الأستاذ العام</summary><button data-page="glSetup">متغيرات الأستاذ العام</button><button data-page="glSetup" data-setup-list="accountTypes">أنواع الحسابات</button><button data-page="glSetup" data-setup-list="reportTypes">أنواع تقارير الحسابات</button><button data-page="glSetup" data-setup-list="accountGroups">مجموعات الحسابات</button><button data-page="glSetup" data-setup-list="costCenterTypes">أنواع مراكز التكلفة</button><button data-page="glSetup" data-setup-list="fiscalPeriods">فترات النظام</button><button data-page="glSetup" data-setup-list="voucherTypes">أنواع الوثائق</button><button data-page="glSetup" data-setup-list="currencies">العملات</button><button data-page="accounts">الدليل المحاسبي</button><button data-page="glSetup" data-setup-list="intermediaryAccounts">الحسابات الوسيطة</button><button data-page="glSetup" data-setup-list="cashboxes">تهيئة الصناديق</button><button data-page="glSetup" data-setup-list="banks">تهيئة البنوك</button><button data-page="glSetup" data-setup-list="costCenters">دليل مراكز التكلفة</button><button data-page="glSetup" data-setup-list="costCenterGroups">مجموعات مراكز التكلفة</button><details><summary>تهيئة الضمانات</summary><button data-page="glSetup" data-setup-list="guaranteeTypes">أنواع الضمان</button><button data-page="glSetup" data-setup-list="guaranteeProcedures">أنواع إجراءات الضمان</button><button data-page="glSetup" data-setup-list="guaranteeExtensions">أنواع تمديد الضمان</button></details></details></details>
 <details open><summary>إدارة النظام</summary><button data-page="users">إدارة المستخدمين</button><button data-page="settings">الصلاحيات والإعدادات</button><button data-page="backup">النسخ الاحتياطي والاستعادة</button><button data-page="audit">مراجعة وتدقيق البيانات</button></details>
 <details open><summary>النظام المالي — الأستاذ العام</summary><button data-page="home">لوحة التحكم الرئيسية</button><button data-page="accounts">الدليل المحاسبي وشجرة الحسابات</button><button data-page="opening">الأرصدة الافتتاحية</button><button data-page="journal">القيود اليومية</button><button data-page="receipts">سندات القبض</button><button data-page="payments">سندات الصرف</button><button data-page="cheques">أوراق القبض والدفع والشيكات</button><button data-page="banks">الصناديق والبنوك</button><button data-page="ledger">الأستاذ وكشف الحساب</button><button data-page="reports">ميزان المراجعة والتقارير المالية</button></details>
-<details open><summary>نظام المخازن</summary><button data-page="stores">الأصناف وحركة المخزون</button><button data-page="inventoryIssue">أمر الصرف المخزني (IASINVT003)</button></details><details><summary>نظام الموردين والمشتريات</summary><button data-page="purchases">المشتريات وأوامر الشراء</button></details><details><summary>نظام العملاء والمبيعات</summary><button data-page="sales">العملاء وفواتير المبيعات</button></details><details><summary>نظام الموارد البشرية</summary><button data-page="hr">ملفات الموظفين والرواتب</button></details><details><summary>نظام الأصول</summary><button data-page="assets">الأصول والإهلاك</button></details><details><summary>نظام المشاريع والتكاليف</summary><button data-page="projects">المشاريع ومراكز التكلفة</button></details><details><summary>النظام الصناعي</summary><button data-page="manufacturing">المعامل والورش والإنتاج</button></details><details><summary>التقارير والمعلومات</summary><button data-page="reports">التقارير والمؤشرات</button><button data-page="audit">تقارير التدقيق</button></details></nav></aside>
+<details open><summary>نظام المخازن</summary><button data-page="stores">الأصناف وحركة المخزون</button><button data-page="inventoryIssue">أمر الصرف المخزني (IASINVT003)</button></details><details><summary>نظام الموردين والمشتريات</summary><button data-page="purchases">المشتريات وأوامر الشراء</button></details><details class="customer-menu" open>
+<summary>نظام العملاء</summary>
+<details class="customer-inputs" open>
+<summary>مدخلات العملاء</summary>
+<button data-page="sales" class="customer-file">بيانات المناطق</button>
+<button data-page="sales" class="customer-file">مجموعة العملاء</button>
+<button data-page="sales" class="customer-file">المحصلون</button>
+<button data-page="sales" class="customer-file">بيانات مندوبي المبيعات</button>
+<button data-page="sales" class="customer-file">بيانات العملاء</button>
+<button data-page="stores" class="customer-file">الأصناف المطلوبة</button>
+<button data-page="sales" class="customer-file">المخطط الشهري للأصناف</button>
+<button data-page="sales" class="customer-file">المخطط الشهري للعملاء</button>
+<button data-page="sales" class="customer-file">المخطط الشهري للعملاء / الأصناف</button>
+<button data-page="sales" class="customer-file">مخطط التحصيل</button>
+</details>
+<details class="customer-operations"><summary>عمليات العملاء</summary></details>
+<details class="customer-reports"><summary>تقارير العملاء</summary></details>
+</details><details><summary>نظام الموارد البشرية</summary><button data-page="hr">ملفات الموظفين والرواتب</button></details><details><summary>نظام الأصول</summary><button data-page="assets">الأصول والإهلاك</button></details><details><summary>نظام المشاريع والتكاليف</summary><button data-page="projects">المشاريع ومراكز التكلفة</button></details><details><summary>النظام الصناعي</summary><button data-page="manufacturing">المعامل والورش والإنتاج</button></details><details><summary>التقارير والمعلومات</summary><button data-page="reports">التقارير والمؤشرات</button><button data-page="audit">تقارير التدقيق</button></details></nav></aside>
 <main><div class="toolbar classic-toolbar"><div class="crumb" id="pageTitle">لوحة التحكم الرئيسية</div><div class="actions"><button onclick="showPage('home')">⌂ الرئيسية</button><button onclick="showPage('journal')">＋ قيد جديد</button><button onclick="window.print()">▤ طباعة</button><button onclick="showShortcutHelp()">؟ تعليمات</button><button onclick="showPage('home')">↩ خروج</button></div></div><div id="view"></div></main></div>
 <div class="statusbar"><span>أفق ERP — نظام محاسبي وإداري</span><span id="status">جاهز للعمل</span><span>التخزين: محلي + سحابي بعد تسجيل الدخول</span></div>
 <div class="modal" id="modal"><div class="modalbox"><div class="modalhead"><b id="modalTitle">إضافة</b><button onclick="closeModal()">✕</button></div><div class="modalbody" id="modalBody"></div><div class="modalfoot" id="modalFoot"></div></div></div>
