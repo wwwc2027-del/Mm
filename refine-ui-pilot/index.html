@@ -878,7 +878,58 @@ nav details button:before{color:#168ba2}
 <script>
 const SUPABASE_URL="https://yxmgswnywqimaekfsbhe.supabase.co";
 const SUPABASE_KEY="sb_publishable_Ri3ogHxD3VaA8ZQzMc-htg_aiMfGPyj";
-const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+let ownerRecoveryPanelReady=false;
+function showOwnerRecoveryPanel(){
+ const panel=document.getElementById('ownerRecoveryPanel');if(!panel)return;
+ panel.style.display='block';
+ const login=document.getElementById('loginForm');if(login)login.style.display='none';
+ const pw=document.getElementById('ownerRecoveryPassword');if(pw)pw.focus();
+}
+function hideOwnerRecoveryPanel(){
+ const panel=document.getElementById('ownerRecoveryPanel');if(panel)panel.style.display='none';
+ const login=document.getElementById('loginForm');if(login)login.style.display='';
+}
+function initOwnerRecoveryUI(){
+ if(ownerRecoveryPanelReady)return;ownerRecoveryPanelReady=true;
+ const actions=document.querySelector('.login-actions');
+ if(actions){const b=document.createElement('button');b.type='button';b.textContent='استعادة كلمة مرور المالك';b.addEventListener('click',requestOwnerPasswordRecovery);actions.appendChild(b);}
+ const content=document.querySelector('.login-content');
+ if(content){
+  const panel=document.createElement('section');panel.id='ownerRecoveryPanel';panel.style.cssText='display:none;grid-column:1/-1;border:1px solid #9eb5c7;background:#f4f8fb;padding:16px;margin-top:10px';
+  panel.innerHTML='<h3 style="margin:0 0 10px">تعيين كلمة مرور جديدة للمالك</h3><p>اكتب كلمة مرور جديدة لا تقل عن 8 أحرف، ثم أكدها.</p><form id="ownerRecoveryForm"><div class="login-fields"><div class="field"><label for="ownerRecoveryPassword">كلمة المرور الجديدة</label><input id="ownerRecoveryPassword" type="password" minlength="8" autocomplete="new-password" required></div><div class="field"><label for="ownerRecoveryConfirm">تأكيد كلمة المرور</label><input id="ownerRecoveryConfirm" type="password" minlength="8" autocomplete="new-password" required></div></div><div id="ownerRecoveryError" class="login-error" role="alert"></div><div class="login-actions"><button type="submit" class="primary">حفظ كلمة المرور</button><button type="button" id="ownerRecoveryCancel">إلغاء</button></div></form>';
+  content.appendChild(panel);
+  panel.querySelector('#ownerRecoveryForm').addEventListener('submit',saveOwnerRecoveryPassword);
+  panel.querySelector('#ownerRecoveryCancel').addEventListener('click',async()=>{await sb.auth.signOut();hideOwnerRecoveryPanel();history.replaceState(null,'',location.pathname);});
+ }
+}
+async function requestOwnerPasswordRecovery(){
+ const userNo=(document.getElementById('loginUser')?.value||'').trim();
+ if(userNo!=='900000001'){document.getElementById('loginError').textContent='اكتب رقم حساب المالك أولاً.';return;}
+ const email=window.prompt('أدخل عنوان البريد المسجل لحساب المالك. لن يظهر العنوان في النظام أو يُحفظ في السجلات:');
+ if(!email||!email.trim())return;
+ const {error}=await sb.auth.resetPasswordForEmail(email.trim(),{redirectTo:location.origin+'/?owner-recovery=1'});
+ if(error){document.getElementById('loginError').textContent='تعذر إرسال رابط الاستعادة: '+error.message;return;}
+ document.getElementById('loginError').textContent='إذا كان العنوان مرتبطاً بحساب المالك، فسيصلك رابط الاستعادة. افحص صندوق الوارد والرسائل غير المرغوب فيها.';
+}
+async function saveOwnerRecoveryPassword(event){
+ event.preventDefault();
+ const p=document.getElementById('ownerRecoveryPassword').value;
+ const c=document.getElementById('ownerRecoveryConfirm').value;
+ const err=document.getElementById('ownerRecoveryError');err.textContent='';
+ if(p.length<8){err.textContent='كلمة المرور يجب ألا تقل عن 8 أحرف.';return;}
+ if(p!==c){err.textContent='تأكيد كلمة المرور غير مطابق.';return;}
+ const {data,error}=await sb.auth.updateUser({password:p});
+ if(error||!data?.user){err.textContent='تعذر تحديث كلمة المرور: '+(error?.message||'جلسة الاستعادة غير صالحة');return;}
+ await sb.auth.signOut();
+ hideOwnerRecoveryPanel();
+ history.replaceState(null,'',location.pathname);
+ document.getElementById('loginUser').value='900000001';
+ document.getElementById('loginPassword').value='';
+ document.getElementById('loginError').textContent='تم تحديث كلمة المرور. سجّل الدخول الآن بحساب المالك وكلمة المرور الجديدة.';
+ document.getElementById('loginScreen').style.display='grid';
+}
+sb.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'&&session?.user)showOwnerRecoveryPanel();});
 let currentUser=null,currentAccess=null,currentIsPlatformOwner=false,currentLicenseStatus=null,currentAdminWorkspaceId=null;
 const PAGE_PERMISSION={home:"dashboard",accounts:"accounting",banks:"accounting",opening:"accounting",journal:"accounting",receipts:"accounting",payments:"accounting",ledger:"accounting",reports:"accounting",audit:"accounting",backup:"backup",users:"accounting",settings:"settings",glSetup:"accounting",hr:"hr",assets:"assets",stores:"stores",purchases:"purchases",sales:"sales",projects:"projects",manufacturing:"manufacturing",cheques:"accounting",inventoryIssue:"stores"};
 const MODULES=[["dashboard","لوحة التحكم"],["accounting","النظام المالي — للمدير فقط مؤقتاً"],["reports","التقارير المالية — للمدير فقط مؤقتاً"],["stores","المخازن"],["purchases","المشتريات"],["sales","المبيعات"],["hr","الموارد البشرية"],["assets","الأصول"],["projects","المشاريع"],["manufacturing","المعامل والورش"],["stock_issue_view","عرض أوامر الصرف المخزني"],["stock_issue_create","إضافة أوامر الصرف المخزني"],["stock_issue_edit","تعديل أوامر الصرف المخزني"],["stock_issue_delete","حذف أوامر الصرف المخزني"],["stock_issue_print","طباعة أوامر الصرف المخزني"],["stock_issue_post","ترحيل أوامر الصرف المخزني"],["stock_issue_unpost","إلغاء ترحيل أمر الصرف المخزني"],["stock_issue_manage_accounts","ربط حسابات أصناف المخزون"],["audit","التدقيق المركزي — المدير فقط"],["backup","النسخ الاحتياطي"],["settings","الإعدادات"],["users","إدارة المستخدمين — المدير فقط"]];
@@ -4367,10 +4418,12 @@ async function createManagedUser(role='user'){
  alert('تم إنشاء '+(data.role==='admin'?'مدير النظام':'المستخدم')+' بنجاح. رقم المستخدم: '+data.user_no+' — احتفظ بالرقم لتسجيل الدخول.');
 }
 async function initLogin(){
+ initOwnerRecoveryUI();
  const sel=document.getElementById('loginYear');
  if(sel&&!sel.options.length){for(let y=2020;y<=2035;y++){let o=document.createElement('option');o.value=y;o.textContent=y;if(y===new Date().getFullYear())o.selected=true;sel.appendChild(o)}}
  const loginForm=document.getElementById('loginForm');if(loginForm&&!loginForm.dataset.bound){loginForm.addEventListener('submit',e=>{e.preventDefault();login()});loginForm.dataset.bound='1';}
  document.getElementById('today').textContent=new Date().toLocaleDateString('ar-YE',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+ if(new URLSearchParams(location.search).has('owner-recovery'))return;
  const {data}=await sb.auth.getSession();
  if(data?.session?.user){
   try{const license=await verifyCompanyLicense();currentLicenseStatus=license;currentIsPlatformOwner=license.is_owner===true;if(!currentIsPlatformOwner&&!license.active)throw new Error('انتهت صلاحية تشغيل نسخة الشركة أو لم يتم تفعيل الترخيص. يرجى التواصل مع مالك النظام.');await loadAccess(data.session.user);await enterApp(data.session.user,sel.value)}
