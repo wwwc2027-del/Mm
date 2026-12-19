@@ -4062,8 +4062,33 @@ function startLicenseMonitor(){
 }
 async function verifyCompanyLicense(){
  const {data,error}=await sb.functions.invoke('erp-license-status',{body:{}});
- if(error||!data)throw new Error('تعذر التحقق من صلاحية تشغيل النسخة. حاول لاحقاً.');
+ if(error||!data){
+  let payload=null;
+  try{if(error?.context?.clone)payload=await error.context.clone().json();}catch(_){}
+  const failure=new Error(payload?.error==='PLATFORM_OWNER_NOT_CONFIGURED'?'تهيئة مالك المنصة مطلوبة.':(payload?.error||'تعذر التحقق من صلاحية تشغيل النسخة. حاول لاحقاً.'));
+  failure.code=payload?.error||null;
+  throw failure;
+ }
  return data;
+}
+async function bootstrapPlatformOwner(){
+ const token=window.prompt('تهيئة المالك لمرة واحدة. أدخل رمز التهيئة المحفوظ في أسرار Supabase. لن يتم حفظه في المتصفح أو إرساله إلى ChatGPT.');
+ if(!token)return false;
+ const {data,error}=await sb.functions.invoke('erp-owner-bootstrap',{body:{},headers:{'x-ofuq-owner-bootstrap':token}});
+ if(error||data?.error){
+  let payload=data;
+  try{if(error?.context?.clone)payload=await error.context.clone().json();}catch(_){}
+  const code=payload?.error||data?.error;
+  const messages={
+   BOOTSTRAP_TOKEN_INVALID:'رمز التهيئة غير صحيح.',
+   OWNER_ADMIN_ACCESS_REQUIRED:'هذا الحساب ليس حساب مدير معتمداً للتهيئة.',
+   OWNER_ERP_ACCESS_REQUIRED:'لا يملك الحساب صلاحية ERP المطلوبة للتهيئة.',
+   PLATFORM_OWNER_ALREADY_INITIALIZED:'تمت تهيئة مالك المنصة مسبقاً.',
+   OWNER_BOOTSTRAP_NOT_CONFIGURED:'إعدادات التهيئة غير مكتملة على الخادم.'
+  };
+  throw new Error(messages[code]||'تعذرت تهيئة المالك. راجع إعدادات الخادم دون مشاركة الرمز.');
+ }
+ return true;
 }
 async function login(){
  const y=val('loginYear'),u=val('loginUser').trim(),p=val('loginPassword');
@@ -4074,7 +4099,13 @@ async function login(){
   const loginEmail=/^\d+$/.test(u)?('u'+u+'@users.ofuq-erp.com'):u;
   const {data,error:authError}=await sb.auth.signInWithPassword({email:loginEmail,password:p});
   if(authError||!data.user)throw new Error('رقم المستخدم أو كلمة المرور غير صحيحة');
-  const license=await verifyCompanyLicense();
+  let license;
+  try{license=await verifyCompanyLicense();}
+  catch(licenseError){
+   if(licenseError.code!=='PLATFORM_OWNER_NOT_CONFIGURED')throw licenseError;
+   await bootstrapPlatformOwner();
+   license=await verifyCompanyLicense();
+  }
   currentLicenseStatus=license;currentIsPlatformOwner=license.is_owner===true;
   if(!currentIsPlatformOwner&&!license.active)throw new Error('انتهت صلاحية تشغيل نسخة الشركة أو لم يتم تفعيل الترخيص. يرجى التواصل مع مالك النظام.');
   await loadAccess(data.user);
