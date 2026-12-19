@@ -859,7 +859,7 @@ nav details button:before{color:#168ba2}
 const SUPABASE_URL="https://yxmgswnywqimaekfsbhe.supabase.co";
 const SUPABASE_KEY="sb_publishable_Ri3ogHxD3VaA8ZQzMc-htg_aiMfGPyj";
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
-let currentUser=null,currentAccess=null,currentIsPlatformOwner=false,currentLicenseStatus=null,currentAdminWorkspaceId=null;
+let currentUser=null,currentAccess=null,currentIsPlatformOwner=false,currentLicenseStatus=null,currentAdminWorkspaceId=null,licenseCheckTimer=null;
 const PAGE_PERMISSION={home:"dashboard",accounts:"accounting",banks:"accounting",opening:"accounting",journal:"accounting",receipts:"accounting",payments:"accounting",ledger:"accounting",reports:"accounting",audit:"accounting",backup:"backup",users:"accounting",settings:"settings",glSetup:"accounting",hr:"hr",assets:"assets",stores:"stores",purchases:"purchases",sales:"sales",projects:"projects",manufacturing:"manufacturing",cheques:"accounting",inventoryIssue:"stores"};
 const MODULES=[["dashboard","لوحة التحكم"],["accounting","النظام المالي — للمدير فقط مؤقتاً"],["reports","التقارير المالية — للمدير فقط مؤقتاً"],["stores","المخازن"],["purchases","المشتريات"],["sales","المبيعات"],["hr","الموارد البشرية"],["assets","الأصول"],["projects","المشاريع"],["manufacturing","المعامل والورش"],["stock_issue_view","عرض أوامر الصرف المخزني"],["stock_issue_create","إضافة أوامر الصرف المخزني"],["stock_issue_edit","تعديل أوامر الصرف المخزني"],["stock_issue_delete","حذف أوامر الصرف المخزني"],["stock_issue_print","طباعة أوامر الصرف المخزني"],["stock_issue_post","ترحيل أوامر الصرف المخزني"],["stock_issue_unpost","إلغاء ترحيل أمر الصرف المخزني"],["stock_issue_manage_accounts","ربط حسابات أصناف المخزون"],["audit","التدقيق المركزي — المدير فقط"],["backup","النسخ الاحتياطي"],["settings","الإعدادات"],["users","إدارة المستخدمين — المدير فقط"]];
 function isAdmin(){return currentAccess?.role==="admin"}
@@ -4036,7 +4036,29 @@ async function enterApp(user,year){
  document.body.classList.add('authenticated');document.body.classList.remove('logged-out');
  document.getElementById('loginScreen').style.display='none';
  document.getElementById('status').textContent='المستخدم '+(user.email||user.phone||user.id)+' — السنة '+year+(isAdmin()?' — مدير النظام':'');
+ startLicenseMonitor();
  showPage('home');
+}
+async function monitorCompanyLicense(){
+ if(!currentUser||currentIsPlatformOwner)return;
+ try{
+  const status=await verifyCompanyLicense();
+  if(!status.active)throw new Error('انتهت صلاحية تشغيل نسخة الشركة.');
+  currentLicenseStatus=status;
+  if(currentAccess)currentAccess={...currentAccess,permissions:status.effective_permissions||currentAccess.permissions};
+ }catch(e){
+  alert('تم إيقاف جلسة النظام بسبب انتهاء الترخيص أو تعذر التحقق منه.');
+  await logout();
+ }
+}
+function startLicenseMonitor(){
+ if(licenseCheckTimer)clearInterval(licenseCheckTimer);
+ if(!window.__ofuqLicenseVisibilityBound){
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')monitorCompanyLicense()});
+  window.addEventListener('focus',monitorCompanyLicense);
+  window.__ofuqLicenseVisibilityBound=true;
+ }
+ licenseCheckTimer=setInterval(monitorCompanyLicense,60000);
 }
 async function verifyCompanyLicense(){
  const {data,error}=await sb.functions.invoke('erp-license-status',{body:{}});
@@ -4061,6 +4083,7 @@ async function login(){
  finally{btn.disabled=false;btn.textContent='موافق'}
 }
 async function logout(){
+ if(licenseCheckTimer){clearInterval(licenseCheckTimer);licenseCheckTimer=null;}
  cloudReady=false;clearTimeout(cloudSyncTimer);await cloudSyncChain.catch(()=>{});await sb.auth.signOut();currentUser=null;currentAccess=null;currentIsPlatformOwner=false;currentLicenseStatus=null;
  document.body.classList.remove('authenticated');document.body.classList.add('logged-out');
  document.getElementById('loginPassword').value='';document.getElementById('loginError').textContent='';
