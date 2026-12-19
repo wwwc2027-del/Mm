@@ -10,8 +10,8 @@ using (
   private.erp_is_platform_owner()
   or (
     private.erp_is_admin()
-    and actor_id is distinct from (select owner_user_id from public.erp_platform_control where singleton = true)
-    and target_user_id is distinct from (select owner_user_id from public.erp_platform_control where singleton = true)
+    and actor_id is distinct from private.erp_platform_owner_id()
+    and target_user_id is distinct from private.erp_platform_owner_id()
   )
 );
 commit;
