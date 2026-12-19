@@ -913,7 +913,18 @@ async function requestOwnerPasswordRecovery(event){
  if(userNo!=='900000001'){document.getElementById('ownerRecoveryRequestError').textContent='اكتب رقم حساب المالك في شاشة الدخول أولاً.';return;}
  const email=document.getElementById('ownerRecoveryEmail').value.trim();
  const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+'/?owner-recovery=1'});
- if(error){document.getElementById('ownerRecoveryRequestError').textContent='تعذر إرسال الرابط. تحقق من إعدادات الاستعادة أو حاول لاحقاً.';return;}
+ if(error){
+  const message=String(error.message||'');
+  const code=String(error.code||error.status||'');
+  const target=document.getElementById('ownerRecoveryRequestError');
+  if(code==='over_email_send_rate_limit'||error.status===429||/rate limit exceeded/i.test(message)){
+   target.textContent='تم تجاوز الحد المسموح لإرسال رسائل الاستعادة في خدمة البريد الحالية (429). لا تكرر الضغط الآن؛ انتظر تجدد الحد. الحل الدائم: ربط SMTP مخصص في إعدادات مصادقة Supabase لرفع حد الإرسال.';
+  }else{
+   target.textContent='تعذر إرسال رابط الاستعادة: '+message+' ('+code+').';
+  }
+  console.error('Owner recovery email error:',{message,code,status:error.status});
+  return;
+ }
  document.getElementById('ownerRecoveryRequestError').textContent='إذا كان البريد مرتبطاً بحساب المالك، فسيصلك رابط الاستعادة. افحص الوارد والرسائل غير المرغوب فيها.';
 }
 async function saveOwnerRecoveryPassword(){
