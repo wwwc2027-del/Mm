@@ -923,7 +923,7 @@ async function saveOwnerRecoveryPassword(){
  await sb.auth.signOut();hideOwnerRecoveryPanel();history.replaceState(null,'',location.pathname);
  document.getElementById('loginUser').value='900000001';document.getElementById('loginPassword').value='';document.getElementById('loginError').textContent='تم تحديث كلمة المرور. سجّل الدخول الآن بحساب المالك وكلمة المرور الجديدة.';document.getElementById('loginScreen').style.display='grid';
 }
-sb.auth.onAuthStateChange((event,session)=>{if(event==='PASSWORD_RECOVERY'&&session?.user)showOwnerRecoveryPanel();});
+sb.auth.onAuthStateChange((event,session)=>{if((event==='PASSWORD_RECOVERY'||(new URLSearchParams(location.search).has('owner-recovery')&&event==='SIGNED_IN'))&&session?.user)showOwnerRecoveryPanel();});
 let currentUser=null,currentAccess=null,currentIsPlatformOwner=false,currentLicenseStatus=null,currentAdminWorkspaceId=null;
 const PAGE_PERMISSION={home:"dashboard",accounts:"accounting",banks:"accounting",opening:"accounting",journal:"accounting",receipts:"accounting",payments:"accounting",ledger:"accounting",reports:"accounting",audit:"accounting",backup:"backup",users:"accounting",settings:"settings",glSetup:"accounting",hr:"hr",assets:"assets",stores:"stores",purchases:"purchases",sales:"sales",projects:"projects",manufacturing:"manufacturing",cheques:"accounting",inventoryIssue:"stores"};
 const MODULES=[["dashboard","لوحة التحكم"],["accounting","النظام المالي — للمدير فقط مؤقتاً"],["reports","التقارير المالية — للمدير فقط مؤقتاً"],["stores","المخازن"],["purchases","المشتريات"],["sales","المبيعات"],["hr","الموارد البشرية"],["assets","الأصول"],["projects","المشاريع"],["manufacturing","المعامل والورش"],["stock_issue_view","عرض أوامر الصرف المخزني"],["stock_issue_create","إضافة أوامر الصرف المخزني"],["stock_issue_edit","تعديل أوامر الصرف المخزني"],["stock_issue_delete","حذف أوامر الصرف المخزني"],["stock_issue_print","طباعة أوامر الصرف المخزني"],["stock_issue_post","ترحيل أوامر الصرف المخزني"],["stock_issue_unpost","إلغاء ترحيل أمر الصرف المخزني"],["stock_issue_manage_accounts","ربط حسابات أصناف المخزون"],["audit","التدقيق المركزي — المدير فقط"],["backup","النسخ الاحتياطي"],["settings","الإعدادات"],["users","إدارة المستخدمين — المدير فقط"]];
@@ -4417,8 +4417,25 @@ async function initLogin(){
  if(sel&&!sel.options.length){for(let y=2020;y<=2035;y++){let o=document.createElement('option');o.value=y;o.textContent=y;if(y===new Date().getFullYear())o.selected=true;sel.appendChild(o)}}
  const loginForm=document.getElementById('loginForm');if(loginForm&&!loginForm.dataset.bound){loginForm.addEventListener('submit',e=>{e.preventDefault();login()});loginForm.dataset.bound='1';}
  document.getElementById('today').textContent=new Date().toLocaleDateString('ar-YE',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
- if(new URLSearchParams(location.search).has('owner-recovery'))return;
- const {data}=await sb.auth.getSession();
+ const recoveryRequested=new URLSearchParams(location.search).has('owner-recovery');
+ // Always let Supabase finish processing the callback URL before deciding which screen to show.
+ const {data,error}=await sb.auth.getSession();
+ if(recoveryRequested){
+  if(data?.session?.user){
+   showOwnerRecoveryPanel();
+  }else{
+   const params=new URLSearchParams(location.search);
+   const reason=params.get('error_description')||params.get('error_code')||params.get('error');
+   const err=document.getElementById('ownerRecoveryError');
+   if(err)err.textContent=reason?'رابط الاستعادة غير صالح أو انتهت صلاحيته: '+decodeURIComponent(reason.replace(/\+/g,' ')):'لم يتم إنشاء جلسة الاستعادة. افتح أحدث رسالة استعادة وجرّب الرابط مرة واحدة.';
+   const setForm=document.getElementById('ownerRecoverySetForm');if(setForm)setForm.hidden=false;
+   const request=document.getElementById('ownerRecoveryRequestForm');if(request)request.hidden=true;
+   const panel=document.getElementById('ownerRecoveryPanel');if(panel)panel.style.display='block';
+   const loginContent=document.querySelector('.login-content');if(loginContent)loginContent.style.display='none';
+  }
+  return;
+ }
+ if(error)console.warn('Supabase session initialization:',error.message);
  if(data?.session?.user){
   try{const license=await verifyCompanyLicense();currentLicenseStatus=license;currentIsPlatformOwner=license.is_owner===true;if(!currentIsPlatformOwner&&!license.active)throw new Error('انتهت صلاحية تشغيل نسخة الشركة أو لم يتم تفعيل الترخيص. يرجى التواصل مع مالك النظام.');await loadAccess(data.session.user);await enterApp(data.session.user,sel.value)}
   catch(e){currentIsPlatformOwner=false;currentLicenseStatus=null;await sb.auth.signOut();document.getElementById('loginError').textContent=e.message}
