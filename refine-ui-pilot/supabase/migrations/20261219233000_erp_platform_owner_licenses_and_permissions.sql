@@ -237,7 +237,8 @@ begin
   end if;
   select a.role into v_actor_role from public.erp_user_access a
   where a.user_id = auth.uid() and a.workspace_id = coalesce(new.workspace_id,old.workspace_id);
-  if v_actor_role <> 'admin' then
+  -- NULL must fail closed: <> yields NULL and would otherwise skip the guard.
+  if v_actor_role is distinct from 'admin' then
     raise exception 'ADMIN_REQUIRED' using errcode='42501';
   end if;
   if tg_op = 'INSERT' then
