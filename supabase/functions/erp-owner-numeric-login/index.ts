@@ -46,8 +46,9 @@ Deno.serve(async (req: Request) => {
   }
 
   const { data: authUser, error: authUserError } = await admin.auth.admin.getUserById(control.owner_user_id);
-  const ownerEmail = authUser?.user?.email;
-  if (authUserError || !ownerEmail || authUser.user.id !== access.user_id) {
+  const owner = authUser?.user;
+  const ownerEmail = owner?.email;
+  if (authUserError || !ownerEmail || owner?.id !== access.user_id) {
     console.error("owner numeric login: auth identity mismatch", authUserError?.message);
     return json(req, { error: "تعذر التحقق من حساب المالك." }, 503);
   }
