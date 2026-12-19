@@ -109,6 +109,16 @@ Deno.serve(async (req: Request) => {
   let body: Record<string, unknown>;
   try { body = await req.json(); } catch { return json(req, { error: "Invalid JSON" }, 400); }
 
+  // Only the protected platform owner may switch the tenant workspace context.
+  const requestedWorkspaceId = String(body.workspace_id || "");
+  if (requestedWorkspaceId) {
+    if (!isPlatformOwner) return json(req, { error: "PLATFORM_OWNER_ONLY" }, 403);
+    const { data: requestedWorkspace, error: requestedWorkspaceError } = await admin
+      .from("erp_workspaces").select("id").eq("id", requestedWorkspaceId).maybeSingle();
+    if (requestedWorkspaceError || !requestedWorkspace) return json(req, { error: "COMPANY_NOT_FOUND" }, 404);
+    workspaceId = requestedWorkspaceId;
+  }
+
   if (body.action === "get_permissions") {
     const userId = String(body.user_id || "");
     if (!userId) return json(req, { error: "User is required" }, 400);
