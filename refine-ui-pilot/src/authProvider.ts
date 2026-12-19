@@ -5,6 +5,7 @@ export type OfuqAccess = {
   role: string;
   permissions: Record<string, boolean> | null;
   workspace_id: string;
+  user_no?: number | null;
 };
 
 export async function getCurrentAccess() {
@@ -15,7 +16,7 @@ export async function getCurrentAccess() {
 
   const { data, error } = await supabase
     .from("erp_user_access")
-    .select("role,permissions,workspace_id")
+    .select("role,permissions,workspace_id,user_no")
     .eq("user_id", user.id)
     .single();
 
@@ -26,12 +27,35 @@ export async function getCurrentAccess() {
 }
 
 export const authProvider: AuthProvider = {
-  login: async ({ email, password }) => {
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email: String(email ?? "").trim(),
-      password: String(password ?? ""),
-    });
-    if (error || !data.user) return { success: false, error: error ?? new Error("تعذر تسجيل الدخول") };
+  login: async ({ email, user_no, password }) => {
+    const loginId = String(user_no ?? email ?? "").trim();
+    const secret = String(password ?? "");
+    let data: { user: { id: string } | null } | null = null;
+    let error: Error | null = null;
+
+    if (loginId === "900000001") {
+      const { data: ownerResult, error: ownerError } = await supabase.functions.invoke("erp-owner-numeric-login", {
+        body: { user_no: loginId, password: secret },
+      });
+      if (ownerError || !ownerResult?.session?.access_token || !ownerResult?.session?.refresh_token) {
+        error = new Error("رقم المستخدم أو كلمة المرور غير صحيحة، أو تعذر التحقق من الحساب.");
+      } else {
+        const { data: sessionResult, error: sessionError } = await supabase.auth.setSession({
+          access_token: ownerResult.session.access_token,
+          refresh_token: ownerResult.session.refresh_token,
+        });
+        data = { user: sessionResult.user };
+        error = sessionError;
+      }
+    } else {
+      const result = await supabase.auth.signInWithPassword({
+        email: loginId,
+        password: secret,
+      });
+      data = result.data;
+      error = result.error;
+    }
+    if (error || !data?.user) return { success: false, error: error ?? new Error("تعذر تسجيل الدخول") };
 
     try {
       const current = await getCurrentAccess();
@@ -62,8 +86,8 @@ export const authProvider: AuthProvider = {
     if (!current) return null;
     return {
       id: current.user.id,
-      name: current.user.email ?? "مستخدم أفق",
-      email: current.user.email,
+      name: current.access.user_no === 900000001 ? "مالك المنصة" : current.user.email ?? "مستخدم أفق",
+      email: current.access.user_no === 900000001 ? undefined : current.user.email,
       role: current.access.role,
       workspace_id: current.access.workspace_id,
     };
