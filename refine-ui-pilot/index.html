@@ -4072,7 +4072,15 @@ async function ownerLicensesPage(){
  const {data,error}=await sb.functions.invoke('erp-owner-license-admin',{body:{action:'list_companies'}});
  if(error||data?.error){host.innerHTML='<div class="notice">تعذر تحميل التراخيص: '+esc(data?.error||error?.message||'')+'</div>';return}
  const companies=data?.companies||[];
- host.innerHTML='<div class="panel"><div class="panel-title">إدارة تراخيص الشركات ونقاط البيع</div><div class="panel-body"><div class="notice">هذه الإدارة لا تظهر إلا لحساب مالك التطبيق. كل شركة لها مدة ترخيص وحد مستقل لنقاط البيع.</div><div class="tablewrap"><table><thead><tr><th>الشركة</th><th>بداية الترخيص</th><th>نهاية الترخيص</th><th>نقاط البيع المرخصة</th><th>النقاط النشطة</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody>'+companies.map(x=>{const l=x.license||{};return '<tr><td>'+esc(x.company_name)+'</td><td><input type="datetime-local" id="licStart_'+esc(x.workspace_id)+'" value="'+(l.starts_at?new Date(l.starts_at).toISOString().slice(0,16):'')+'"></td><td><input type="datetime-local" id="licEnd_'+esc(x.workspace_id)+'" value="'+(l.expires_at?new Date(l.expires_at).toISOString().slice(0,16):'')+'"></td><td><input type="number" min="0" step="1" id="licPos_'+esc(x.workspace_id)+'" value="'+(l.pos_limit??1)+'"></td><td>'+esc(x.active_pos_points)+'</td><td><label><input type="checkbox" id="licSusp_'+esc(x.workspace_id)+'" '+(l.is_suspended?'checked':'')+'> موقوف</label></td><td><button class="primary" onclick="saveCompanyLicense(\''+esc(x.workspace_id)+'\')">حفظ الترخيص</button> <button onclick="showCompanyPoints(\''+esc(x.workspace_id)+'\')">نقاط البيع</button></td></tr>'}).join('')+'</tbody></table></div><p><button onclick="usersPage()">العودة إلى المستخدمين</button></p></div></div>';
+ host.innerHTML='<div class="panel"><div class="panel-title">إدارة تراخيص الشركات ونقاط البيع</div><div class="panel-body"><div class="notice">هذه الإدارة لا تظهر إلا لحساب مالك التطبيق. كل شركة لها مدة ترخيص وحد مستقل لنقاط البيع.</div><div class="gridform"><div class="field"><label>إضافة شركة جديدة</label><input id="newCompanyName" maxlength="160" placeholder="اسم الشركة"></div></div><p><button class="success" onclick="createLicensedCompany()">إنشاء شركة</button></p><div class="tablewrap"><table><thead><tr><th>الشركة</th><th>بداية الترخيص</th><th>نهاية الترخيص</th><th>نقاط البيع المرخصة</th><th>النقاط النشطة</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody>'+companies.map(x=>{const l=x.license||{};return '<tr><td>'+esc(x.company_name)+'</td><td><input type="datetime-local" id="licStart_'+esc(x.workspace_id)+'" value="'+(l.starts_at?new Date(l.starts_at).toISOString().slice(0,16):'')+'"></td><td><input type="datetime-local" id="licEnd_'+esc(x.workspace_id)+'" value="'+(l.expires_at?new Date(l.expires_at).toISOString().slice(0,16):'')+'"></td><td><input type="number" min="0" step="1" id="licPos_'+esc(x.workspace_id)+'" value="'+(l.pos_limit??1)+'"></td><td>'+esc(x.active_pos_points)+'</td><td><label><input type="checkbox" id="licSusp_'+esc(x.workspace_id)+'" '+(l.is_suspended?'checked':'')+'> موقوف</label></td><td><button class="primary" onclick="saveCompanyLicense(\''+esc(x.workspace_id)+'\')">حفظ الترخيص</button> <button onclick="showCompanyPoints(\''+esc(x.workspace_id)+'\')">نقاط البيع</button></td></tr>'}).join('')+'</tbody></table></div><p><button onclick="usersPage()">العودة إلى المستخدمين</button></p></div></div>';
+}
+async function createLicensedCompany(){
+ const company_name=val('newCompanyName').trim();
+ if(!company_name){alert('أدخل اسم الشركة.');return}
+ const {data,error}=await sb.functions.invoke('erp-owner-license-admin',{body:{action:'create_company',company_name}});
+ if(error||data?.error){alert('تعذر إنشاء الشركة: '+(data?.error||error?.message||''));return}
+ alert('تم إنشاء الشركة. حدد ترخيصها وعدد نقاط البيع من الجدول.');
+ ownerLicensesPage();
 }
 async function saveCompanyLicense(workspaceId){
  const starts=document.getElementById('licStart_'+workspaceId)?.value;
@@ -4089,7 +4097,7 @@ async function showCompanyPoints(workspaceId){
  const {data,error}=await sb.functions.invoke('erp-owner-license-admin',{body:{action:'list_points',workspace_id:workspaceId}});
  if(error||data?.error){host.innerHTML='<div class="notice">تعذر تحميل نقاط البيع.</div>';return}
  const points=data?.points||[];
- host.innerHTML='<div class="panel"><div class="panel-title">نقاط بيع الشركة</div><div class="panel-body"><div class="gridform"><div class="field"><label>رمز النقطة</label><input id="posCode"></div><div class="field"><label>اسم نقطة البيع</label><input id="posName"></div></div><p><button class="primary" onclick="saveCompanyPoint(\''+esc(workspaceId)+'\')">إضافة نقطة بيع</button> <button onclick="ownerLicensesPage()">العودة للتراخيص</button></p><div class="tablewrap"><table><thead><tr><th>الرمز</th><th>الاسم</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>'+points.map(p=>'<tr><td>'+esc(p.point_code)+'</td><td>'+esc(p.point_name)+'</td><td>'+(p.is_active?'نشطة':'موقوفة')+'</td><td><button onclick="toggleCompanyPoint(\''+esc(workspaceId)+'\',\''+esc(p.id)+'\','+(p.is_active?'false':'true')+')">'+(p.is_active?'إيقاف':'تفعيل')+'</button> <button onclick="deleteCompanyPoint(\''+esc(workspaceId)+'\',\''+esc(p.id)+'\')">حذف</button></td></tr>').join('')+'</tbody></table></div></div></div>';
+ host.innerHTML='<div class="panel"><div class="panel-title">نقاط بيع الشركة</div><div class="panel-body"><div class="gridform"><div class="field"><label>رمز النقطة</label><input id="posCode"></div><div class="field"><label>اسم نقطة البيع</label><input id="posName"></div></div><p><button class="primary" onclick="saveCompanyPoint(\''+esc(workspaceId)+'\')">إضافة نقطة بيع</button> <button onclick="ownerLicensesPage()">العودة للتراخيص</button></p><div class="tablewrap"><table><thead><tr><th>الرمز</th><th>الاسم</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>'+points.map(p=>'<tr><td>'+esc(p.point_code)+'</td><td>'+esc(p.point_name)+'</td><td>'+(p.is_active?'نشطة':'موقوفة')+'</td><td><button onclick="toggleCompanyPoint(\''+esc(workspaceId)+'\',\''+esc(p.id)+'\',\''+esc(p.point_code)+'\',\''+esc(p.point_name)+'\','+(p.is_active?'false':'true')+')">'+(p.is_active?'إيقاف':'تفعيل')+'</button> <button onclick="deleteCompanyPoint(\''+esc(workspaceId)+'\',\''+esc(p.id)+'\')">حذف</button></td></tr>').join('')+'</tbody></table></div></div></div>';
 }
 async function saveCompanyPoint(workspaceId){
  const point_code=val('posCode').trim(),point_name=val('posName').trim();
@@ -4097,8 +4105,8 @@ async function saveCompanyPoint(workspaceId){
  if(error||data?.error){alert('تعذر إضافة نقطة البيع: '+(data?.error||error?.message||''));return}
  showCompanyPoints(workspaceId);
 }
-async function toggleCompanyPoint(workspaceId,pointId,is_active){
- const {data,error}=await sb.functions.invoke('erp-owner-license-admin',{body:{action:'save_point',workspace_id:workspaceId,point_id:pointId,point_code:'P',point_name:'Point',is_active}});
+async function toggleCompanyPoint(workspaceId,pointId,point_code,point_name,is_active){
+ const {data,error}=await sb.functions.invoke('erp-owner-license-admin',{body:{action:'save_point',workspace_id:workspaceId,point_id:pointId,point_code,point_name,is_active}});
  if(error||data?.error){alert('تعذر تغيير حالة النقطة.');return}
  showCompanyPoints(workspaceId);
 }
