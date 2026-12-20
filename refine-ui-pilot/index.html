@@ -4655,7 +4655,7 @@ async function userGroupsReload(){await userGroupsPage()}
 function userGroupsBack(){location.hash='';document.body.classList.remove('user-groups-route');showPage('home')}
 </script><script>
 if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
- window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js?v=5').catch(err => console.warn('PWA offline setup:', err)));
+ window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js?v=7').catch(err => console.warn('PWA offline setup:', err)));
 }
 </script>
 
@@ -5398,8 +5398,8 @@ body.iasadm005-route #view .iasadm005-perms .tablewrap{max-height:calc(100dvh - 
 (function(){
  const route='#/admin/user-permissions';
  let users=[],selectedUserId=null,permissionData=null,permissionCatalog=[],opening=false,selectionVersion=0;
- const workspace=()=>currentIsPlatformOwner?currentAdminWorkspaceId:currentAccess?.workspace_id;
- const invoke=body=>sb.functions.invoke('erp-admin-users',{body:{...body,workspace_id:workspace()}});
+ const workspace=()=>currentIsPlatformOwner?(currentAdminWorkspaceId||null):(currentAccess?.workspace_id||null);
+ const invoke=body=>{const ws=workspace();return sb.functions.invoke('erp-admin-users',{body:{...body,...(currentIsPlatformOwner&&ws?{workspace_id:ws}:{})}})};
  const safe=v=>esc(String(v??''));
  const labels={view:'عرض',create:'إضافة',edit:'تعديل',delete:'حذف',print:'طباعة',post:'ترحيل',unpost:'إلغاء الترحيل',export:'تصدير'};
  function root(){document.body.classList.add('iasadm005-route');return document.getElementById('view')}
@@ -5423,7 +5423,14 @@ body.iasadm005-route #view .iasadm005-perms .tablewrap{max-height:calc(100dvh - 
    if(!isAuthorized()){showMessage('غير مخوّل لفتح شاشة صلاحيات المستخدمين.');return}
    host.innerHTML=head()+'<div class="notice">جارٍ تحميل المستخدمين وكتالوج الصلاحيات من Supabase…</div>';
    bindBack();
-   const ws=workspace();if(!ws)throw new Error('لم يتم تحديد المؤسسة الحالية. اختر المؤسسة أولاً.');
+   let ws=workspace();
+   if(!ws&&currentIsPlatformOwner){await chooseWorkspace();return}
+   if(!ws){
+    const {data:ownAccess,error:ownAccessError}=await sb.from('erp_user_access').select('role,workspace_id,is_active').eq('user_id',currentUser.id).maybeSingle();
+    if(ownAccessError)throw new Error('تعذر استعادة مؤسسة جلسة المستخدم وفق RLS: '+ownAccessError.message);
+    if(!ownAccess?.workspace_id||ownAccess.role!=='admin'||ownAccess.is_active===false)throw new Error('لا توجد مؤسسة مرتبطة بحساب المدير الحالي. راجع ربط حسابه بالمؤسسة.');
+    currentAccess={...(currentAccess||{}),...ownAccess};ws=ownAccess.workspace_id;
+   }
    const [userResult,catalogResult]=await Promise.all([
     sb.from('erp_user_access').select('user_id,user_no,role,group_id,branch_id,is_active,workspace_id,created_at,updated_at').eq('workspace_id',ws).order('created_at'),
     sb.from('erp_screen_permission_catalog').select('permission_key,screen_key,screen_name,action_key').eq('is_active',true).order('screen_key').order('action_key')
@@ -5435,6 +5442,16 @@ body.iasadm005-route #view .iasadm005-perms .tablewrap{max-height:calc(100dvh - 
    selectedUserId=null;permissionData=null;render();
   }catch(error){console.error('IASADM005 load failed',error);showMessage('تعذر تحميل شاشة الصلاحيات: '+(error?.message||String(error)))}
   finally{opening=false}
+ }
+ async function chooseWorkspace(){
+  const host=root();host.innerHTML=head()+'<div class="notice">جارٍ تحميل مؤسسات المالك من Supabase…</div>';bindBack();
+  const {data,error}=await sb.functions.invoke('erp-owner-license-admin',{body:{action:'list_companies'}});
+  if(error||data?.error)throw new Error('تعذر تحميل قائمة المؤسسات للمالك: '+(data?.error||error?.message||''));
+  const companies=Array.isArray(data?.companies)?data.companies:[];
+  if(!companies.length){showMessage('لا توجد مؤسسة مسجلة ضمن حساب المالك حتى الآن. أنشئ المؤسسة أولاً من إدارة التراخيص.');return}
+  const options=companies.map(c=>'<option value="'+safe(c.workspace_id)+'">'+safe(c.company_name||c.workspace_id)+'</option>').join('');
+  host.innerHTML=head()+'<section class="panel" style="max-width:760px;margin:24px auto"><div class="panel-title">تحديد المؤسسة الحالية</div><div class="panel-body"><p>حساب المالك لا يرتبط بمؤسسة واحدة تلقائياً. اختر المؤسسة التي تريد إدارة مستخدميها وصلاحياتهم.</p><label for="iasadm005Workspace">المؤسسة</label><select id="iasadm005Workspace" style="width:100%;min-height:42px">'+options+'</select><p><button type="button" class="primary" id="iasadm005UseWorkspace">فتح صلاحيات المؤسسة</button></p></div></section>';
+  bindBack();document.getElementById('iasadm005UseWorkspace')?.addEventListener('click',()=>{const id=document.getElementById('iasadm005Workspace')?.value;if(!id)return;currentAdminWorkspaceId=id;open()});
  }
  function render(){
   const host=root();
