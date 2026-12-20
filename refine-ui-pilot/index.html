@@ -5429,10 +5429,8 @@ body.iasadm005-route #view .iasadm005-perms .tablewrap{max-height:calc(100dvh - 
   permissionData=data;
   const base=data.permissions||{},overrides=data.overrides||{};
   host.innerHTML='<h3>المستخدم رقم '+escText((users.find(u=>u.user_id===id)||{}).user_no??'—')+'</h3><p>حدد الصلاحيات الممنوحة لهذا المستخدم. المنع الفردي الصريح يتغلب على صلاحية المجموعة.</p><h4>الصلاحيات العامة للوحدات</h4>'+MODULES.map(([k,label])=>'<label style="display:inline-flex;gap:6px;align-items:center;margin:6px 12px 6px 0"><input type="checkbox" class="iasadm005-general" value="'+escText(k)+'" '+(base[k]===true?'checked':'')+'> '+escText(label)+'</label>').join('')+'<h4>الصلاحيات التفصيلية لكل شاشة وإجراء</h4>'+erpPermissionMatrix(base,'iasadm005-detail')+'<h4>المنع الفردي الصريح</h4>'+MODULES.map(([k,label])=>'<label style="display:inline-flex;gap:6px;align-items:center;margin:6px 12px 6px 0"><input type="checkbox" class="iasadm005-deny" value="'+escText(k)+'" '+(overrides[k]===false?'checked':'')+'> منع '+escText(label)+'</label>').join('')+'<p class="actions"><button class="primary" onclick="iasadm005Save()">حفظ الصلاحيات</button><button onclick="iasadm005Select(\''+escText(id)+'\')">إعادة تحميل</button></p><div class="notice">الحفظ يتم عبر الإجراء الإداري المعتمد مع تسجيل التدقيق، ولا تمنح هذه الشاشة صلاحيات أعلى من حدود حساب المنفذ.</div>';
-  render();
-  const newHost=document.getElementById('iasadm005Editor');
-  // Re-rendering the user list preserves the selected user; the editor above remains active.
-  if(newHost)newHost.dataset.userId=id;
+  document.querySelectorAll('#iasadm005UserList button').forEach(b=>b.classList.toggle('active',b.textContent.includes(String((users.find(u=>u.user_id===id)||{}).user_no??'—'))));
+  host.dataset.userId=id;
  };
  window.iasadm005Save=async()=>{
   const host=document.getElementById('iasadm005Editor'),userId=host?.dataset.userId||selectedUserId;if(!userId)return;
