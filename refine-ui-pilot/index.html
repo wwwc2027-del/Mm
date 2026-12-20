@@ -4065,7 +4065,8 @@ function syncJournalNumber(){const sel=document.getElementById('jVoucherType');c
 
 async function journalPage(){
  if(!currentAccess?.workspace_id)return alert('لم يتم تحديد المؤسسة الحالية.');
- if(!hasModuleAction('accounting','view'))return alert('لا تملك صلاحية عرض القيود اليومية.');
+ if(!iasJournalCan('view'))return alert('لا تملك صلاحية عمليات الأستاذ العام / قيود اليومية.');
+ if(!chartCan('view'))return alert('لا تملك صلاحية عرض الحسابات من IASADM006.');
  const ws=currentAccess.workspace_id;
  const [accountsResult,entriesResult]=await Promise.all([
   sb.from('chart_of_accounts').select('account_code,account_name,is_postable,is_active').eq('workspace_id',ws).eq('is_active',true).eq('is_postable',true).order('account_code'),
@@ -4092,7 +4093,7 @@ async function journalPage(){
  '<div class="ias-journal-audit" id="ijAuditDetails"></div>'+
  '<div class="ias-journal-list"><div class="panel-title">سجل القيود اليومية</div><div class="tablewrap"><table><thead><tr><th>رقم القيد</th><th>التاريخ</th><th>البيان</th><th>مدين</th><th>دائن</th><th>الحالة</th><th>اختيار</th></tr></thead><tbody id="ijHistory"></tbody></table></div></div>'+
  '</div>';
- openModal('نظام إدارة الحسابات / قيود اليومية (IASBLT001)',body,()=>iasJournalSave());
+ openModal('الأستاذ العام / عمليات الأستاذ العام / قيود اليومية (IASBLT001)',body,()=>iasJournalSave());
  const screen=window.__ofuqFullScreenStack?.at(-1)?.screen;
  if(!screen)return;
  screen.classList.add('ias-journal-screen');
@@ -4104,11 +4105,11 @@ async function journalPage(){
   ['السابق',"iasJournalMove('prev')",'view'],['التالي',"iasJournalMove('next')",'view'],
   ['الأخير',"iasJournalMove('last')",'view'],['بحث',"iasJournalSearch()",'view'],
   ['رجوع',"closeModal()",'view'],['× إغلاق',"closeModal()",'view']
- ].filter(x=>hasModuleAction('accounting',x[2])||x[2]==='view').map(x=>'<button type="button" onclick="'+x[1]+'">'+x[0]+'</button>').join('');
+ ].filter(x=>iasJournalCan(x[2])).map(x=>'<button type="button" onclick="'+x[1]+'">'+x[0]+'</button>').join('');
  iasJournalNew();
  iasJournalRenderHistory();
 }
-function iasJournalCan(action){return currentIsPlatformOwner===true||hasModuleAction('accounting',action)}
+function iasJournalCan(action){return currentIsPlatformOwner===true||isAdmin()||hasModuleAction('gl_operations',action)||hasModuleAction('accounting',action)||hasModuleAction('iasblt001',action)}
 function iasJournalNew(){
  const st=window.__iasJournalState;if(!st)return;
  st.current=null;st.lines=[{},{}];
@@ -4158,7 +4159,7 @@ async function iasJournalRpc(action,entry,lines=[],reason=null){
  return data;
 }
 async function iasJournalSave(){
- if(!iasJournalCan(window.__iasJournalState?.current?'edit':'create'))return alert('لا تملك صلاحية حفظ هذا القيد.');
+ if(!iasJournalCan(window.__iasJournalState?.current?'edit':'create')||!chartCan('view'))return alert('لا تملك صلاحية حفظ هذا القيد.');
  const e=iasJournalRead(),lines=e.lines;
  if(!e.journal_no||!e.journal_date)return alert('رقم القيد والتاريخ مطلوبان.');
  if(lines.length<2||lines.some(l=>!l.account_code||!window.__iasJournalState.accounts.some(a=>a.account_code===l.account_code)))return alert('اختر حسابات تحليلية نشطة وصالحة لجميع السطور.');
@@ -4198,11 +4199,11 @@ async function iasJournalDelete(){
  try{await iasJournalRpc('delete',{id:e.id,workspace_id:e.workspace_id});iasJournalNew();await iasJournalRefresh()}catch(err){alert('تعذر الحذف: '+err.message)}
 }
 async function iasJournalPost(){
- const e=window.__iasJournalState?.current;if(!e)return alert('احفظ القيد أولاً.');if(!iasJournalCan('post'))return alert('لا تملك صلاحية الترحيل.');
+ const e=window.__iasJournalState?.current;if(!e)return alert('احفظ القيد أولاً.');if(!iasJournalCan('post')||!chartCan('view'))return alert('لا تملك صلاحية ترحيل قيود الأستاذ العام أو الوصول للحسابات.');
  try{await iasJournalRpc('post',{id:e.id,workspace_id:window.__iasJournalState.workspaceId});await iasJournalRefresh();alert('تم ترحيل القيد.')}catch(err){alert('تعذر الترحيل: '+err.message)}
 }
 async function iasJournalUnpost(){
- const e=window.__iasJournalState?.current;if(!e)return alert('اختر قيداً مرحّلاً.');if(!iasJournalCan('unpost'))return alert('لا تملك صلاحية إلغاء الترحيل.');
+ const e=window.__iasJournalState?.current;if(!e)return alert('اختر قيداً مرحّلاً.');if(!iasJournalCan('unpost')||!chartCan('view'))return alert('لا تملك صلاحية إلغاء ترحيل قيود الأستاذ العام أو الوصول للحسابات.');
  const reason=prompt('أدخل سبب إلغاء الترحيل (5 أحرف على الأقل):');if(!reason)return;
  try{await iasJournalRpc('unpost',{id:e.id,workspace_id:window.__iasJournalState.workspaceId},[],reason);await iasJournalRefresh();alert('تم إنشاء قيد عكسي وإلغاء حالة ترحيل القيد الأصلي.')}catch(err){alert('تعذر إلغاء الترحيل: '+err.message)}
 }
