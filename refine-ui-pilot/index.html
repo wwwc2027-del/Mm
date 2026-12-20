@@ -756,6 +756,13 @@ nav details button:before{color:#168ba2}
 .gl-voucher-shell .gl-classic-side button{min-height:35px!important;padding:5px!important;border:1px solid #91a6b8!important;background:#fff!important;color:#183a55!important;font-weight:700!important}
 .gl-voucher-shell .gl-classic-foot{position:relative!important;z-index:2!important;flex:0 0 auto!important;display:flex!important;flex-wrap:wrap!important;justify-content:space-between!important;gap:5px 12px!important;padding:6px 9px!important;background:#263d52!important;color:#fff!important;border-top:2px solid #7194ae!important;font-size:11px!important}
 .gl-voucher-shell .gl-classic-foot>div{display:flex!important;flex-wrap:wrap!important;gap:5px 12px!important}
+.ias-journal-screen .gl-classic-side{flex:0 0 auto!important;width:100%!important;min-width:0!important;max-height:62px!important;overflow-x:auto!important;overflow-y:hidden!important;display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;gap:5px!important;order:0!important}
+.ias-journal-screen .gl-classic-side button{flex:0 0 auto!important;min-width:62px!important;white-space:nowrap!important}
+.ias-journal-screen .gl-classic-work{flex-direction:column!important}
+.ias-journal-screen .ias-journal-table-wrap{overflow-x:auto!important;overscroll-behavior-x:contain!important;max-width:100%!important}
+.ias-journal-screen .ias-journal-table{min-width:900px!important}
+.ias-journal-screen .ias-journal-summary{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+
 .gl-voucher-shell .gl-classic-foot span{color:#fff!important}
 @media(max-width:700px){.gl-voucher-shell .gl-classic-head{grid-template-columns:1fr 1fr!important;padding:5px!important}.gl-voucher-shell .gl-classic-head-title{grid-column:1/-1!important;grid-row:1!important}.gl-voucher-shell .gl-classic-head-meta{font-size:11px!important}.gl-voucher-shell .gl-classic-work{flex-direction:column!important;overflow:auto!important}.gl-voucher-shell .gl-classic-content{overflow:visible!important}.gl-voucher-shell .gl-classic-side{flex:0 0 auto!important;width:100%!important;min-width:0!important;max-height:110px!important;overflow:auto!important;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;order:2!important}.gl-voucher-shell .gl-classic-side button{min-width:0!important;font-size:11px!important}.gl-voucher-shell .gl-classic-foot{position:relative!important}}
 </style>
@@ -1631,7 +1638,7 @@ function VoucherShell(cfg){
  const context='<span>الفرع: '+esc(m.branch||'—')+'</span><span>السنة: '+esc(m.year||new Date().getFullYear())+'</span><span>التاريخ: '+esc(m.date||'—')+'</span><span>المستخدم: '+esc(m.user||'—')+'</span>';
  return '<section class="gl-classic-screen gl-voucher-shell '+(cfg.screenClass||'')+'">'+
  '<header class="gl-classic-head"><div class="gl-classic-head-meta ii-head-right">'+context+'</div><div class="gl-classic-head-title">'+esc(cfg.moduleTitle||title)+'<br><b>'+esc(cfg.documentTitle||'')+'</b></div><div class="gl-classic-head-meta ii-head-left">'+esc(title)+'</div></header>'+
- '<div class="voucher-window-controls"><strong>'+esc(title)+'</strong><div><button type="button" onclick="closeModal()">رجوع</button><button type="button" aria-label="إغلاق" onclick="closeModal()">×</button></div></div>'+
+ (cfg.modal?'<div class="voucher-window-controls"><strong>'+esc(title)+'</strong><div><button type="button" onclick="closeModal()">رجوع</button><button type="button" aria-label="إغلاق" onclick="closeModal()">×</button></div></div>':'')+
  '<div class="gl-classic-work"><main class="gl-classic-content">'+(cfg.content||'')+'</main><aside class="gl-classic-side" aria-label="عمليات السند">'+(cfg.actions||'')+'</aside></div>'+
  '<footer class="gl-classic-foot">'+(cfg.footer||'')+'</footer></section>';
 }
@@ -4136,8 +4143,8 @@ async function journalPage(){
  '<div class="ias-journal-fields">'+
  '<label>رقم القيد / المسلسل<input id="ijNo" readonly></label>'+
  '<label>التاريخ<input id="ijDate" type="date" value="'+new Date().toISOString().slice(0,10)+'"></label>'+
- '<label>رقم القيد اليدوي<input id="ijManual" placeholder="اختياري"></label>'+
- '<label>نوع الوثيقة<input id="ijDocType" placeholder="نوع الوثيقة"></label>'+
+ '<label>رقم القيد اليدوي<input id="ijManual" placeholder="اختياري" autocomplete="off"></label>'+
+ '<label>إجمالي المبلغ<input id="ijTotalAmount" readonly></label>'+\n '<label>نوع الوثيقة<input id="ijDocType" placeholder="نوع الوثيقة"></label>'+
  '<label>رقم المرجع<input id="ijRef" placeholder="رقم المرجع"></label>'+
  '<label>المستفيد<input id="ijBeneficiary" placeholder="اسم المستفيد"></label>'+
  '<label class="wide">البيان<input id="ijMemo" placeholder="البيان العام للقيد"></label>'+
@@ -4145,7 +4152,7 @@ async function journalPage(){
  '<label>إجمالي الدائن<input id="ijCreditTotal" readonly></label>'+
  '<label>الفرق<input id="ijDifference" readonly></label>'+
  '</div>'+
- '<div class="ias-journal-line-tools"><strong>تفاصيل القيد — السطور المحاسبية</strong><button type="button" class="primary" onclick="iasJournalAddLine()">＋ إضافة سطر</button></div><div class="ias-journal-table-wrap"><table class="ias-journal-table"><thead><tr><th>م</th><th>رقم الحساب</th><th>الاسم</th><th>الحساب المقابل</th><th>البيان</th><th>مدين</th><th>دائن</th><th class="no-print">×</th></tr></thead><tbody id="ijLines"></tbody></table></div>'+
+ '<div class="ias-journal-line-tools"><strong>تفاصيل القيد — السطور المحاسبية</strong><button type="button" class="primary" onclick="iasJournalAddLine()">＋ إضافة سطر</button></div><div class="ias-journal-table-wrap"><table class="ias-journal-table"><thead><tr><th>م</th><th>رقم الحساب</th><th>الاسم</th><th>الحساب المقابل</th><th>البيان</th><th>مدين</th><th>دائن</th></tr></thead><tbody id="ijLines"></tbody></table></div>'+
  '<div class="ias-journal-summary"><span id="ijStatus">مسودة جديدة</span><span id="ijBalance">الفرق: 0.00</span><span id="ijAuditMeta">مرات التعديل: 0 | مرات الطباعة: 0</span></div>'+
  '<div class="ias-journal-audit" id="ijAuditDetails"></div>'+
  '<div class="ias-journal-list"><div class="panel-title">سجل القيود اليومية</div><div class="tablewrap"><table><thead><tr><th>رقم القيد</th><th>التاريخ</th><th>البيان</th><th>مدين</th><th>دائن</th><th>الحالة</th><th>اختيار</th></tr></thead><tbody id="ijHistory"></tbody></table></div></div>'+
@@ -4156,7 +4163,7 @@ async function journalPage(){
   ['إلغاء الترحيل',"iasJournalUnpost()",'unpost'],['الأول',"iasJournalMove('first')",'view'],
   ['السابق',"iasJournalMove('prev')",'view'],['التالي',"iasJournalMove('next')",'view'],
   ['الأخير',"iasJournalMove('last')",'view'],['بحث',"iasJournalSearch()",'view']
- ].filter(x=>iasJournalCan(x[2])).map(x=>'<button type="button" onclick="'+x[1]+'">'+x[0]+'</button>').join(''),footer:'<div><span>مرات التعديل: '+(window.__iasJournalState?.current?.modified_count||0)+'</span><span>آخر تعديل: '+(window.__iasJournalState?.current?.last_modified_at?new Date(window.__iasJournalState.current.last_modified_at).toLocaleString('ar'):'—')+'</span><span>المستخدم المعدّل: '+esc(window.__iasJournalState?.current?.last_modified_by||'—')+'</span></div><div><span>مرات الطباعة: '+(window.__iasJournalState?.current?.print_count||0)+'</span><span>آخر طباعة: '+(window.__iasJournalState?.current?.last_printed_at?new Date(window.__iasJournalState.current.last_printed_at).toLocaleString('ar'):'—')+'</span><span>المستخدم الطابع: '+esc(window.__iasJournalState?.current?.last_printed_by||'—')+'</span></div>',screenClass:'ias-journal-screen'});
+ ].filter(x=>iasJournalCan(x[2])).map(x=>'<button type="button" onclick="'+x[1]+'">'+x[0]+'</button>').join(''),footer:'<div><span>مرات التعديل: <b id="ijFooterModified">0</b></span><span>آخر تعديل: <b id="ijFooterModifiedAt">—</b></span><span>المستخدم المعدّل: <b id="ijFooterModifiedBy">—</b></span></div><div><span>مرات الطباعة: <b id="ijFooterPrintCount">0</b></span><span>آخر طباعة: <b id="ijFooterPrintedAt">—</b></span><span>المستخدم الطابع: <b id="ijFooterPrintedBy">—</b></span></div>',screenClass:'ias-journal-screen',modal:true});
  if(!screen)return;
  const side=screen.querySelector('.gl-classic-side');
  if(side)side.innerHTML=[
@@ -4188,7 +4195,7 @@ function iasJournalRenderLines(){
  '<td><input class="ij-line-desc" value="'+esc(l.description||'')+'" placeholder="البيان"></td>'+
  '<td><input class="ij-debit num" type="number" min="0" step=".01" value="'+Number(l.debit||0)+'"></td>'+
  '<td><input class="ij-credit num" type="number" min="0" step=".01" value="'+Number(l.credit||0)+'"></td>'+
- '<td class="no-print"><button type="button" onclick="iasJournalRemoveLine('+i+')">×</button></td></tr>').join('')+
+ '</tr>').join('')+
  '<datalist id="ijAccountList">'+st.accounts.map(a=>'<option value="'+esc(a.account_code)+'">'+esc(a.account_name)+'</option>').join('')+'</datalist>';
  body.querySelectorAll('tr').forEach(tr=>{
   const sync=()=>{const i=Number(tr.dataset.line),a=st.accounts.find(x=>x.account_code===tr.querySelector('.ij-code').value.trim());st.lines[i]={account_code:tr.querySelector('.ij-code').value.trim(),account_name:a?.account_name||'',counter_account:tr.querySelector('.ij-counter').value,description:tr.querySelector('.ij-line-desc').value,debit:Number(tr.querySelector('.ij-debit').value)||0,credit:Number(tr.querySelector('.ij-credit').value)||0};tr.querySelector('.ij-account-name').textContent=a?.account_name||'حساب غير صالح';iasJournalTotals()};
@@ -4202,7 +4209,7 @@ function iasJournalTotals(){
  const st=window.__iasJournalState;if(!st)return;
  const rows=[...document.querySelectorAll('#ijLines tr')];
  let dr=0,cr=0;rows.forEach(tr=>{dr+=Number(tr.querySelector('.ij-debit')?.value)||0;cr+=Number(tr.querySelector('.ij-credit')?.value)||0});
- const diff=dr-cr;[['ijDebitTotal',dr],['ijCreditTotal',cr],['ijDifference',diff]].forEach(([id,v])=>{const e=document.getElementById(id);if(e)e.value=Number(v).toFixed(2)});
+ const diff=dr-cr;[['ijDebitTotal',dr],['ijCreditTotal',cr],['ijDifference',diff],['ijTotalAmount',dr]].forEach(([id,v])=>{const e=document.getElementById(id);if(e)e.value=Number(v).toFixed(2)});
  const b=document.getElementById('ijBalance');if(b)b.textContent='الفرق: '+diff.toFixed(2)+(Math.abs(diff)<.001&&dr>0?' — متوازن':' — غير متوازن');
  const status=document.getElementById('ijStatus');if(status&&st.current)status.textContent=st.current.status==='posted'?'مرحّل':st.current.status==='reversed'?'ملغى بعكس محاسبي':'مسودة';
 }
@@ -4252,6 +4259,8 @@ function iasJournalAudit(){
  const e=window.__iasJournalState?.current,meta=document.getElementById('ijAuditMeta'),details=document.getElementById('ijAuditDetails');
  if(meta)meta.textContent='مرات التعديل: '+(e?.modified_count||0)+' | مرات الطباعة: '+(e?.print_count||0);
  if(details)details.textContent='آخر تعديل: '+(e?.last_modified_at?new Date(e.last_modified_at).toLocaleString('ar'):'—')+' | المستخدم المعدّل: '+(e?.last_modified_by||'—')+' | آخر طباعة: '+(e?.last_printed_at?new Date(e.last_printed_at).toLocaleString('ar'):'—')+' | المستخدم الطابع: '+(e?.last_printed_by||'—');
+ const set=(id,v)=>{const n=document.getElementById(id);if(n)n.textContent=v??'—'};
+ set('ijFooterModified',e?.modified_count||0);set('ijFooterModifiedAt',e?.last_modified_at?new Date(e.last_modified_at).toLocaleString('ar'):'—');set('ijFooterModifiedBy',e?.last_modified_by||'—');set('ijFooterPrintCount',e?.print_count||0);set('ijFooterPrintedAt',e?.last_printed_at?new Date(e.last_printed_at).toLocaleString('ar'):'—');set('ijFooterPrintedBy',e?.last_printed_by||'—');
 }
 function iasJournalEdit(){const e=window.__iasJournalState?.current;if(!e)return alert('اختر قيداً أولاً.');if(e.status!=='draft')return alert('لا يمكن تعديل قيد مرحّل.');if(!iasJournalCan('edit'))return alert('لا تملك صلاحية التعديل.');}
 async function iasJournalDelete(){
