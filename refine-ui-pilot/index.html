@@ -782,7 +782,7 @@ window.addEventListener('unhandledrejection',function(e){window.__ofuqStartupErr
 <details class="main-program">
  <summary>إدارة النظام</summary>
  <details><summary>مدخلات إدارة النظام</summary>
-  <button data-page="users">تعريف المستخدمين</button><button data-page="users">مجموعات المستخدمين</button><button data-page="users">الأدوار الوظيفية</button><button data-page="users">صلاحيات الشاشات والعمليات</button><button data-page="settings">إعدادات النظام والشركة</button>
+  <button data-page="users">تعريف المستخدمين</button><button data-page="userGroups">مجموعات المستخدمين — شاشة 01</button><button data-page="users">الأدوار الوظيفية</button><button data-page="users">صلاحيات الشاشات والعمليات</button><button data-page="settings">إعدادات النظام والشركة</button>
  </details>
  <details><summary>عمليات إدارة النظام</summary>
   <button data-page="users">إنشاء وتفعيل المستخدمين</button><button data-page="users">إسناد المستخدمين إلى المجموعات</button><button data-page="users">منح وسحب الصلاحيات</button><button data-page="backup">النسخ الاحتياطي والاستعادة</button><button data-page="audit">مراجعة وتدقيق البيانات</button>
@@ -3196,6 +3196,7 @@ const GL_LISTS={
  fiscalPeriods:'فترات النظام',voucherTypes:'أنواع الوثائق',intermediaryAccounts:'الحسابات الوسيطة',
  costCenters:'دليل مراكز التكلفة',cashboxes:'الصناديق',banks:'البنوك',guaranteeTypes:'أنواع الضمان',guaranteeProcedures:'أنواع إجراءات الضمان',guaranteeExtensions:'أنواع تمديد الضمان'
 };
+window.GL_LISTS=GL_LISTS;
 function glSetupData(){const d=db.generalLedgerSetup||(db.generalLedgerSetup={});Object.keys(GL_LISTS).forEach(k=>{if(!Array.isArray(d[k]))d[k]=[]});d.general=d.general||{};d.ledger=d.ledger||{};if(!d.voucherTypes.length)d.voucherTypes.push({id:'voucher_jv_default',code:'JV',name:'قيد يومية',sequenceMode:'مستقل',prefix:'JV-',nextNumber:1,numberLength:5});return d}
 function cashOperationsPage(setupKey=''){
  const d=glSetupData(),all=[...(d.cashboxes||[]).map(x=>({...x,kind:'cashbox'})),...(d.banks||[]).map(x=>({...x,kind:'bank'}))],chosen=all.find(x=>x.kind+':'+x.code===setupKey)||all[0]||null;
@@ -3542,6 +3543,7 @@ function classicMenuDispatch(button){
  if(list)return showSetupList(list);
  const map={
   'بيانات الأصناف':()=>classicInventoryItemsPage(),
+  'مجموعات المستخدمين':()=>{location.hash='#/admin/user-groups'},
   'مجموعات الأصناف':()=>setupMasterPage('itemGroups'),
   'بيانات المخازن':()=>setupMasterPage('warehouses'),
   'وحدات القياس':()=>setupMasterPage('units'),
@@ -4215,6 +4217,8 @@ async function enterApp(user,year){
  document.getElementById('loginScreen').style.display='none';
  document.getElementById('status').textContent='المستخدم '+(currentIsPlatformOwner?'مالك المنصة':(user.email||user.phone||user.id))+' — السنة '+year+(isAdmin()?' — مدير النظام':'');
  showPage('home');
+ window.enterApp=enterApp;
+ window.dispatchEvent(new Event('ofuq:app-ready'));
 }
 async function login(){
  const y=val('loginYear'),u=val('loginUser').trim(),p=val('loginPassword');
@@ -4384,7 +4388,8 @@ function erpPermissionKey(screen,action){return screen==='inventory_issue'?'stoc
 function erpPermissionMatrix(values={},kind='editperm'){
  return '<div class="tablewrap"><table><thead><tr><th>الشاشة</th><th>الصلاحيات</th></tr></thead><tbody>'+ERP_PERMISSION_SCREENS.map(([screen,label,actions])=>'<tr><td><b>'+esc(label)+'</b></td><td>'+actions.map(action=>{const key=erpPermissionKey(screen,action);return '<label style="display:inline-flex;align-items:center;gap:5px;margin:4px 9px"><input type="checkbox" class="'+kind+'" value="'+key+'" '+(values[key]===true?'checked':'')+'> '+ERP_ACTION_LABELS[action]+'</label>'}).join('')+'</td></tr>').join('')+'</tbody></table></div>';
 }
-async function usersPage(){
+function usersPage(){
+ return (async()=>{
  if(!isAdmin()){document.getElementById('view').innerHTML='<div class="notice">هذه الصفحة للمدير فقط.</div>';return}
  const {data,error}=await sb.functions.invoke('erp-admin-users',{body:{action:'list_users',workspace_id:currentIsPlatformOwner?currentAdminWorkspaceId:undefined}});
  if(error){document.getElementById('view').innerHTML='<div class="notice">تعذر تحميل المستخدمين: '+esc(error.message)+'</div>';return}
@@ -4399,6 +4404,7 @@ async function usersPage(){
  const auditEntries=auditData?.entries||[];
  const moduleChecks=MODULES.map(([k,label])=>'<label style="display:inline-flex;gap:6px;align-items:center;margin:6px 12px 6px 0"><input type="checkbox" class="perm" value="'+k+'"> '+esc(label)+'</label>').join('');
  document.getElementById('view').innerHTML=`<div class="panel"><div class="panel-title">إنشاء مستخدم جديد ومنحه الصلاحيات</div><div class="panel-body">${currentIsPlatformOwner?'<p><button class="success" onclick="ownerLicensesPage()">إدارة تراخيص الشركات ونقاط البيع</button></p>':''}<p><button onclick="companyPosPointsPage()">إدارة نقاط البيع للشركة</button></p><div class="gridform"><div class="field"><label>رقم المستخدم</label><input id="newUserNo" type="text" dir="ltr" readonly placeholder="يُنشأ تلقائياً عند الحفظ"></div><div class="field"><label>كلمة مرور قوية (12 حرفاً على الأقل)</label><input id="newUserPassword" type="password" autocomplete="new-password"></div></div><p><b>الصلاحيات الممنوحة لهذا المستخدم فقط</b></p><div>${moduleChecks}</div><p><button class="primary" onclick="createManagedUser('user')">إنشاء مستخدم عادي وحفظ صلاحياته</button> ${currentIsPlatformOwner?'<button class="success" onclick="createManagedUser(\'admin\')">إنشاء مدير بصلاحيات كاملة</button>':''}</p><div class="notice">لا يوجد تسجيل مفتوح. المدير وحده ينشئ الحسابات ويمنح الصلاحيات. لا تُرسل كلمة المرور عبر الرسائل.</div><div class="notice"><b>قيد أمني مطبق:</b> بيانات المحاسبة القديمة محجوبة عن المستخدمين العاديين على مستوى قاعدة البيانات، وصلاحية النظام المالي متاحة للمدير فقط مؤقتاً. لن تُفتح للمستخدمين إلا بعد فصل الصناديق والشيكات والقيود المرتبطة بها بصلاحيات مستقلة واختبارها.</div></div></div><div class="panel"><div class="panel-title">مجموعات الصلاحيات</div><div class="panel-body"><div class="gridform"><div class="field"><label>اسم المجموعة</label><input id="newGroupName" maxlength="120"></div><div class="field"><label>الوصف</label><input id="newGroupDescription" maxlength="250"></div></div><p><button class="primary" onclick="createUserGroup()">إنشاء مجموعة</button></p><div class="tablewrap"><table><thead><tr><th>المجموعة</th><th>الوصف</th><th>الحالة</th><th>الإجراءات</th></tr></thead><tbody>${groups.map(g=>'<tr><td>'+esc(g.group_name)+'</td><td>'+esc(g.description||'—')+'</td><td>'+(g.is_active?"نشطة":"موقوفة")+'</td><td><button onclick="editGroupDetails(\''+esc(g.id)+'\')">تعديل المجموعة</button> <button onclick="editGroupPermissions(\''+esc(g.id)+'\')">إدارة الصلاحيات</button> <button onclick="toggleUserGroup(\''+esc(g.id)+'\','+(g.is_active?'false':'true')+')">'+(g.is_active?'إيقاف':'تفعيل')+'</button></td></tr>').join('')||'<tr><td colspan="4">لا توجد مجموعات بعد</td></tr>'}</tbody></table></div><div id="groupPermissionsEditor" class="panel-body"></div></div></div><div class="panel"><div class="panel-title">المستخدمون المسجلون</div><div class="field"><label>بحث في المستخدمين بالرقم أو الدور</label><input type="search" placeholder="اكتب رقم المستخدم أو الدور" oninput="filterManagedUsers(this.value)"></div><div class="tablewrap"><table><thead><tr><th>رقم المستخدم</th><th>الدور</th><th>الحالة</th><th>المجموعة</th><th>الفرع</th><th>الصلاحيات</th><th>تاريخ الإضافة</th><th>الإجراءات</th></tr></thead><tbody>${users.map(u=>'<tr class="managed-user-row" data-search="'+esc(String(u.user_no??'')+' '+String(u.role||''))+'"><td dir="ltr">'+esc(u.user_no??'—')+'</td><td>'+(u.role==='admin'?'مدير النظام':'مستخدم')+'</td><td>'+(u.is_active===false?'موقوف':'نشط')+'</td><td>'+(u.role==='admin'&&!currentIsPlatformOwner?'—':'<select onchange="assignUserGroup(&quot;'+esc(u.user_id)+'&quot;,this.value)"><option value="">بدون مجموعة</option>'+groups.map(g=>'<option value="'+esc(g.id)+'" '+(u.group_id===g.id?'selected':'')+'>'+esc(g.group_name)+'</option>').join('')+'</select>')+'</td><td>'+(u.role==='admin'&&!currentIsPlatformOwner?'—':'<select onchange="assignManagedUserBranch(&quot;'+esc(u.user_id)+'&quot;,this.value)"><option value="">كل الفروع / غير محدد</option>'+branches.filter(b=>b.is_active).map(b=>'<option value="'+esc(b.id)+'" '+(u.branch_id===b.id?'selected':'')+'>'+esc((b.branch_code||'')+' — '+(b.branch_name||''))+'</option>').join('')+'</select>')+'</td><td>'+MODULES.filter(m=>u.permissions?.[m[0]]===true).map(m=>esc(m[1])).join('، ')+'</td><td>'+esc(u.created_at||'')+'</td><td>'+(u.role==='admin'&&!currentIsPlatformOwner?'':'<button onclick="loadUserPermissions(&quot;'+esc(u.user_id)+'&quot;)">تعديل الصلاحيات</button> ')+'<button onclick="setManagedUserActive(\''+esc(u.user_id)+'\','+(u.is_active===false?'true':'false')+')">'+(u.is_active===false?'تفعيل الحساب':'إيقاف الحساب')+'</button> '+(u.role==='user'&&currentIsPlatformOwner?'<button onclick="changeManagedRole(\''+esc(u.user_id)+'\',\'admin\')">ترقية إلى مدير</button>':(u.role==='admin'&&u.user_id!==currentUser?.id?'<button onclick="changeManagedRole(\''+esc(u.user_id)+'\',\'user\')">إلغاء صفة المدير</button>':''))+'</td></tr>').join('')||'<tr><td colspan="6" class="empty">لا يوجد مستخدمون بعد</td></tr>'}</tbody></table></div><div id="permissionsEditor" class="panel-body"></div></div><div class="panel"><div class="panel-title">سجل التدقيق — آخر 200 عملية</div>${auditError?'<div class="notice">تعذر تحميل سجل التدقيق: '+esc(auditError.message||auditData?.error||'')+'</div>':'<div class="tablewrap"><table><thead><tr><th>التاريخ والوقت</th><th>المنفذ</th><th>الشاشة</th><th>العملية</th><th>المستخدم المستهدف</th><th>التفاصيل</th></tr></thead><tbody>'+(auditEntries.map(a=>'<tr><td dir="ltr">'+esc(a.created_at||'')+'</td><td dir="ltr">'+esc(a.actor_id||'')+'</td><td>'+esc(a.screen_key||'—')+'</td><td>'+esc(a.operation_type||a.action||'')+'</td><td dir="ltr">'+esc(a.target_user_id||'—')+'</td><td>'+esc(JSON.stringify(a.details||a.after_data||{}))+'</td></tr>').join('')||'<tr><td colspan="6" class="empty">لا توجد عمليات مسجلة</td></tr>')+'</tbody></table></div>'}<div class="notice">السجل يعرض العمليات التي جرى تسجيلها فقط؛ تغطية جميع عمليات النظام ما زالت قيد الاستكمال.</div></div><div class="panel"><div class="panel-title">تغيير كلمة مرور حسابي</div><div class="panel-body"><div class="gridform"><div class="field"><label>كلمة المرور الحالية</label><input id="ownOldPassword" type="password" autocomplete="current-password"></div><div class="field"><label>كلمة المرور الجديدة (12 حرفاً على الأقل)</label><input id="ownNewPassword" type="password" autocomplete="new-password"></div><div class="field"><label>تأكيد كلمة المرور الجديدة</label><input id="ownConfirmPassword" type="password" autocomplete="new-password"></div></div><button class="primary" onclick="changeOwnPassword()">تغيير كلمة المرور</button></div></div>`;
+ })();
 }
 function filterManagedUsers(query){
  const q=String(query||'').trim().toLowerCase();
@@ -4574,6 +4580,73 @@ async function initLogin(){
 }
 window.login=login;
 initLogin();
+
+
+/* Screen 01 — dedicated user groups route. Data changes stay behind the existing admin Edge Function and its RLS-protected tables. */
+async function userGroupsPage(){
+ const host=document.getElementById('view');
+ document.body.classList.add('user-groups-route');
+ document.getElementById('pageTitle').textContent='01 — مجموعة المستخدمين';
+ if(!isAdmin()){host.innerHTML='<div class="notice">هذه الشاشة للمالك أو المدير المخوّل فقط.</div>';return}
+ host.innerHTML='<div class="notice">جارٍ تحميل مجموعات المستخدمين…</div>';
+ const {data,error}=await sb.functions.invoke('erp-admin-users',{body:{action:'list_groups',workspace_id:currentIsPlatformOwner?currentAdminWorkspaceId:undefined}});
+ if(error||data?.error){host.innerHTML='<div class="notice">تعذر تحميل المجموعات: '+esc(data?.error||error?.message||'')+'</div>';return}
+ const groups=data?.groups||[];
+ host.innerHTML=`<section class="panel"><div class="panel-title">شاشة 01 — مجموعة المستخدمين</div><div class="panel-body">
+ <div class="gridform"><div class="field"><label>اسم المجموعة</label><input id="ugName" maxlength="120"></div><div class="field"><label>الوصف</label><input id="ugDescription" maxlength="250"></div></div>
+ <p class="actions"><button class="primary" onclick="userGroupsSave()">حفظ مجموعة جديدة</button><button onclick="userGroupsReload()">تحديث</button><button onclick="location.hash=''">رجوع</button></p>
+ <div class="tablewrap"><table><thead><tr><th>اسم المجموعة</th><th>الوصف</th><th>الحالة</th><th>عدد الصلاحيات</th><th>الإجراءات</th></tr></thead><tbody>
+ ${groups.map(g=>'<tr><td>'+esc(g.group_name)+'</td><td>'+esc(g.description||'—')+'</td><td>'+(g.is_active?'نشطة':'موقوفة')+'</td><td>'+((g.permissions||[]).filter(p=>p.is_allowed).length)+'</td><td><button onclick="userGroupsEdit(\''+esc(g.id)+'\')">تعديل</button> <button onclick="userGroupsPermissions(\''+esc(g.id)+'\')">الصلاحيات</button> <button onclick="userGroupsToggle(\''+esc(g.id)+'\','+(!g.is_active)+')">'+(g.is_active?'إيقاف':'تفعيل')+'</button></td></tr>').join('')||'<tr><td colspan="5" class="empty">لا توجد مجموعات معرفة.</td></tr>'}
+ </tbody></table></div><div id="ugPermissionEditor"></div></div></section>`;
+}
+async function userGroupsSave(groupId){
+ const group_name=document.getElementById('ugName')?.value.trim(),description=document.getElementById('ugDescription')?.value.trim()||'';
+ if(!group_name){alert('أدخل اسم المجموعة.');return}
+ const body={action:'save_group',group_name,description,workspace_id:currentIsPlatformOwner?currentAdminWorkspaceId:undefined};
+ if(groupId)body.group_id=groupId;
+ const {data,error}=await sb.functions.invoke('erp-admin-users',{body});
+ if(error||data?.error){alert('تعذر حفظ المجموعة: '+(data?.error||error?.message||''));return}
+ await userGroupsPage();
+}
+async function userGroupsEdit(id){
+ const {data,error}=await sb.functions.invoke('erp-admin-users',{body:{action:'list_groups',workspace_id:currentIsPlatformOwner?currentAdminWorkspaceId:undefined}});
+ const g=(data?.groups||[]).find(x=>x.id===id);if(error||!g){alert('تعذر تحميل المجموعة.');return}
+ const name=prompt('اسم المجموعة:',g.group_name);if(name===null)return;
+ const description=prompt('وصف المجموعة:',g.description||'');if(description===null)return;
+ const {data:out,error:err}=await sb.functions.invoke('erp-admin-users',{body:{action:'save_group',group_id:id,group_name:name.trim(),description:description.trim(),is_active:g.is_active,workspace_id:currentIsPlatformOwner?currentAdminWorkspaceId:undefined}});
+ if(err||out?.error){alert('تعذر تعديل المجموعة: '+(out?.error||err?.message||''));return}await userGroupsPage();
+}
+async function userGroupsToggle(id,active){
+ const {data,error}=await sb.functions.invoke('erp-admin-users',{body:{action:'list_groups',workspace_id:currentIsPlatformOwner?currentAdminWorkspaceId:undefined}});
+ const g=(data?.groups||[]).find(x=>x.id===id);if(error||!g){alert('تعذر تحميل المجموعة.');return}
+ if(!confirm((active?'تفعيل':'إيقاف')+' المجموعة «'+g.group_name+'»؟'))return;
+ const {data:out,error:err}=await sb.functions.invoke('erp-admin-users',{body:{action:'save_group',group_id:id,group_name:g.group_name,description:g.description||'',is_active:active,workspace_id:currentIsPlatformOwner?currentAdminWorkspaceId:undefined}});
+ if(err||out?.error){alert('تعذر تحديث الحالة: '+(out?.error||err?.message||''));return}await userGroupsPage();
+}
+async function userGroupsPermissions(id){
+ const host=document.getElementById('ugPermissionEditor');if(!host)return;
+ const {data,error}=await sb.functions.invoke('erp-admin-users',{body:{action:'list_groups',workspace_id:currentIsPlatformOwner?currentAdminWorkspaceId:undefined}});
+ const g=(data?.groups||[]).find(x=>x.id===id);if(error||!g){host.innerHTML='<div class="notice">تعذر تحميل صلاحيات المجموعة.</div>';return}
+ const current=Object.fromEntries((g.permissions||[]).map(p=>[p.permission_key,p.is_allowed]));
+ host.dataset.groupId=id;
+ host.innerHTML='<h3>صلاحيات المجموعة: '+esc(g.group_name)+'</h3>'+erpPermissionMatrix(current,'ugperm')+'<p><button class="primary" onclick="userGroupsSavePermissions()">حفظ الصلاحيات</button></p>';
+}
+async function userGroupsSavePermissions(){
+ const host=document.getElementById('ugPermissionEditor'),group_id=host?.dataset.groupId;if(!group_id)return;
+ const permissions={};host.querySelectorAll('.ugperm').forEach(x=>permissions[x.value]=x.checked);
+ const {data,error}=await sb.functions.invoke('erp-admin-users',{body:{action:'set_group_permissions',group_id,permissions,workspace_id:currentIsPlatformOwner?currentAdminWorkspaceId:undefined}});
+ if(error||data?.error){alert('تعذر حفظ الصلاحيات: '+(data?.error||error?.message||''));return}
+ alert('تم حفظ صلاحيات المجموعة.');await userGroupsPage();
+}
+async function userGroupsReload(){await userGroupsPage()}
+(function(){
+ const route='#/admin/user-groups';
+ const apply=()=>{if(location.hash===route){if(!currentUser){return}userGroupsPage().catch(e=>{console.error('User groups screen',e);document.getElementById('view').innerHTML='<div class="notice">تعذر فتح شاشة مجموعات المستخدمين.</div>'})}else document.body.classList.remove('user-groups-route')};
+ window.addEventListener('hashchange',apply);
+ window.addEventListener('ofuq:app-ready',apply);
+ document.addEventListener('click',e=>{const b=e.target.closest('#nav button[data-page="userGroups"]');if(b){e.preventDefault();e.stopImmediatePropagation();location.hash=route}},true);
+ window.userGroupsPage=userGroupsPage;
+})();
 
 </script><script>
 if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
