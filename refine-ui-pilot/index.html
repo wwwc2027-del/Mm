@@ -4140,8 +4140,7 @@ async function journalPage(){
  if(entriesResult.error)throw new Error('تعذر تحميل سجل القيود: '+entriesResult.error.message);
  window.__iasJournalState={workspaceId:ws,accounts:accountsResult.data||[],entries:entriesResult.data||[],index:0,current:null,lines:[]};
  let journalContext=inventoryIssueMeta();
- if(currentAccess?.branch_id){const {data:branch}=await sb.from('erp_branches').select('branch_code,branch_name').eq('id',currentAccess.branch_id).eq('workspace_id',ws).maybeSingle();if(branch)journalContext.branch=[branch.branch_code,branch.branch_name].filter(Boolean).join(' — ')}
- if(journalContext.branch==='غير محدد'){const {data:workspace}=await sb.from('erp_workspaces').select('name').eq('id',ws).maybeSingle();if(workspace?.name)journalContext.branch=workspace.name}
+ if(currentAccess?.branch_id){const {data:branch}=await sb.from('erp_branches').select('branch_code,branch_name').eq('id',currentAccess.branch_id).eq('workspace_id',ws).maybeSingle();journalContext.branch=branch?[branch.branch_code,branch.branch_name].filter(Boolean).join(' — '):'فرع غير معرّف'}else if(!currentAccess?.branch_name)journalContext.branch='غير مرتبط بفرع';
  const body='<div class="ias-journal-wrap">'+
  '<div class="ias-journal-fields">'+
  '<label>رقم القيد / المسلسل<input id="ijNo" readonly></label>'+
