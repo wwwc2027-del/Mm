@@ -2580,7 +2580,7 @@ async function usersPage(){
  const moduleChecks=MODULES.map(([k,label])=>{const locked=['accounting','reports','users','audit'].includes(k);return '<label style="display:inline-flex;gap:6px;align-items:center;margin:6px 12px 6px 0"><input type="checkbox" class="perm" value="'+k+'" '+(locked?'disabled title="هذه الصلاحية مقيدة للمدير حالياً"':'')+'> '+esc(label)+(locked?' — مقيدة':'')+'</label>'}).join('');
  document.getElementById('view').innerHTML=
  '<div class="panel"><div class="panel-title">إضافة مستخدم</div><div class="panel-body"><div class="gridform"><div class="field"><label>كلمة مرور أولية (12 حرفاً على الأقل)</label><input id="newUserPassword" type="password" autocomplete="new-password"></div><div class="field"><label>الفرع</label><select id="newUserBranch">'+branchOptions(null)+'</select></div></div><p><b>صلاحيات الوحدات الأساسية</b></p><div>'+moduleChecks+'</div><button class="primary" onclick="createManagedUser()">إنشاء المستخدم</button><div class="notice">يُنشأ رقم المستخدم تلقائياً. لا تشارك كلمة المرور عبر الرسائل.</div></div></div>'+
- '<div class="panel"><div class="panel-title">مجموعات المستخدمين</div><div class="panel-body"><div class="gridform"><div class="field"><label>اسم المجموعة الوظيفية</label><input id="newGroupName" placeholder="مثال: محاسب فرع"></div><div class="field"><label>الوصف</label><input id="newGroupDescription" placeholder="وصف الدور الوظيفي"></div></div><button onclick="saveUserGroup()">إنشاء المجموعة</button><div class="tablewrap"><table><thead><tr><th>المجموعة</th><th>الوصف</th><th>الحالة</th></tr></thead><tbody>'+groups.map(g=>'<tr><td>'+esc(g.group_name)+'</td><td>'+esc(g.description||'')+'</td><td>'+(g.is_active?'نشطة':'موقوفة')+'</td></tr>').join('')+'</tbody></table></div></div></div>'+
+ '<div class="panel"><div class="panel-title">مجموعات المستخدمين</div><div class="panel-body"><div class="gridform"><div class="field"><label>اسم المجموعة الوظيفية</label><input id="newGroupName" placeholder="مثال: محاسب فرع"></div><div class="field"><label>الوصف</label><input id="newGroupDescription" placeholder="وصف الدور الوظيفي"></div></div><button onclick="saveUserGroup()">إنشاء المجموعة</button><div class="tablewrap"><table><thead><tr><th>المجموعة</th><th>الوصف</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>'+groups.map(g=>'<tr><td>'+esc(g.group_name)+'</td><td>'+esc(g.description||'')+'</td><td>'+(g.is_active?'نشطة':'موقوفة')+'</td><td><button onclick=\"loadGroupPermissions(&quot;'+esc(g.id)+'&quot;)\">الصلاحيات</button></td></tr>').join('')+'</tbody></table></div></div></div>'+
  '<div class="panel"><div class="panel-title">المستخدمون — الفرع والمجموعة والحالة</div><div class="tablewrap"><table><thead><tr><th>رقم المستخدم</th><th>الدور</th><th>الفرع</th><th>المجموعة</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>'+
  (users.map(u=>'<tr><td dir="ltr">'+esc(u.user_no||u.user_id)+'</td><td>'+esc(u.role)+'</td><td><select id="branch_'+esc(u.user_id)+'" onchange="assignUserBranch(\''+esc(u.user_id)+'\',this.value)">'+branchOptions(u.branch_id)+'</select></td><td><select id="group_'+esc(u.user_id)+'" onchange="assignUserGroup(\''+esc(u.user_id)+'\',this.value)">'+groupOptions(u.group_id)+'</select></td><td>'+(u.is_active===false?'موقوف':'نشط')+'</td><td><button onclick="toggleManagedUser(\''+esc(u.user_id)+'\','+(u.is_active===false?'true':'false')+')">'+(u.is_active===false?'تفعيل':'إيقاف')+'</button> <button onclick="loadUserPermissions(\''+esc(u.user_id)+'\')">الصلاحيات</button></td></tr>').join(''))||'<tr><td colspan="6" class="empty">لا يوجد مستخدمون</td></tr>'+
  '</tbody></table></div><div id="permissionsEditor" class="panel-body"></div></div>'+
@@ -2632,20 +2632,35 @@ async function createErpBranch(){
  if(error||data?.error){alert('تعذر إنشاء الفرع: '+(data?.error||error.message));return}
  usersPage();
 }
+const PERMISSION_SCREENS=[['dashboard','الرئيسية',['view']],['stores','المخزون',['view','create','edit','delete','print','post','unpost']],['sales','المبيعات',['view','create','edit','delete','print','post','unpost']],['purchases','المشتريات',['view','create','edit','delete','print','post','unpost']],['accounting','الحسابات',['view','create','edit','delete','print','post','unpost']],['reports','التقارير',['view','print','export']],['hr','الموارد البشرية',['view','create','edit','delete','print']],['assets','الأصول',['view','create','edit','delete','print','post','unpost']],['projects','المشاريع',['view','create','edit','delete','print','post','unpost']],['manufacturing','التصنيع',['view','create','edit','delete','print','post','unpost']],['settings','الإعدادات',['view','edit']],['backup','النسخ الاحتياطي',['view','create']],['audit','سجل التدقيق',['view','export']],['users','المستخدمون والصلاحيات',['view','create','edit','delete']],['stock_issue','أمر الصرف المخزني',['view','create','edit','delete','print','post','unpost','manage_accounts']]];
+function permissionMatrixHtml(prefix,values){return '<div class="tablewrap"><table><thead><tr><th>الشاشة</th><th>الإجراءات</th></tr></thead><tbody>'+PERMISSION_SCREENS.map(([screen,label,actions])=>'<tr><td><b>'+esc(label)+'</b></td><td>'+actions.map(action=>{const key=screen==='dashboard'?'dashboard':(screen==='stock_issue'?'stock_issue_'+action:screen+'_'+action);return '<label style="display:inline-flex;align-items:center;gap:4px;margin:4px 9px"><input type="checkbox" class="'+prefix+'" data-key="'+key+'" '+(values?.[key]===true?'checked':'')+'> '+({view:'عرض',create:'إضافة',edit:'تعديل',delete:'حذف',print:'طباعة',post:'ترحيل',unpost:'إلغاء ترحيل',export:'تصدير',manage_accounts:'ربط الحسابات'}[action]||action)+'</label>'}).join('')+'</td></tr>').join('')+'</tbody></table></div>'}
 async function loadUserPermissions(userId){
  const {data,error}=await sb.from('erp_user_access').select('permissions,role').eq('user_id',userId).single();
  if(error||!data||data.role!=='user'){alert('تعذر تحميل صلاحيات المستخدم');return}
- const host=document.getElementById('permissionsEditor');
- host.dataset.userId=userId;
- host.innerHTML='<h3>تعديل صلاحيات المستخدم</h3>'+MODULES.map(([k,label])=>{const locked=['accounting','reports','users','audit'].includes(k);return '<label style="display:inline-flex;gap:6px;align-items:center;margin:6px 12px 6px 0"><input type="checkbox" class="editperm" value="'+k+'" '+(!locked&&data.permissions?.[k]===true?'checked':'')+' '+(locked?'disabled title="هذه الصلاحية مقيدة للمدير حالياً"':'')+'> '+esc(label)+(locked?' — لا تُمنح للمستخدمين حالياً':'')+'</label>'}).join('')+'<p><button class="primary" onclick="saveManagedPermissions()">حفظ الصلاحيات</button></p>';
+ const host=document.getElementById('permissionsEditor');host.dataset.userId=userId;host.dataset.mode='user';
+ host.innerHTML='<h3>صلاحيات المستخدم التفصيلية</h3>'+permissionMatrixHtml('matrix-user',data.permissions||{})+'<p><button class="primary" onclick="savePermissionMatrix()">حفظ صلاحيات المستخدم</button></p>';
 }
-async function saveManagedPermissions(){
- const host=document.getElementById('permissionsEditor'),userId=host.dataset.userId;
- if(!userId)return;
- const permissions={dashboard:true};host.querySelectorAll('.editperm:checked').forEach(x=>{if(!['accounting','reports','users','audit'].includes(x.value))permissions[x.value]=true});
- const {data,error}=await sb.functions.invoke('erp-admin-users',{body:{action:'set_permissions',user_id:userId,permissions}});
- if(error||data?.error){alert('تعذر تحديث الصلاحيات: '+(data?.error||error.message));return}
- alert('تم تحديث الصلاحيات وتسجيل العملية.');usersPage();
+async function savePermissionMatrix(){
+ const host=document.getElementById('permissionsEditor'),userId=host.dataset.userId;if(!userId)return;
+ const permissions={dashboard:true};host.querySelectorAll('.matrix-user:checked').forEach(x=>permissions[x.dataset.key]=true);
+ const {data,error}=await sb.functions.invoke('erp-admin-users',{body:{action:'save_all_permissions',user_id:userId,permissions,overrides:{}}});
+ if(error||data?.error){alert('تعذر حفظ الصلاحيات: '+(data?.error||error.message));return}
+ alert('تم حفظ الصلاحيات التفصيلية.');usersPage();
+}
+async function loadGroupPermissions(groupId){
+ const {data,error}=await sb.functions.invoke('erp-admin-users',{body:{action:'list_groups'}});
+ if(error||data?.error){alert('تعذر تحميل صلاحيات المجموعات');return}
+ const group=(data.groups||[]).find(g=>g.id===groupId);if(!group)return alert('المجموعة غير موجودة');
+ const values=Object.fromEntries((group.permissions||[]).map(p=>[p.permission_key,p.is_allowed===true]));
+ const host=document.getElementById('permissionsEditor');host.dataset.groupId=groupId;host.dataset.mode='group';
+ host.innerHTML='<h3>الصلاحيات الافتراضية للمجموعة: '+esc(group.group_name)+'</h3>'+permissionMatrixHtml('matrix-group',values)+'<p><button class="primary" onclick="saveGroupPermissionMatrix()">حفظ صلاحيات المجموعة</button></p>';
+}
+async function saveGroupPermissionMatrix(){
+ const host=document.getElementById('permissionsEditor'),groupId=host.dataset.groupId;if(!groupId)return;
+ const permissions={};host.querySelectorAll('.matrix-group').forEach(x=>permissions[x.dataset.key]=x.checked);
+ const {data,error}=await sb.functions.invoke('erp-admin-users',{body:{action:'set_group_permissions',group_id:groupId,permissions}});
+ if(error||data?.error){alert('تعذر حفظ صلاحيات المجموعة: '+(data?.error||error.message));return}
+ alert('تم حفظ صلاحيات المجموعة.');usersPage();
 }
 async function createManagedUser(){
  const password=val('newUserPassword'),branch_id=val('newUserBranch')||null;
