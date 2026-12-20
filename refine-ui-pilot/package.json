@@ -13,13 +13,16 @@
     "@refinedev/supabase": "^6.0.0",
     "@supabase/supabase-js": "^2.49.1",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "@capacitor/core": "7.4.3",
+    "@capacitor/android": "7.4.3"
   },
   "devDependencies": {
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "typescript": "~5.7.2",
     "vite": "^6.0.0",
-    "@vitejs/plugin-react": "^4.3.4"
+    "@vitejs/plugin-react": "^4.3.4",
+    "@capacitor/cli": "7.4.3"
   }
 }
