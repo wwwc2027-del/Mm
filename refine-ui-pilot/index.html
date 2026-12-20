@@ -4654,7 +4654,7 @@ async function userGroupsReload(){await userGroupsPage()}
 function userGroupsBack(){location.hash='';document.body.classList.remove('user-groups-route');showPage('home')}
 </script><script>
 if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
- window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js?v=4').catch(err => console.warn('PWA offline setup:', err)));
+ window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js?v=5').catch(err => console.warn('PWA offline setup:', err)));
 }
 </script>
 
@@ -5436,20 +5436,23 @@ body.iasadm005-route #view .iasadm005-perms .tablewrap{max-height:calc(100dvh - 
  }
  function render(){
   const host=root();
-  const list=users.map(u=>'<button type="button" data-user-id="'+safe(u.user_id)+'" class="'+(u.user_id===selectedUserId?'active':'')+'"><b>'+safe(u.user_no??'—')+'</b> — '+(u.role==='admin'?'مدير':'مستخدم')+' — '+(u.is_active===false?'موقوف':'نشط')+'</button>').join('')||'<div class="empty">لا يوجد مستخدمون متاحون في قاعدة البيانات.</div>';
+  const list=users.map(u=>{
+   const locked=u.role==='admin'&&!currentIsPlatformOwner&&u.user_id!==currentUser?.id;
+   return '<button type="button" data-user-id="'+safe(u.user_id)+'" '+(locked?'disabled title="حساب مدير محمي" ':'')+'class="'+(u.user_id===selectedUserId?'active':'')+'"><b>'+safe(u.user_no??'—')+'</b> — '+(u.role==='admin'?'مدير':'مستخدم')+' — '+(u.is_active===false?'موقوف':'نشط')+(locked?' — محمي':'')+'</button>';
+  }).join('')||'<div class="empty">لا يوجد مستخدمون متاحون في قاعدة البيانات.</div>';
   host.innerHTML=head()+'<div class="iasadm005-layout"><section class="panel iasadm005-users"><div class="panel-title">المستخدمون من قاعدة البيانات</div><div class="panel-body"><input id="iasadm005Search" type="search" placeholder="بحث برقم المستخدم أو الدور"><div id="iasadm005UserList">'+list+'</div></div></section><section class="panel iasadm005-perms"><div class="panel-title">الصلاحيات الفردية المحفوظة</div><div class="panel-body" id="iasadm005Editor"><div class="notice">اختر مستخدماً لقراءة صلاحياته الفعلية من Supabase.</div></div></section></div>';
   document.getElementById('iasadm005Back')?.addEventListener('click',back);
   document.getElementById('iasadm005Search')?.addEventListener('input',e=>{const q=String(e.target.value||'').trim().toLowerCase();document.querySelectorAll('#iasadm005UserList button').forEach(b=>b.hidden=!b.textContent.toLowerCase().includes(q))});
   document.getElementById('iasadm005UserList')?.addEventListener('click',e=>{const b=e.target.closest('button[data-user-id]');if(b)selectUser(b.dataset.userId)});
  }
- function catalogMatrix(values,overrides){
+ function catalogMatrix(values){
   const groups=new Map();
   permissionCatalog.forEach(row=>{
    if(!groups.has(row.screen_key))groups.set(row.screen_key,{name:row.screen_name,rows:[]});
    groups.get(row.screen_key).rows.push(row);
   });
-  return '<div class="tablewrap"><table><thead><tr><th>الشاشة (كتالوج Supabase)</th><th>الصلاحية الفعلية</th><th>منع فردي صريح</th></tr></thead><tbody>'+
-   Array.from(groups.entries()).map(([screen,g])=>'<tr><td><b>'+safe(g.name)+'</b></td><td>'+g.rows.map(row=>'<label style="display:inline-flex;align-items:center;gap:5px;margin:4px 9px"><input type="checkbox" class="iasadm005-detail" value="'+safe(row.permission_key)+'" '+(values[row.permission_key]===true?'checked':'')+'> '+safe(labels[row.action_key]||row.action_key)+'</label>').join('')+'</td><td>'+g.rows.map(row=>'<label style="display:inline-flex;align-items:center;gap:5px;margin:4px 9px"><input type="checkbox" class="iasadm005-detail-deny" value="'+safe(row.permission_key)+'" '+(overrides[row.permission_key]===false?'checked':'')+'> منع</label>').join('')+'</td></tr>').join('')+
+  return '<div class="tablewrap"><table><thead><tr><th>الشاشة من كتالوج Supabase</th><th>الصلاحيات المسندة لهذا المستخدم</th></tr></thead><tbody>'+
+   Array.from(groups.entries()).map(([screen,g])=>'<tr><td><b>'+safe(g.name)+'</b></td><td>'+g.rows.map(row=>'<label style="display:inline-flex;align-items:center;gap:5px;margin:4px 9px"><input type="checkbox" class="iasadm005-detail" value="'+safe(row.permission_key)+'" '+(values[row.permission_key]===true?'checked':'')+'> '+safe(labels[row.action_key]||row.action_key)+'</label>').join('')+'</td></tr>').join('')+
    '</tbody></table></div>';
  }
  function moduleChecks(values,kind){
@@ -5468,15 +5471,18 @@ body.iasadm005-route #view .iasadm005-perms .tablewrap{max-height:calc(100dvh - 
    if(!data||data.user_id!==id||!['user','admin'].includes(data.role)||!data.permissions||typeof data.permissions!=='object')throw new Error('استجابة الصلاحيات غير مكتملة أو لا تتطابق مع المستخدم المحدد.');
    permissionData=data;
    const base=data.permissions||{},overrides=data.overrides||{},storedScreens=data.screen_permissions||{};
-   const details=Object.fromEntries(permissionCatalog.map(row=>[row.permission_key,
-    Object.prototype.hasOwnProperty.call(storedScreens,row.permission_key)
-      ? storedScreens[row.permission_key]===true : base[row.permission_key]===true
-   ]));
-   const modules=Object.fromEntries(MODULES.map(([key])=>[key,base[key]===true]));
-   const denyModules=Object.fromEntries(MODULES.map(([key])=>[key,overrides[key]===false]));
-   host.innerHTML='<h3>المستخدم رقم '+safe((users.find(u=>u.user_id===id)||{}).user_no??'—')+'</h3><p>تعرض هذه الشاشة صلاحيات الحساب المحدد فقط. الصلاحيات التفصيلية من سجلات هذا المستخدم في Supabase، مع دعم القيم القديمة الخاصة به عند غياب سجل تفصيلي.</p><h4>صلاحيات الوحدات</h4>'+moduleChecks(modules,'iasadm005-general')+'<h4>صلاحيات الشاشات والعمليات</h4>'+catalogMatrix(details,overrides)+'<h4>المنع الفردي الصريح للوحدات</h4>'+moduleChecks(denyModules,'iasadm005-deny')+'<p><button type="button" class="primary" id="iasadm005Save">حفظ الصلاحيات</button> <button type="button" id="iasadm005Reload">إعادة قراءة من قاعدة البيانات</button></p><div class="notice">حساب المالك محمي. الحفظ ذري مع سجل التدقيق، ولا يستطيع المدير تعديل حساب مدير آخر.</div>';
+   const details=Object.fromEntries(permissionCatalog.map(row=>{
+    const key=row.permission_key;let enabled=false;
+    if(Object.prototype.hasOwnProperty.call(storedScreens,key))enabled=storedScreens[key]===true;
+    else if(Object.prototype.hasOwnProperty.call(overrides,key))enabled=overrides[key]===true;
+    else if(Object.prototype.hasOwnProperty.call(base,key))enabled=base[key]===true;
+    else if(row.action_key==='view'&&base[row.screen_key]===true)enabled=true;
+    return [key,enabled];
+   }));
+   const canEdit=data.role!=='admin'||currentIsPlatformOwner===true;
+   host.innerHTML='<h3>المستخدم رقم '+safe((users.find(u=>u.user_id===id)||{}).user_no??'—')+'</h3><p>تعرض هذه الشاشة الصلاحيات المسجلة لهذا المستخدم فقط. مصدر أسماء الشاشات والعمليات هو كتالوج Supabase، وتُعرض كل صلاحية مرة واحدة دون مصفوفة الوحدات القديمة.</p><h4>صلاحيات الشاشات والعمليات</h4>'+catalogMatrix(details)+'<p>'+(canEdit?'<button type="button" class="primary" id="iasadm005Save">حفظ الصلاحيات</button> ':'')+'<button type="button" id="iasadm005Reload">إعادة قراءة من قاعدة البيانات</button></p><div class="notice">'+(canEdit?'الحفظ يتم ذرياً مع سجل التدقيق، وحساب المالك محمي.':'هذا حساب مدير؛ يمكنك قراءة صلاحياته، لكن لا يمكن تعديل حساب مدير إلا بواسطة مالك المنصة.')+'</div>';
    host.dataset.userId=id;
-   document.getElementById('iasadm005Save')?.addEventListener('click',save);
+   if(canEdit)document.getElementById('iasadm005Save')?.addEventListener('click',save);
    document.getElementById('iasadm005Reload')?.addEventListener('click',()=>selectUser(id));
   }catch(error){
    if(request!==selectionVersion)return;
@@ -5488,22 +5494,17 @@ body.iasadm005-route #view .iasadm005-perms .tablewrap{max-height:calc(100dvh - 
   const host=document.getElementById('iasadm005Editor'),id=host?.dataset.userId||selectedUserId;
   if(!id||!permissionData)return;
   if(!isAuthorized())return alert('غير مخوّل لحفظ الصلاحيات.');
+  if(permissionData.role==='admin'&&!currentIsPlatformOwner)return alert('لا يمكن تعديل صلاحيات حساب مدير إلا بواسطة مالك المنصة.');
   const permissions={dashboard:true};
-  MODULES.forEach(([key])=>{const box=Array.from(host.querySelectorAll('.iasadm005-general')).find(x=>x.value===key);if(box?.checked)permissions[key]=true});
   host.querySelectorAll('.iasadm005-detail').forEach(x=>{if(x.checked)permissions[x.value]=true});
-  const allowed=new Set([...MODULES.map(([key])=>key),...permissionCatalog.map(row=>row.permission_key),'dashboard']);
-  const overrides=Object.fromEntries(Object.entries(permissionData.overrides||{}).filter(([key])=>allowed.has(key)));
-  host.querySelectorAll('.iasadm005-deny,.iasadm005-detail-deny').forEach(x=>{
-   if(x.checked)overrides[x.value]=false;
-   else if(overrides[x.value]===false)delete overrides[x.value];
-  });
+  const overrides={};
   const button=document.getElementById('iasadm005Save');if(button){button.disabled=true;button.textContent='جارٍ الحفظ…'}
   try{
    const {data,error}=await invoke({action:'save_all_permissions',user_id:id,permissions,overrides});
    if(error||data?.error)throw new Error(data?.detail||data?.error||error?.message||'تعذر حفظ الصلاحيات');
    const verify=await invoke({action:'get_permissions',user_id:id});
    if(verify.error||verify.data?.error||verify.data?.user_id!==id)throw new Error('تم إرسال الحفظ لكن تعذرت إعادة قراءة صلاحيات المستخدم نفسه من Supabase.');
-   const expected=Object.fromEntries(permissionCatalog.map(row=>{const key=row.permission_key;return [key,Object.prototype.hasOwnProperty.call(overrides,key)?overrides[key]===true:permissions[key]===true]}));
+   const expected=Object.fromEntries(permissionCatalog.map(row=>[row.permission_key,permissions[row.permission_key]===true]));
    const actual=verify.data.screen_permissions||{};
    for(const key of Object.keys(expected))if((actual[key]===true)!==expected[key])throw new Error('فشل التحقق بعد الحفظ عند الصلاحية: '+key);
    permissionData=verify.data;

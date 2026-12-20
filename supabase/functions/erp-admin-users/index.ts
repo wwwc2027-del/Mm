@@ -140,7 +140,7 @@ Deno.serve(async (req: Request) => {
       .eq("workspace_id", workspaceId)
       .maybeSingle();
     if (targetError) return json(req, { error: targetError.message }, 400);
-    if (!target || target.user_id === platformOwnerId || (target.role !== "user" && target.role !== "admin") || (target.role === "admin" && !isPlatformOwner)) return json(req, { error: "Target user not found or cannot be modified" }, 404);
+    if (!target || target.user_id === platformOwnerId || (target.role !== "user" && target.role !== "admin") || (target.role === "admin" && !isPlatformOwner && userId !== caller.id)) return json(req, { error: "Target user not found or cannot be modified" }, 404);
     const { data: overrides, error: overridesError } = await admin.from("erp_user_permission_overrides")
       .select("permission_key,is_allowed").eq("workspace_id", workspaceId).eq("user_id", userId);
     if (overridesError) return json(req, { error: "USER_OVERRIDE_READ_FAILED" }, 500);
