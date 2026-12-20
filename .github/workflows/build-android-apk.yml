@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - android-apk-build
+      - refine-ui-pilot
     paths:
       - 'refine-ui-pilot/**'
       - '.github/workflows/build-android-apk.yml'
