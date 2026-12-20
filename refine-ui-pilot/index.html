@@ -934,7 +934,13 @@ async function saveOwnerRecoveryPassword(){
  await sb.auth.signOut();hideOwnerRecoveryPanel();history.replaceState(null,'',location.pathname);
  document.getElementById('loginUser').value='900000001';document.getElementById('loginPassword').value='';document.getElementById('loginError').textContent='تم تحديث كلمة المرور. سجّل الدخول الآن بحساب المالك وكلمة المرور الجديدة.';document.getElementById('loginScreen').style.display='grid';
 }
-sb.auth.onAuthStateChange((event,session)=>{if((event==='PASSWORD_RECOVERY'||(new URLSearchParams(location.search).has('owner-recovery')&&event==='SIGNED_IN'))&&session?.user)showOwnerRecoveryPanel();});
+let ownerRecoveryEventSeen=false;
+sb.auth.onAuthStateChange((event,session)=>{
+ if(event==='PASSWORD_RECOVERY'&&session?.user){
+  ownerRecoveryEventSeen=true;
+  if(new URLSearchParams(location.search).has('owner-recovery'))showOwnerRecoveryPanel();
+ }
+});
 let currentUser=null,currentAccess=null,currentIsPlatformOwner=false,currentLicenseStatus=null,currentAdminWorkspaceId=null;
 const PAGE_PERMISSION={home:"dashboard",accounts:"accounting",banks:"accounting",opening:"accounting",journal:"accounting",receipts:"accounting",payments:"accounting",ledger:"accounting",reports:"accounting",audit:"accounting",backup:"backup",users:"accounting",settings:"settings",glSetup:"accounting",hr:"hr",assets:"assets",stores:"stores",purchases:"purchases",sales:"sales",projects:"projects",manufacturing:"manufacturing",cheques:"accounting",inventoryIssue:"stores"};
 const MODULES=[["dashboard","لوحة التحكم"],["accounting","النظام المالي — للمدير فقط مؤقتاً"],["reports","التقارير المالية — للمدير فقط مؤقتاً"],["stores","المخازن"],["purchases","المشتريات"],["sales","المبيعات"],["hr","الموارد البشرية"],["assets","الأصول"],["projects","المشاريع"],["manufacturing","المعامل والورش"],["stock_issue_view","عرض أوامر الصرف المخزني"],["stock_issue_create","إضافة أوامر الصرف المخزني"],["stock_issue_edit","تعديل أوامر الصرف المخزني"],["stock_issue_delete","حذف أوامر الصرف المخزني"],["stock_issue_print","طباعة أوامر الصرف المخزني"],["stock_issue_post","ترحيل أوامر الصرف المخزني"],["stock_issue_unpost","إلغاء ترحيل أمر الصرف المخزني"],["stock_issue_manage_accounts","ربط حسابات أصناف المخزون"],["audit","التدقيق المركزي — المدير فقط"],["backup","النسخ الاحتياطي"],["settings","الإعدادات"],["users","إدارة المستخدمين — المدير فقط"]];
@@ -4439,7 +4445,7 @@ async function initLogin(){
   else error=exchanged.error;
  }
  if(recoveryRequested){
-  if(data?.session?.user){
+  if(data?.session?.user&&ownerRecoveryEventSeen){
    showOwnerRecoveryPanel();
    return;
   }
