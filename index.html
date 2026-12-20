@@ -2614,7 +2614,18 @@ async function createErpCompany(){
  if(error||data?.error){alert('تعذر إنشاء الشركة: '+(data?.error||error.message));return}
  document.getElementById('branchCompanyId').value=data.company.id;alert('تم إنشاء الشركة وربط معرفها بحقل إنشاء الفرع.');
 }
-async function editErpBranch(branchId){\n const {data,error}=await sb.functions.invoke('erp-admin-users',{body:{action:'list_branches'}});\n if(error||data?.error){alert('تعذر تحميل بيانات الفروع');return}\n const b=(data.branches||[]).find(x=>x.id===branchId);if(!b)return alert('الفرع غير موجود');\n const branch_code=prompt('رمز الفرع',b.branch_code);if(branch_code===null)return;\n const branch_name=prompt('اسم الفرع',b.branch_name);if(branch_name===null)return;\n const accounting_unit_code=prompt('رمز الوحدة المحاسبية',b.accounting_unit_code||'');if(accounting_unit_code===null)return;\n const {data:res,error:err}=await sb.functions.invoke('erp-admin-users',{body:{action:'update_branch',branch_id:branchId,branch_code:branch_code.trim(),branch_name:branch_name.trim(),accounting_unit_code:accounting_unit_code.trim()}});\n if(err||res?.error){alert('تعذر تعديل الفرع: '+(res?.error||err.message));return}\n usersPage();\n}\nasync function createErpBranch(){
+async function editErpBranch(branchId){
+ const {data,error}=await sb.functions.invoke('erp-admin-users',{body:{action:'list_branches'}});
+ if(error||data?.error){alert('تعذر تحميل بيانات الفروع');return}
+ const b=(data.branches||[]).find(x=>x.id===branchId);if(!b)return alert('الفرع غير موجود');
+ const branch_code=prompt('رمز الفرع',b.branch_code);if(branch_code===null)return;
+ const branch_name=prompt('اسم الفرع',b.branch_name);if(branch_name===null)return;
+ const accounting_unit_code=prompt('رمز الوحدة المحاسبية',b.accounting_unit_code||'');if(accounting_unit_code===null)return;
+ const {data:res,error:err}=await sb.functions.invoke('erp-admin-users',{body:{action:'update_branch',branch_id:branchId,branch_code:branch_code.trim(),branch_name:branch_name.trim(),accounting_unit_code:accounting_unit_code.trim()}});
+ if(err||res?.error){alert('تعذر تعديل الفرع: '+(res?.error||err.message));return}
+ usersPage();
+}
+async function createErpBranch(){
  const company_id=val('branchCompanyId').trim(),branch_code=val('branchCode').trim(),branch_name=val('branchName').trim(),accounting_unit_code=val('accountingUnitCode').trim();
  if(!company_id||!branch_code||!branch_name||!accounting_unit_code)return alert('أكمل بيانات الشركة والفرع والوحدة المحاسبية');
  const {data,error}=await sb.functions.invoke('erp-admin-users',{body:{action:'create_branch',company_id,branch_code,branch_name,accounting_unit_code}});
