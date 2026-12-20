@@ -878,6 +878,8 @@ nav details button:before{color:#168ba2}
 <script>
 const SUPABASE_URL="https://yxmgswnywqimaekfsbhe.supabase.co";
 const SUPABASE_KEY="sb_publishable_Ri3ogHxD3VaA8ZQzMc-htg_aiMfGPyj";
+// Capture the recovery marker before Supabase consumes and cleans the callback URL hash.
+const OWNER_RECOVERY_CALLBACK_HASH=new URLSearchParams(location.hash.replace(/^#/,'')).get('type')==='recovery';
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 let ownerRecoveryPanelReady=false;
 function showOwnerRecoveryPanel(){
@@ -4442,7 +4444,7 @@ async function initLogin(){
  document.getElementById('today').textContent=new Date().toLocaleDateString('ar-YE',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
  const params=new URLSearchParams(location.search);
  const recoveryRequested=params.has('owner-recovery');
- const recoveryHashType=new URLSearchParams(location.hash.replace(/^#/,'')).get('type')==='recovery';
+ const recoveryHashType=OWNER_RECOVERY_CALLBACK_HASH||new URLSearchParams(location.hash.replace(/^#/,'')).get('type')==='recovery';
  // Let Supabase process the callback. If this is a PKCE callback and the client
  // has not exchanged it yet, exchange the one-time code explicitly.
  let {data,error}=await sb.auth.getSession();
