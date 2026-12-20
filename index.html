@@ -356,7 +356,8 @@ function stocktakePanel(){
  return '<div class="panel"><div class="panel-title">محاضر الجرد والتسويات</div><div class="panel-body"><div class="actions no-print"><button class="primary" onclick="stocktakeModal()">＋ محضر جرد</button><button onclick="stocktakeConfigPage()">إعداد حسابات التسوية</button></div><div class="tablewrap"><table><thead><tr><th>المحضر</th><th>الصنف</th><th>التاريخ</th><th>دفتري</th><th>فعلي</th><th>الفرق</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+esc(x.code)+'</td><td>'+esc(db.inventoryItems.find(a=>a.id===x.itemId)?.name||'')+'</td><td>'+esc(x.date)+'</td><td>'+money(x.bookQty)+'</td><td>'+money(x.countedQty)+'</td><td>'+money(x.difference)+'</td><td>'+(x.posted?'مرحّل':'مسودة')+'</td><td>'+(x.posted?'—':'<button class="success" onclick="postStocktake(&quot;'+esc(x.id)+'&quot;)">ترحيل</button>')+'</td></tr>').join('')||'<tr><td colspan="8">لا توجد محاضر جرد.</td></tr>'+'</tbody></table></div></div></div>'+
  '<div class="panel"><div class="panel-title">سجل التدقيق — آخر 200 عملية</div><div class="tablewrap"><table><thead><tr><th>التاريخ والوقت</th><th>المنفذ</th><th>الشاشة</th><th>العملية</th><th>المستخدم المستهدف</th><th>التفاصيل</th></tr></thead><tbody>'+
  (auditEntries.map(a=>'<tr><td dir="ltr">'+esc(a.created_at||'')+'</td><td dir="ltr">'+esc(a.actor_id||'')+'</td><td>'+esc(a.screen_key||'—')+'</td><td>'+esc(a.operation_type||a.action||'')+'</td><td dir="ltr">'+esc(a.target_user_id||'—')+'</td><td>'+esc(JSON.stringify(a.details||a.after_data||{}))+'</td></tr>').join(''))||'<tr><td colspan="6" class="empty">لا توجد عمليات مسجلة بعد</td></tr>'+
- '</tbody></table></div><div class="notice">يعرض هذا السجل العمليات التي أُضيف لها تسجيل تدقيق؛ لا يعني ذلك أن جميع عمليات النظام أصبحت مسجلة بعد.</div></div>';
+ '</tbody></table></div><div class="notice">يعرض هذا السجل العمليات التي أُضيف لها تسجيل تدقيق؛ لا يعني ذلك أن جميع عمليات النظام أصبحت مسجلة بعد.</div></div>'+
+ '<div class="panel"><div class="panel-title">تغيير كلمة مرور حسابي</div><div class="panel-body"><div class="gridform"><div class="field"><label>كلمة المرور الحالية</label><input id="ownOldPassword" type="password" autocomplete="current-password"></div><div class="field"><label>كلمة المرور الجديدة (12 حرفاً على الأقل)</label><input id="ownNewPassword" type="password" autocomplete="new-password"></div><div class="field"><label>تأكيد كلمة المرور الجديدة</label><input id="ownConfirmPassword" type="password" autocomplete="new-password"></div></div><button class="primary" onclick="changeOwnPassword()">تغيير كلمة المرور</button><div class="notice">يتم التحقق من كلمة المرور الحالية ثم تحديث حسابك الحالي فقط.</div></div></div>';
 }
 
 
@@ -2666,6 +2667,20 @@ async function saveGroupPermissionMatrix(){
  const {data,error}=await sb.functions.invoke('erp-admin-users',{body:{action:'set_group_permissions',group_id:groupId,permissions}});
  if(error||data?.error){alert('تعذر حفظ صلاحيات المجموعة: '+(data?.error||error.message));return}
  alert('تم حفظ صلاحيات المجموعة.');usersPage();
+}
+async function changeOwnPassword(){
+ const oldPassword=val('ownOldPassword'),newPassword=val('ownNewPassword'),confirmPassword=val('ownConfirmPassword');
+ if(!oldPassword||!newPassword||!confirmPassword)return alert('أكمل حقول كلمة المرور الثلاثة');
+ if(newPassword.length<12)return alert('كلمة المرور الجديدة يجب ألا تقل عن 12 حرفاً');
+ if(newPassword!==confirmPassword)return alert('تأكيد كلمة المرور غير مطابق');
+ const {data:{user},error:getError}=await sb.auth.getUser();
+ if(getError||!user?.email)return alert('تعذر التحقق من جلسة المستخدم الحالية');
+ const {error:verifyError}=await sb.auth.signInWithPassword({email:user.email,password:oldPassword});
+ if(verifyError)return alert('كلمة المرور الحالية غير صحيحة');
+ const {error:updateError}=await sb.auth.updateUser({password:newPassword});
+ if(updateError)return alert('تعذر تغيير كلمة المرور: '+updateError.message);
+ document.getElementById('ownOldPassword').value='';document.getElementById('ownNewPassword').value='';document.getElementById('ownConfirmPassword').value='';
+ alert('تم تغيير كلمة مرور الحساب الحالي بنجاح.');
 }
 async function createManagedUser(){
  const password=val('newUserPassword'),branch_id=val('newUserBranch')||null;
