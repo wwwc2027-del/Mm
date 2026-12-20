@@ -4537,6 +4537,9 @@ function exportAccounts(){if(!chartCan('export'))return alert('لا تملك ص�
 function val(id){return document.getElementById(id)?.value||''}
 window.__ofuqFullScreenStack=window.__ofuqFullScreenStack||[];
 function openModal(title,body,onSave){
+ // Ensure the independent full-screen window stack exists before creating any screen.
+ // Without this initialization, push() throws and the screen cannot be tracked or closed.
+ if(!Array.isArray(window.__ofuqFullScreenStack))window.__ofuqFullScreenStack=[];
  const view=document.getElementById('view'),modal=document.getElementById('modal');
  const saved=[...view.children].map(el=>({el,hidden:el.hidden}));saved.forEach(x=>x.el.hidden=true);
  const screen=document.createElement('section');screen.className='gl-fullscreen-editor';
