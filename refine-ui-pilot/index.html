@@ -5517,7 +5517,7 @@ body.iasadm005-route #view .iasadm005-context button:hover{background:#e5f0f8}
  function showQuickMenu(x,y,cell){
   document.querySelector('.iasadm005-context')?.remove();
   const menu=document.createElement('div');menu.className='iasadm005-context';menu.style.left=Math.min(x,innerWidth-180)+'px';menu.style.top=Math.min(y,innerHeight-220)+'px';
-  const opts=[['منح الكل',()=>setChecks(()=>true)],['إلغاء الكل',()=>setChecks(()=>false)],['منح للسطر',()=>setChecks(c=>c.dataset.screen===cell.parentElement.dataset.screen,true)],['إلغاء للسطر',()=>setChecks(c=>c.dataset.screen===cell.parentElement.dataset.screen,false)],['منح للعمود',()=>setChecks(c=>c.closest('td')?.cellIndex===cell.cellIndex,true)],['إلغاء للعمود',()=>setChecks(c=>c.cellIndex===cell.cellIndex,false)]];
+  const opts=[['منح الكل',()=>setChecks(()=>true,true)],['إلغاء الكل',()=>setChecks(()=>true,false)],['منح للسطر',()=>setChecks(c=>c.dataset.screen===cell.parentElement.dataset.screen,true)],['إلغاء للسطر',()=>setChecks(c=>c.dataset.screen===cell.parentElement.dataset.screen,false)],['منح للعمود',()=>setChecks(c=>c.closest('td')?.cellIndex===cell.cellIndex,true)],['إلغاء للعمود',()=>setChecks(c=>c.closest('td')?.cellIndex===cell.cellIndex,false)]];
   opts.forEach(([label,fn])=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>{fn();menu.remove()};menu.appendChild(b)});root().appendChild(menu);
   document.addEventListener('click',()=>menu.remove(),{once:true});
  }
