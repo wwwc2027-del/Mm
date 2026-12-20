@@ -2568,11 +2568,58 @@ async function logout(){
 }
 async function usersPage(){
  if(!isAdmin()){document.getElementById('view').innerHTML='<div class="notice">هذه الصفحة للمدير فقط.</div>';return}
- const {data,error}=await sb.functions.invoke('erp-admin-users',{body:{action:'list_users'}});
- if(error){document.getElementById('view').innerHTML='<div class="notice">تعذر تحميل المستخدمين: '+esc(error.message)+'</div>';return}
- const users=data?.users||[];
- const moduleChecks=MODULES.map(([k,label])=>{const locked=['accounting','reports','users','audit'].includes(k);return '<label style="display:inline-flex;gap:6px;align-items:center;margin:6px 12px 6px 0"><input type="checkbox" class="perm" value="'+k+'" '+(locked?'disabled title="هذه الصلاحية مقيدة للمدير حالياً"':'')+'> '+esc(label)+(locked?' — لا تُمنح للمستخدمين حالياً':'')+'</label>'}).join('');
- document.getElementById('view').innerHTML=`<div class="panel"><div class="panel-title">إنشاء مستخدم جديد ومنحه الصلاحيات</div><div class="panel-body"><div class="gridform"><div class="field"><label>البريد الإلكتروني</label><input id="newUserEmail" type="email" dir="ltr" placeholder="name@example.com" autocomplete="email"></div><div class="field"><label>كلمة مرور قوية (12 حرفاً على الأقل)</label><input id="newUserPassword" type="password" autocomplete="new-password"></div></div><p><b>الصلاحيات الممنوحة لهذا المستخدم فقط</b></p><div>${moduleChecks}</div><p><button class="primary" onclick="createManagedUser()">إنشاء المستخدم وحفظ صلاحياته</button></p><div class="notice">لا يوجد تسجيل مفتوح. المدير وحده ينشئ الحسابات ويمنح الصلاحيات. لا تُرسل كلمة المرور عبر الرسائل.</div><div class="notice"><b>قيد أمني مطبق:</b> بيانات المحاسبة القديمة محجوبة عن المستخدمين العاديين على مستوى قاعدة البيانات، وصلاحية النظام المالي متاحة للمدير فقط مؤقتاً. لن تُفتح للمستخدمين إلا بعد فصل الصناديق والشيكات والقيود المرتبطة بها بصلاحيات مستقلة واختبارها.</div></div></div><div class="panel"><div class="panel-title">المستخدمون المسجلون</div><div class="tablewrap"><table><thead><tr><th>معرّف المستخدم</th><th>الدور</th><th>الصلاحيات</th><th>تاريخ الإضافة</th></tr></thead><tbody>${users.map(u=>'<tr><td dir="ltr">'+esc(u.user_id)+'</td><td>'+esc(u.role)+'</td><td>'+MODULES.filter(m=>u.permissions?.[m[0]]===true).map(m=>esc(m[1])).join('، ')+'</td><td>'+esc(u.created_at||'')+'</td><td><button onclick="loadUserPermissions(\''+esc(u.user_id)+'\')">تعديل الصلاحيات</button></td></tr>').join('')||'<tr><td colspan="5" class="empty">لا يوجد مستخدمون بعد</td></tr>'}</tbody></table></div><div id="permissionsEditor" class="panel-body"></div></div>`;
+ const [userRes,branchRes,groupRes]=await Promise.all([
+  sb.functions.invoke('erp-admin-users',{body:{action:'list_users'}}),
+  sb.functions.invoke('erp-admin-users',{body:{action:'list_branches'}}),
+  sb.functions.invoke('erp-admin-users',{body:{action:'list_groups'}})
+ ]);
+ if(userRes.error||userRes.data?.error){document.getElementById('view').innerHTML='<div class="notice">تعذر تحميل المستخدمين: '+esc(userRes.data?.error||userRes.error?.message)+'</div>';return}
+ const users=userRes.data?.users||[],branches=branchRes.data?.branches||[],groups=groupRes.data?.groups||[];
+ const branchOptions=(selected)=>'<option value="">— غير محدد —</option>'+branches.map(b=>'<option value="'+esc(b.id)+'" '+(selected===b.id?'selected':'')+'>'+esc(b.branch_code+' — '+b.branch_name)+'</option>').join('');
+ const groupOptions=(selected)=>'<option value="">— بلا مجموعة —</option>'+groups.filter(g=>g.is_active).map(g=>'<option value="'+esc(g.id)+'" '+(selected===g.id?'selected':'')+'>'+esc(g.group_name)+'</option>').join('');
+ const moduleChecks=MODULES.map(([k,label])=>{const locked=['accounting','reports','users','audit'].includes(k);return '<label style="display:inline-flex;gap:6px;align-items:center;margin:6px 12px 6px 0"><input type="checkbox" class="perm" value="'+k+'" '+(locked?'disabled title="هذه الصلاحية مقيدة للمدير حالياً"':'')+'> '+esc(label)+(locked?' — مقيدة':'')+'</label>'}).join('');
+ document.getElementById('view').innerHTML=
+ '<div class="panel"><div class="panel-title">إضافة مستخدم</div><div class="panel-body"><div class="gridform"><div class="field"><label>كلمة مرور أولية (12 حرفاً على الأقل)</label><input id="newUserPassword" type="password" autocomplete="new-password"></div><div class="field"><label>الفرع</label><select id="newUserBranch">'+branchOptions(null)+'</select></div></div><p><b>صلاحيات الوحدات الأساسية</b></p><div>'+moduleChecks+'</div><button class="primary" onclick="createManagedUser()">إنشاء المستخدم</button><div class="notice">يُنشأ رقم المستخدم تلقائياً. لا تشارك كلمة المرور عبر الرسائل.</div></div></div>'+
+ '<div class="panel"><div class="panel-title">مجموعات المستخدمين</div><div class="panel-body"><div class="gridform"><div class="field"><label>اسم المجموعة الوظيفية</label><input id="newGroupName" placeholder="مثال: محاسب فرع"></div><div class="field"><label>الوصف</label><input id="newGroupDescription" placeholder="وصف الدور الوظيفي"></div></div><button onclick="saveUserGroup()">إنشاء المجموعة</button><div class="tablewrap"><table><thead><tr><th>المجموعة</th><th>الوصف</th><th>الحالة</th></tr></thead><tbody>'+groups.map(g=>'<tr><td>'+esc(g.group_name)+'</td><td>'+esc(g.description||'')+'</td><td>'+(g.is_active?'نشطة':'موقوفة')+'</td></tr>').join('')+'</tbody></table></div></div></div>'+
+ '<div class="panel"><div class="panel-title">المستخدمون — الفرع والمجموعة والحالة</div><div class="tablewrap"><table><thead><tr><th>رقم المستخدم</th><th>الدور</th><th>الفرع</th><th>المجموعة</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>'+
+ (users.map(u=>'<tr><td dir="ltr">'+esc(u.user_no||u.user_id)+'</td><td>'+esc(u.role)+'</td><td><select id="branch_'+esc(u.user_id)+'" onchange="assignUserBranch(\''+esc(u.user_id)+'\',this.value)">'+branchOptions(u.branch_id)+'</select></td><td><select id="group_'+esc(u.user_id)+'" onchange="assignUserGroup(\''+esc(u.user_id)+'\',this.value)">'+groupOptions(u.group_id)+'</select></td><td>'+(u.is_active===false?'موقوف':'نشط')+'</td><td><button onclick="toggleManagedUser(\''+esc(u.user_id)+'\','+(u.is_active===false?'true':'false')+')">'+(u.is_active===false?'تفعيل':'إيقاف')+'</button> <button onclick="loadUserPermissions(\''+esc(u.user_id)+'\')">الصلاحيات</button></td></tr>').join(''))||'<tr><td colspan="6" class="empty">لا يوجد مستخدمون</td></tr>'+
+ '</tbody></table></div><div id="permissionsEditor" class="panel-body"></div></div>'+
+ '<div class="panel"><div class="panel-title">الشركات والفروع</div><div class="panel-body"><p>تعريف الشركة والفرع ووحدة الربط المحاسبية.</p><div class="gridform"><div class="field"><label>رمز الشركة</label><input id="companyCode"></div><div class="field"><label>اسم الشركة</label><input id="companyName"></div></div><button onclick="createErpCompany()">حفظ الشركة</button><div class="gridform"><div class="field"><label>معرّف الشركة</label><input id="branchCompanyId" placeholder="يُحدد بعد إنشاء الشركة"></div><div class="field"><label>رمز الفرع</label><input id="branchCode"></div><div class="field"><label>اسم الفرع</label><input id="branchName"></div><div class="field"><label>رمز الوحدة المحاسبية</label><input id="accountingUnitCode"></div></div><button onclick="createErpBranch()">إنشاء الفرع</button><div class="tablewrap"><table><thead><tr><th>الرمز</th><th>الفرع</th><th>الوحدة المحاسبية</th><th>الحالة</th></tr></thead><tbody>'+branches.map(b=>'<tr><td>'+esc(b.branch_code)+'</td><td>'+esc(b.branch_name)+'</td><td>'+esc(b.accounting_unit_code)+'</td><td>'+(b.is_active?'نشط':'موقوف')+'</td></tr>').join('')+'</tbody></table></div></div></div>';
+}
+async function assignUserBranch(userId,branchId){
+ const {data,error}=await sb.functions.invoke('erp-admin-users',{body:{action:'assign_branch',user_id:userId,branch_id:branchId||null}});
+ if(error||data?.error){alert('تعذر ربط الفرع: '+(data?.error||error.message));return}
+}
+async function assignUserGroup(userId,groupId){
+ const {data,error}=await sb.functions.invoke('erp-admin-users',{body:{action:'assign_group',user_id:userId,group_id:groupId||null}});
+ if(error||data?.error){alert('تعذر ربط المجموعة: '+(data?.error||error.message));return}
+}
+async function toggleManagedUser(userId,active){
+ if(!confirm(active?'تأكيد تفعيل المستخدم؟':'تأكيد إيقاف المستخدم؟'))return;
+ const {data,error}=await sb.functions.invoke('erp-admin-users',{body:{action:'set_active',user_id:userId,is_active:active}});
+ if(error||data?.error){alert('تعذر تغيير حالة المستخدم: '+(data?.error||error.message));return}
+ usersPage();
+}
+async function saveUserGroup(){
+ const group_name=val('newGroupName').trim(),description=val('newGroupDescription').trim();
+ if(!group_name)return alert('أدخل اسم المجموعة');
+ const {data,error}=await sb.functions.invoke('erp-admin-users',{body:{action:'save_group',group_name,description,is_active:true}});
+ if(error||data?.error){alert('تعذر حفظ المجموعة: '+(data?.error||error.message));return}
+ usersPage();
+}
+async function createErpCompany(){
+ const company_code=val('companyCode').trim(),company_name=val('companyName').trim();
+ if(!company_code||!company_name)return alert('أدخل رمز الشركة واسمها');
+ const {data,error}=await sb.functions.invoke('erp-admin-users',{body:{action:'create_company',company_code,company_name}});
+ if(error||data?.error){alert('تعذر إنشاء الشركة: '+(data?.error||error.message));return}
+ val('branchCompanyId',data.company.id);alert('تم إنشاء الشركة وربط معرفها بحقل إنشاء الفرع.');
+}
+async function createErpBranch(){
+ const company_id=val('branchCompanyId').trim(),branch_code=val('branchCode').trim(),branch_name=val('branchName').trim(),accounting_unit_code=val('accountingUnitCode').trim();
+ if(!company_id||!branch_code||!branch_name||!accounting_unit_code)return alert('أكمل بيانات الشركة والفرع والوحدة المحاسبية');
+ const {data,error}=await sb.functions.invoke('erp-admin-users',{body:{action:'create_branch',company_id,branch_code,branch_name,accounting_unit_code}});
+ if(error||data?.error){alert('تعذر إنشاء الفرع: '+(data?.error||error.message));return}
+ usersPage();
 }
 async function loadUserPermissions(userId){
  const {data,error}=await sb.from('erp_user_access').select('permissions,role').eq('user_id',userId).single();
