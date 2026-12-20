@@ -3861,7 +3861,7 @@ function filterAccountsTree(q){
 function coaExpandAll(open){
  document.querySelectorAll('#coaTree .coa-node').forEach(node=>node.open=!!open);
 }
-function printChartAccounts(){
+async function printChartAccounts(){
  if(!chartCan('print'))return alert('لا تملك صلاحية طباعة الدليل المحاسبي.');
  const tree=document.getElementById('coaTree');if(!tree)return alert('شجرة الحسابات غير جاهزة للطباعة.');
  const clone=tree.cloneNode(true);clone.querySelectorAll('[hidden]').forEach(x=>x.remove());clone.querySelectorAll('.coa-actions').forEach(x=>x.remove());
