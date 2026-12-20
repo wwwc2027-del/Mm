@@ -3531,7 +3531,7 @@ function classicUnavailableScreen(title,screenId,reason){
  operationalModuleClassicDecorate(title,screenId,'stores');window.currentPage='stores';
 }
 function classicMenuDispatch(button){
- if(button.dataset.page==='iasadm005'){location.hash='#/admin/user-permissions';return}
+ if(button.dataset.page==='iasadm005'){if(typeof window.iasadm005Open==='function')return window.iasadm005Open();document.body.classList.add('iasadm005-route');location.hash='#/admin/user-permissions';return}
  // All user-administration menu leaves must open the implemented users screen;
  // do not route them to the generic unfinished-screen fallback.
  if(button.dataset.page==='users')return showPage('users');
@@ -5379,10 +5379,10 @@ body.user-groups-route #view .ug-route-head strong{font-size:15px}
 
 <style id="iasadm005-independent-route">
 /* IASADM005 follows Screen 01's standalone full-page route and removes ERP chrome. */
-body.iasadm005-route>header,body.iasadm005-route>.shell>.classic-tree,body.iasadm005-route>.shell>aside,body.iasadm005-route>.shell>main>.toolbar,body.iasadm005-route>.shell>main>.classic-toolbar,body.iasadm005-route>.statusbar{display:none!important}
-body.iasadm005-route>.shell{display:block!important;grid-template-columns:1fr!important;width:100%!important;max-width:none!important;height:100dvh!important;min-height:100dvh!important;margin:0!important;padding:0!important}
-body.iasadm005-route>.shell>main{display:block!important;width:100%!important;height:100dvh!important;min-height:100dvh!important;margin:0!important;padding:16px!important;overflow:auto!important}
-body.iasadm005-route #view{display:block!important;width:100%!important;min-height:100%!important;margin:0!important;padding:0!important}
+body.iasadm005-route>header,body.iasadm005-route>.shell>aside,body.iasadm005-route>.shell>main>.toolbar,body.iasadm005-route>.shell>main>.classic-toolbar,body.iasadm005-route>.statusbar,body.iasadm005-route>.modal{display:none!important}
+body.iasadm005-route>.shell{display:block!important;width:100%!important;max-width:none!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important}
+body.iasadm005-route>.shell>main{display:block!important;width:100%!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important;overflow:visible!important}
+body.iasadm005-route #view{position:fixed!important;inset:0!important;z-index:99999!important;display:block!important;width:100vw!important;height:100dvh!important;min-height:100dvh!important;margin:0!important;padding:16px!important;overflow:auto!important;background:#fff!important;overscroll-behavior:contain!important}
 body.iasadm005-route #view .iasadm005-head{position:sticky;top:0;z-index:8;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;margin:0 0 14px;background:#202632;color:#fff;border-bottom:4px solid #16b6d0}
 body.iasadm005-route #view .iasadm005-head strong{font-size:15px}
 body.iasadm005-route #view .iasadm005-layout{display:grid;grid-template-columns:minmax(230px,320px) minmax(0,1fr);gap:12px;align-items:start}
@@ -5469,7 +5469,7 @@ body.iasadm005-route #view .iasadm005-perms .tablewrap{max-height:calc(100dvh - 
   try{
    const ws=workspace();if(!ws)throw new Error('لم يتم تحديد المؤسسة الحالية.');
     const [targetResult,screenResult]=await Promise.all([
-     sb.from('erp_user_access').select('user_id,user_no,role,group_id,is_active,workspace_id').eq('workspace_id',ws).eq('user_id',id).maybeSingle(),
+     sb.from('erp_user_access').select('user_id,user_no,role,group_id,is_active,workspace_id,permissions').eq('workspace_id',ws).eq('user_id',id).maybeSingle(),
      sb.from('erp_user_screen_permissions').select('permission_key,is_allowed').eq('workspace_id',ws).eq('user_id',id)
     ]);
     if(request!==selectionVersion||selectedUserId!==id)return;
@@ -5478,7 +5478,14 @@ body.iasadm005-route #view .iasadm005-perms .tablewrap{max-height:calc(100dvh - 
     const data=targetResult.data;if(!data||data.user_id!==id||!['user','admin'].includes(data.role))throw new Error('المستخدم المحدد غير موجود ضمن المؤسسة الحالية أو لا تسمح RLS بقراءته.');
     permissionData=data;
     const storedScreens=Object.fromEntries((screenResult.data||[]).map(x=>[x.permission_key,x.is_allowed===true]));
-    const details=Object.fromEntries(permissionCatalog.map(row=>[row.permission_key,storedScreens[row.permission_key]===true]));
+    const legacyUserPermissions=data.permissions&&typeof data.permissions==='object'&&!Array.isArray(data.permissions)?data.permissions:{};
+    // Normalized rows win; only missing keys fall back to this selected user's own saved permissions.
+    const details=Object.fromEntries(permissionCatalog.map(row=>{
+     const key=row.permission_key;
+     if(Object.prototype.hasOwnProperty.call(storedScreens,key))return [key,storedScreens[key]===true];
+     if(Object.prototype.hasOwnProperty.call(legacyUserPermissions,key))return [key,legacyUserPermissions[key]===true];
+     return [key,row.action_key==='view'&&legacyUserPermissions[row.screen_key]===true];
+    }));
     const canEdit=data.role!=='admin'||currentIsPlatformOwner===true;
    host.innerHTML='<h3>المستخدم رقم '+safe((users.find(u=>u.user_id===id)||{}).user_no??'—')+'</h3><p>تعرض هذه الشاشة الصلاحيات المسجلة لهذا المستخدم فقط. مصدر أسماء الشاشات والعمليات هو كتالوج Supabase، وتُعرض كل صلاحية مرة واحدة دون مصفوفة الوحدات القديمة.</p><h4>صلاحيات الشاشات والعمليات</h4>'+catalogMatrix(details)+'<p>'+(canEdit?'<button type="button" class="primary" id="iasadm005Save">حفظ الصلاحيات</button> ':'')+'<button type="button" id="iasadm005Reload">إعادة قراءة من قاعدة البيانات</button></p><div class="notice">'+(canEdit?'الحفظ يتم ذرياً مع سجل التدقيق، وحساب المالك محمي.':'هذا حساب مدير؛ يمكنك قراءة صلاحياته، لكن لا يمكن تعديل حساب مدير إلا بواسطة مالك المنصة.')+'</div>';
    host.dataset.userId=id;
@@ -5514,11 +5521,12 @@ body.iasadm005-route #view .iasadm005-perms .tablewrap{max-height:calc(100dvh - 
   finally{const b=document.getElementById('iasadm005Save');if(b){b.disabled=false;b.textContent='حفظ الصلاحيات'}}
  }
  window.iasadm005Back=back;
+ window.iasadm005Open=()=>{document.body.classList.add('iasadm005-route');if(location.hash!==route)location.hash=route;return open()};
  window.addEventListener('hashchange',()=>{if(location.hash===route)open();else closeRoute()});
  window.addEventListener('ofuq:app-ready',()=>{if(location.hash===route)open()});
  document.addEventListener('click',e=>{
   const b=e.target.closest('#nav button[data-page="iasadm005"]');
-  if(b){e.preventDefault();e.stopImmediatePropagation();if(location.hash!==route)location.hash=route;else open()}
+  if(b){e.preventDefault();e.stopImmediatePropagation();document.body.classList.add('iasadm005-route');if(location.hash!==route)location.hash=route;open()}
  },true);
  if(location.hash===route)open();
 })();
