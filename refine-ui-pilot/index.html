@@ -934,9 +934,9 @@ async function saveOwnerRecoveryPassword(){
  await sb.auth.signOut();hideOwnerRecoveryPanel();history.replaceState(null,'',location.pathname);
  document.getElementById('loginUser').value='900000001';document.getElementById('loginPassword').value='';document.getElementById('loginError').textContent='تم تحديث كلمة المرور. سجّل الدخول الآن بحساب المالك وكلمة المرور الجديدة.';document.getElementById('loginScreen').style.display='grid';
 }
-let ownerRecoveryEventSeen=false;
+let ownerRecoveryEventSeen=false,ownerRecoveryCodeExchangeStarted=false;
 sb.auth.onAuthStateChange((event,session)=>{
- if(event==='PASSWORD_RECOVERY'&&session?.user){
+ if((event==='PASSWORD_RECOVERY'||(ownerRecoveryCodeExchangeStarted&&event==='SIGNED_IN'))&&session?.user){
   ownerRecoveryEventSeen=true;
   if(new URLSearchParams(location.search).has('owner-recovery'))showOwnerRecoveryPanel();
  }
@@ -4440,6 +4440,7 @@ async function initLogin(){
  // has not exchanged it yet, exchange the one-time code explicitly.
  let {data,error}=await sb.auth.getSession();
  if(recoveryRequested&&!data?.session?.user&&params.has('code')){
+  ownerRecoveryCodeExchangeStarted=true;
   const exchanged=await sb.auth.exchangeCodeForSession(params.get('code'));
   if(!exchanged.error){const refreshed=await sb.auth.getSession();data=refreshed.data;error=refreshed.error;}
   else error=exchanged.error;
