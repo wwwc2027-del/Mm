@@ -353,7 +353,10 @@ async function postStocktake(id){
 }
 function stocktakePanel(){
  const rows=db.inventoryAdjustments||[];
- return '<div class="panel"><div class="panel-title">محاضر الجرد والتسويات</div><div class="panel-body"><div class="actions no-print"><button class="primary" onclick="stocktakeModal()">＋ محضر جرد</button><button onclick="stocktakeConfigPage()">إعداد حسابات التسوية</button></div><div class="tablewrap"><table><thead><tr><th>المحضر</th><th>الصنف</th><th>التاريخ</th><th>دفتري</th><th>فعلي</th><th>الفرق</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+esc(x.code)+'</td><td>'+esc(db.inventoryItems.find(a=>a.id===x.itemId)?.name||'')+'</td><td>'+esc(x.date)+'</td><td>'+money(x.bookQty)+'</td><td>'+money(x.countedQty)+'</td><td>'+money(x.difference)+'</td><td>'+(x.posted?'مرحّل':'مسودة')+'</td><td>'+(x.posted?'—':'<button class="success" onclick="postStocktake(&quot;'+esc(x.id)+'&quot;)">ترحيل</button>')+'</td></tr>').join('')||'<tr><td colspan="8">لا توجد محاضر جرد.</td></tr>'+'</tbody></table></div></div></div>';
+ return '<div class="panel"><div class="panel-title">محاضر الجرد والتسويات</div><div class="panel-body"><div class="actions no-print"><button class="primary" onclick="stocktakeModal()">＋ محضر جرد</button><button onclick="stocktakeConfigPage()">إعداد حسابات التسوية</button></div><div class="tablewrap"><table><thead><tr><th>المحضر</th><th>الصنف</th><th>التاريخ</th><th>دفتري</th><th>فعلي</th><th>الفرق</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+esc(x.code)+'</td><td>'+esc(db.inventoryItems.find(a=>a.id===x.itemId)?.name||'')+'</td><td>'+esc(x.date)+'</td><td>'+money(x.bookQty)+'</td><td>'+money(x.countedQty)+'</td><td>'+money(x.difference)+'</td><td>'+(x.posted?'مرحّل':'مسودة')+'</td><td>'+(x.posted?'—':'<button class="success" onclick="postStocktake(&quot;'+esc(x.id)+'&quot;)">ترحيل</button>')+'</td></tr>').join('')||'<tr><td colspan="8">لا توجد محاضر جرد.</td></tr>'+'</tbody></table></div></div></div>'+
+ '<div class="panel"><div class="panel-title">سجل التدقيق — آخر 200 عملية</div><div class="tablewrap"><table><thead><tr><th>التاريخ والوقت</th><th>المنفذ</th><th>الشاشة</th><th>العملية</th><th>المستخدم المستهدف</th><th>التفاصيل</th></tr></thead><tbody>'+
+ (auditEntries.map(a=>'<tr><td dir="ltr">'+esc(a.created_at||'')+'</td><td dir="ltr">'+esc(a.actor_id||'')+'</td><td>'+esc(a.screen_key||'—')+'</td><td>'+esc(a.operation_type||a.action||'')+'</td><td dir="ltr">'+esc(a.target_user_id||'—')+'</td><td>'+esc(JSON.stringify(a.details||a.after_data||{}))+'</td></tr>').join(''))||'<tr><td colspan="6" class="empty">لا توجد عمليات مسجلة بعد</td></tr>'+
+ '</tbody></table></div><div class="notice">يعرض هذا السجل العمليات التي أُضيف لها تسجيل تدقيق؛ لا يعني ذلك أن جميع عمليات النظام أصبحت مسجلة بعد.</div></div>';
 }
 
 
@@ -2571,10 +2574,12 @@ async function usersPage(){
  const [userRes,branchRes,groupRes]=await Promise.all([
   sb.functions.invoke('erp-admin-users',{body:{action:'list_users'}}),
   sb.functions.invoke('erp-admin-users',{body:{action:'list_branches'}}),
-  sb.functions.invoke('erp-admin-users',{body:{action:'list_groups'}})
+  sb.functions.invoke('erp-admin-users',{body:{action:'list_groups'}}),
+  sb.functions.invoke('erp-admin-users',{body:{action:'list_audit'}})
  ]);
  if(userRes.error||userRes.data?.error){document.getElementById('view').innerHTML='<div class="notice">تعذر تحميل المستخدمين: '+esc(userRes.data?.error||userRes.error?.message)+'</div>';return}
  const users=userRes.data?.users||[],branches=branchRes.data?.branches||[],groups=groupRes.data?.groups||[];
+ const auditEntries=auditRes.data?.entries||[];
  const branchOptions=(selected)=>'<option value="">— غير محدد —</option>'+branches.map(b=>'<option value="'+esc(b.id)+'" '+(selected===b.id?'selected':'')+'>'+esc(b.branch_code+' — '+b.branch_name)+'</option>').join('');
  const groupOptions=(selected)=>'<option value="">— بلا مجموعة —</option>'+groups.filter(g=>g.is_active).map(g=>'<option value="'+esc(g.id)+'" '+(selected===g.id?'selected':'')+'>'+esc(g.group_name)+'</option>').join('');
  const moduleChecks=MODULES.map(([k,label])=>{const locked=['accounting','reports','users','audit'].includes(k);return '<label style="display:inline-flex;gap:6px;align-items:center;margin:6px 12px 6px 0"><input type="checkbox" class="perm" value="'+k+'" '+(locked?'disabled title="هذه الصلاحية مقيدة للمدير حالياً"':'')+'> '+esc(label)+(locked?' — مقيدة':'')+'</label>'}).join('');
