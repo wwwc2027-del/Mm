@@ -2571,7 +2571,7 @@ async function logout(){
 }
 async function usersPage(){
  if(!isAdmin()){document.getElementById('view').innerHTML='<div class="notice">هذه الصفحة للمدير فقط.</div>';return}
- const [userRes,branchRes,groupRes]=await Promise.all([
+ const [userRes,branchRes,groupRes,auditRes]=await Promise.all([
   sb.functions.invoke('erp-admin-users',{body:{action:'list_users'}}),
   sb.functions.invoke('erp-admin-users',{body:{action:'list_branches'}}),
   sb.functions.invoke('erp-admin-users',{body:{action:'list_groups'}}),
