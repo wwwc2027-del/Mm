@@ -2612,7 +2612,7 @@ async function createErpCompany(){
  if(!company_code||!company_name)return alert('أدخل رمز الشركة واسمها');
  const {data,error}=await sb.functions.invoke('erp-admin-users',{body:{action:'create_company',company_code,company_name}});
  if(error||data?.error){alert('تعذر إنشاء الشركة: '+(data?.error||error.message));return}
- val('branchCompanyId',data.company.id);alert('تم إنشاء الشركة وربط معرفها بحقل إنشاء الفرع.');
+ document.getElementById('branchCompanyId').value=data.company.id;alert('تم إنشاء الشركة وربط معرفها بحقل إنشاء الفرع.');
 }
 async function createErpBranch(){
  const company_id=val('branchCompanyId').trim(),branch_code=val('branchCode').trim(),branch_name=val('branchName').trim(),accounting_unit_code=val('accountingUnitCode').trim();
@@ -2637,12 +2637,12 @@ async function saveManagedPermissions(){
  alert('تم تحديث الصلاحيات وتسجيل العملية.');usersPage();
 }
 async function createManagedUser(){
- const email=val('newUserEmail').trim().toLowerCase(),password=val('newUserPassword');
+ const password=val('newUserPassword'),branch_id=val('newUserBranch')||null;
  const permissions={dashboard:true};document.querySelectorAll('.perm:checked').forEach(x=>{if(!['accounting','reports','users'].includes(x.value))permissions[x.value]=true});
- if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<12){alert('أدخل بريداً إلكترونياً صحيحاً وكلمة مرور لا تقل عن 12 حرفاً');return}
- const {data,error}=await sb.functions.invoke('erp-admin-users',{body:{action:'create_user',email,password,permissions}});
+ if(password.length<12){alert('أدخل كلمة مرور لا تقل عن 12 حرفاً');return}
+ const {data,error}=await sb.functions.invoke('erp-admin-users',{body:{action:'create_user',password,permissions,branch_id}});
  if(error||data?.error){alert('تعذر إنشاء المستخدم: '+(data?.error||error.message));return}
- alert('تم إنشاء المستخدم بالبريد الإلكتروني ومنحه الصلاحيات المحددة.');
+ alert('تم إنشاء المستخدم. رقم المستخدم: '+(data.user_no||'—'));
  usersPage();
 }
 async function initLogin(){
