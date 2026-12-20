@@ -4451,7 +4451,7 @@ async function initLogin(){
  if(recoveryRequested&&!data?.session?.user&&params.has('code')){
   ownerRecoveryCodeExchangeStarted=true;
   const exchanged=await sb.auth.exchangeCodeForSession(params.get('code'));
-  if(!exchanged.error){const refreshed=await sb.auth.getSession();data=refreshed.data;error=refreshed.error;}
+  if(!exchanged.error){const refreshed=await sb.auth.getSession();data=refreshed.data;error=refreshed.error;if(data?.session?.user)ownerRecoveryEventSeen=true;}
   else error=exchanged.error;
  }
  if(recoveryRequested){
