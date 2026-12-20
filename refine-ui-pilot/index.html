@@ -4587,14 +4587,15 @@ async function userGroupsPage(){
  const host=document.getElementById('view');
  document.body.classList.add('user-groups-route');
  document.getElementById('pageTitle').textContent='01 — مجموعة المستخدمين';
- if(!isAdmin()){host.innerHTML='<div class="notice">هذه الشاشة للمالك أو المدير المخوّل فقط.</div>';return}
- host.innerHTML='<div class="notice">جارٍ تحميل مجموعات المستخدمين…</div>';
+ const routeHead='<div class="ug-route-head"><button type="button" class="primary" onclick="userGroupsBack()">↩ رجوع إلى القائمة الرئيسية</button><strong>إدارة النظام / 01 — مجموعة المستخدمين</strong></div>';
+ if(!isAdmin()){host.innerHTML=routeHead+'<div class="notice">هذه الشاشة للمالك أو المدير المخوّل فقط.</div>';return}
+ host.innerHTML=routeHead+'<div class="notice">جارٍ تحميل مجموعات المستخدمين…</div>';
  const {data,error}=await sb.functions.invoke('erp-admin-users',{body:{action:'list_groups',workspace_id:currentIsPlatformOwner?currentAdminWorkspaceId:undefined}});
- if(error||data?.error){host.innerHTML='<div class="notice">تعذر تحميل المجموعات: '+esc(data?.error||error?.message||'')+'</div>';return}
+ if(error||data?.error){host.innerHTML=routeHead+'<div class="notice">تعذر تحميل المجموعات: '+esc(data?.error||error?.message||'')+'</div>';return}
  const groups=data?.groups||[];
- host.innerHTML=`<section class="panel"><div class="panel-title">شاشة 01 — مجموعة المستخدمين</div><div class="panel-body">
+ host.innerHTML=routeHead+`<section class="panel"><div class="panel-title">شاشة 01 — مجموعة المستخدمين</div><div class="panel-body">
  <div class="gridform"><div class="field"><label>اسم المجموعة</label><input id="ugName" maxlength="120"></div><div class="field"><label>الوصف</label><input id="ugDescription" maxlength="250"></div></div>
- <p class="actions"><button class="primary" onclick="userGroupsSave()">حفظ مجموعة جديدة</button><button onclick="userGroupsReload()">تحديث</button><button onclick="location.hash=''">رجوع</button></p>
+ <p class="actions"><button class="primary" onclick="userGroupsSave()">حفظ مجموعة جديدة</button><button onclick="userGroupsReload()">تحديث</button></p>
  <div class="tablewrap"><table><thead><tr><th>اسم المجموعة</th><th>الوصف</th><th>الحالة</th><th>عدد الصلاحيات</th><th>الإجراءات</th></tr></thead><tbody>
  ${groups.map(g=>'<tr><td>'+esc(g.group_name)+'</td><td>'+esc(g.description||'—')+'</td><td>'+(g.is_active?'نشطة':'موقوفة')+'</td><td>'+((g.permissions||[]).filter(p=>p.is_allowed).length)+'</td><td><button onclick="userGroupsEdit(\''+esc(g.id)+'\')">تعديل</button> <button onclick="userGroupsPermissions(\''+esc(g.id)+'\')">الصلاحيات</button> <button onclick="userGroupsToggle(\''+esc(g.id)+'\','+(!g.is_active)+')">'+(g.is_active?'إيقاف':'تفعيل')+'</button></td></tr>').join('')||'<tr><td colspan="5" class="empty">لا توجد مجموعات معرفة.</td></tr>'}
  </tbody></table></div><div id="ugPermissionEditor"></div></div></section>`;
@@ -4648,6 +4649,8 @@ async function userGroupsReload(){await userGroupsPage()}
  window.userGroupsPage=userGroupsPage;
 })();
 
+
+function userGroupsBack(){location.hash='';document.body.classList.remove('user-groups-route');showPage('home')}
 </script><script>
 if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js?v=4').catch(err => console.warn('PWA offline setup:', err)));
@@ -5315,6 +5318,17 @@ function inventoryIssueCan(p){const keys=['stock_issue_view','stock_issue_create
  if(active())openRoute().catch(e=>console.error('IASINVT003 route',e));
 })();
 </script>
+
+<style id="user-groups-independent-route">
+/* Screen 01 is a standalone full-page route: no main app chrome or stacked navigation. */
+body.user-groups-route>header,body.user-groups-route>.shell>.classic-tree,body.user-groups-route>.shell>main>.classic-toolbar,body.user-groups-route>.statusbar{display:none!important}
+body.user-groups-route>.shell{display:block!important;grid-template-columns:1fr!important;width:100%!important;max-width:none!important;height:100dvh!important;min-height:100dvh!important;margin:0!important;padding:0!important}
+body.user-groups-route>.shell>main{display:block!important;width:100%!important;height:100dvh!important;min-height:100dvh!important;margin:0!important;padding:16px!important;overflow:auto!important}
+body.user-groups-route #view{display:block!important;width:100%!important;min-height:100%!important;margin:0!important;padding:0!important}
+body.user-groups-route #view .ug-route-head{position:sticky;top:0;z-index:8;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;margin:0 0 14px;background:#202632;color:#fff;border-bottom:4px solid #16b6d0}
+body.user-groups-route #view .ug-route-head strong{font-size:15px}
+@media(max-width:650px){body.user-groups-route>.shell>main{padding:8px!important}body.user-groups-route #view .ug-route-head{align-items:stretch;flex-direction:column}body.user-groups-route #view .ug-route-head button{width:100%}}
+</style>
 <script id="ofuq-admin-tree-search">
 (function(){
  const input=document.getElementById('ofuqTreeSearch');
