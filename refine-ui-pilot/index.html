@@ -4439,21 +4439,22 @@ async function initLogin(){
   else error=exchanged.error;
  }
  if(recoveryRequested){
-  const panel=document.getElementById('ownerRecoveryPanel');
-  if(panel)panel.style.display='block';
-  const loginContent=document.querySelector('.login-content');
-  if(loginContent)loginContent.style.display='none';
   if(data?.session?.user){
    showOwnerRecoveryPanel();
-  }else{
-   // Never offer password update without a valid recovery session.
-   const setForm=document.getElementById('ownerRecoverySetForm');if(setForm)setForm.hidden=true;
-   const request=document.getElementById('ownerRecoveryRequestForm');if(request)request.hidden=false;
-   const err=document.getElementById('ownerRecoveryRequestError');
-   const reason=params.get('error_description')||params.get('error_code')||params.get('error')||error?.message;
-   if(err)err.textContent=reason?'تعذر تفعيل رابط الاستعادة: '+String(reason).replace(/\+/g,' ')+'. أعد طلب رابط جديد.':'لم تصل جلسة الاستعادة من الرابط. أعد طلب رابط جديد وافتح أحدث رسالة.';
+   return;
   }
-  return;
+  // A recovery query parameter alone is not proof of a valid recovery session.
+  // Keep the ordinary login screen visible and remove the stale callback URL.
+  const panel=document.getElementById('ownerRecoveryPanel');
+  if(panel)panel.style.display='none';
+  const loginContent=document.querySelector('.login-content');
+  if(loginContent)loginContent.style.display='';
+  const setForm=document.getElementById('ownerRecoverySetForm');if(setForm)setForm.hidden=true;
+  const request=document.getElementById('ownerRecoveryRequestForm');if(request)request.hidden=false;
+  const reason=params.get('error_description')||params.get('error_code')||params.get('error')||error?.message;
+  history.replaceState(null,'',location.pathname+location.hash);
+  const loginError=document.getElementById('loginError');
+  if(loginError)loginError.textContent=reason?'انتهت صلاحية رابط الاستعادة أو تعذر تفعيله. سجّل الدخول أو اطلب رابط استعادة جديداً.':'لم تصل جلسة استعادة صالحة؛ شاشة الدخول العادية جاهزة.';
  }
  if(error)console.warn('Supabase session initialization:',error.message);
  if(data?.session?.user){
