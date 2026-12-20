@@ -1649,7 +1649,7 @@ function inventoryIssueShell(content,status='جاهز',fullscreen=false){
  const m=inventoryIssueMeta();
  const canCreate=inventoryIssueCan('stock_issue_create'),canEdit=inventoryIssueCan('stock_issue_edit'),canDelete=inventoryIssueCan('stock_issue_delete'),canPrint=inventoryIssueCan('stock_issue_print'),canPost=inventoryIssueCan('stock_issue_post');
  const canSave=inventoryIssueDraft?.id?canEdit:canCreate;
- const actions=<aside class="gl-classic-side" aria-label="أدوات أمر الصرف">'+
+ const actions=
  '<button title="إضافة" '+(canCreate?'':'disabled ')+'onclick="inventoryIssueNew()">＋<small>إضافة</small></button>'+
  '<button title="تعديل" '+(canEdit?'':'disabled ')+'onclick="inventoryIssueEdit()">✎<small>تعديل</small></button>'+
  '<button title="حذف" '+(canDelete?'':'disabled ')+'onclick="inventoryIssueDelete()" style="background:#c62828!important;background-image:linear-gradient(180deg,#ef5350,#c62828)!important;color:#fff!important;border:1px solid #8f1717!important"><span style="color:#fff!important">✕</span><small style="color:#fff!important">حذف</small></button>'+
@@ -1665,8 +1665,7 @@ function inventoryIssueShell(content,status='جاهز',fullscreen=false){
  '<button title="رجوع إلى البرامج" onclick="showPage(&quot;home&quot;)">↩<small>رجوع</small></button>'+
  '<button title="طباعة" '+(canPrint?'':'disabled ')+'onclick="inventoryIssuePrint()">▤<small>طباعة</small></button>'+
  '<button class="success" title="ترحيل مخزني" data-ii-post onclick="inventoryIssuePost()" '+((!canPost||!inventoryIssueDraft?.id||inventoryIssueDraft?.posted||inventoryIssueSaving||inventoryIssuePosting||['إدخال','تعديل'].includes(inventoryIssueEditorMode))?'disabled':'')+'>⇧<small>ترحيل</small></button>'+
- (hasPermission('stock_issue_unpost')?'<button class="danger" title="إلغاء الترحيل" data-ii-unpost onclick="inventoryIssueUnpost()" '+((!inventoryIssueDraft?.id||!inventoryIssueDraft?.posted||inventoryIssueSaving||inventoryIssuePosting)?'disabled':'')+'>↶<small>إلغاء الترحيل</small></button>':'')+
- ';
+ (hasPermission('stock_issue_unpost')?'<button class="danger" title="إلغاء الترحيل" data-ii-unpost onclick="inventoryIssueUnpost()" '+((!inventoryIssueDraft?.id||!inventoryIssueDraft?.posted||inventoryIssueSaving||inventoryIssuePosting)?'disabled':'')+'>↶<small>إلغاء الترحيل</small></button>':'');
  const footer='<div><span>تاريخ الإدخال: '+esc(inventoryIssueDraft?.createdAt||'—')+'</span><span>تاريخ آخر تعديل: '+esc(inventoryIssueDraft?.updatedAt||'—')+'</span></div><div><span>مدخل السجل: '+esc(inventoryIssueDraft?.createdBy||'—')+'</span><span>معدل السجل: '+esc(inventoryIssueDraft?.updatedBy||'—')+'</span></div><div><span>كود الشاشة: IASINVT003</span><span>الإصدار: 1.0</span><span>الحالة: '+esc(status)+'</span></div>';
  return VoucherShell({title:'نظام المخزون / أمر الصرف المخزني (IASINVT003)',moduleTitle:'نظام المخزون',documentTitle:'أمر الصرف المخزني',context:m,content,actions,footer,screenClass:'gl-inventory-issue'+(fullscreen?' gl-inventory-issue-fullscreen':'')});
 }
