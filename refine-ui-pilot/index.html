@@ -4389,10 +4389,11 @@ async function usersPage(){
  const {data,error}=await sb.functions.invoke('erp-admin-users',{body:{action:'list_users',workspace_id:currentIsPlatformOwner?currentAdminWorkspaceId:undefined}});
  if(error){document.getElementById('view').innerHTML='<div class="notice">تعذر تحميل المستخدمين: '+esc(error.message)+'</div>';return}
  const users=data?.users||[];
- const {data:groupData}=await sb.functions.invoke('erp-admin-users',{body:{action:'list_groups',workspace_id:currentIsPlatformOwner?currentAdminWorkspaceId:undefined}});
- if(groupData?.error){document.getElementById('view').innerHTML='<div class="notice">تعذر تحميل مجموعات الصلاحيات: '+esc(groupData.error)+'</div>';return}
+ const {data:groupData,error:groupError}=await sb.functions.invoke('erp-admin-users',{body:{action:'list_groups',workspace_id:currentIsPlatformOwner?currentAdminWorkspaceId:undefined}});
+ if(groupError||groupData?.error){document.getElementById('view').innerHTML='<div class="notice">تعذر تحميل مجموعات الصلاحيات: '+esc(groupData?.error||groupError?.message||'')+'</div>';return}
  const groups=groupData?.groups||[];
  const {data:branchData,error:branchError}=await sb.functions.invoke('erp-admin-users',{body:{action:'list_branches',workspace_id:currentIsPlatformOwner?currentAdminWorkspaceId:undefined}});
+ if(branchError||branchData?.error){document.getElementById('view').innerHTML='<div class="notice">تعذر تحميل الفروع: '+esc(branchData?.error||branchError?.message||'')+'</div>';return}
  const branches=branchData?.branches||[];
  const {data:auditData,error:auditError}=await sb.functions.invoke('erp-admin-users',{body:{action:'list_audit',workspace_id:currentIsPlatformOwner?currentAdminWorkspaceId:undefined}});
  const auditEntries=auditData?.entries||[];
@@ -4459,10 +4460,13 @@ async function assignManagedUserBranch(userId,branchId){
  const {data,error}=await sb.functions.invoke('erp-admin-users',{body:{action:'assign_branch',user_id:userId,branch_id:branchId||null,workspace_id:currentIsPlatformOwner?currentAdminWorkspaceId:undefined}});
  if(error||data?.error){alert('تعذر إسناد الفرع: '+(data?.error||error?.message||''));await usersPage();return}
  alert('تم تحديث فرع المستخدم.');
+ await usersPage();
 }
 async function assignUserGroup(userId,groupId){
  const {data,error}=await sb.functions.invoke('erp-admin-users',{body:{action:'assign_group',user_id:userId,group_id:groupId||null,workspace_id:currentIsPlatformOwner?currentAdminWorkspaceId:undefined}});
- if(error||data?.error){alert('تعذر ربط المستخدم بالمجموعة: '+(data?.error||error?.message||''));usersPage();return}
+ if(error||data?.error){alert('تعذر ربط المستخدم بالمجموعة: '+(data?.error||error?.message||''));await usersPage();return}
+ alert('تم تحديث مجموعة المستخدم.');
+ await usersPage();
 }
 async function loadUserPermissions(userId){
  const host=document.getElementById('permissionsEditor');
@@ -4487,7 +4491,7 @@ async function saveManagedPermissions(){
 async function setManagedUserActive(userId,isActive){
  const action=isActive?'تفعيل':'إيقاف';
  if(!confirm('هل تؤكد '+action+' حساب المستخدم؟'))return;
- const {data,error}=await sb.functions.invoke('erp-admin-users',{body:{action:'set_user_active',user_id:userId,is_active:isActive,workspace_id:currentIsPlatformOwner?currentAdminWorkspaceId:undefined}});
+ const {data,error}=await sb.functions.invoke('erp-admin-users',{body:{action:'set_active',user_id:userId,is_active:isActive,workspace_id:currentIsPlatformOwner?currentAdminWorkspaceId:undefined}});
  if(error||data?.error){alert('تعذر '+action+' الحساب: '+(data?.error||error?.message||''));return}
  await usersPage();
 }
