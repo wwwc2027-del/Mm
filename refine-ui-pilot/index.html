@@ -4442,6 +4442,7 @@ async function initLogin(){
  document.getElementById('today').textContent=new Date().toLocaleDateString('ar-YE',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
  const params=new URLSearchParams(location.search);
  const recoveryRequested=params.has('owner-recovery');
+ const recoveryHashType=new URLSearchParams(location.hash.replace(/^#/,'')).get('type')==='recovery';
  // Let Supabase process the callback. If this is a PKCE callback and the client
  // has not exchanged it yet, exchange the one-time code explicitly.
  let {data,error}=await sb.auth.getSession();
@@ -4452,6 +4453,14 @@ async function initLogin(){
   else error=exchanged.error;
  }
  if(recoveryRequested){
+  // Supabase may finish restoring the session just before dispatching PASSWORD_RECOVERY.
+  // A valid session paired with Supabase's recovery hash is sufficient callback evidence.
+  if(recoveryHashType&&data?.session?.user)ownerRecoveryEventSeen=true;
+  if(recoveryRequested&&data?.session?.user&&!ownerRecoveryEventSeen){
+   await new Promise(resolve=>setTimeout(resolve,1200));
+   const recoverySession=await sb.auth.getSession();
+   if(recoverySession.data?.session?.user)data=recoverySession.data;
+  }
   if(data?.session?.user&&ownerRecoveryEventSeen){
    showOwnerRecoveryPanel();
    return;
