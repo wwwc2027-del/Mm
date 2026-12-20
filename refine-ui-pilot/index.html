@@ -3867,24 +3867,35 @@ function chartWindowBody(rows){
 }
 async function accountsPage(){
  if(!chartCan('view')){alert('لا تملك صلاحية عرض الدليل المحاسبي.');return}
- try{await ensureOfficialChart();await loadChartAccountsFromSupabase();}
- catch(e){const existing=window.__ofuqFullScreenStack?.at(-1)?.screen;if(existing?.dataset.chartWindow){existing.querySelector('#modalBody').innerHTML='<div class="notice">'+esc(e.message)+'</div>';return}document.getElementById('view').innerHTML='<div class="notice">'+esc(e.message)+'</div>';return}
- const rows=db.accounts.slice().sort((a,b)=>a.code.localeCompare(b.code,undefined,{numeric:true}));
- let screen=window.__ofuqFullScreenStack?.at(-1)?.screen;
- if(!screen?.dataset.chartWindow){
-  openModal('الدليل المحاسبي',chartWindowBody(rows),()=>{});
+ let screen=window.__ofuqFullScreenStack?.slice().reverse().map(x=>x.screen).find(x=>x?.dataset.chartWindow&&x.isConnected);
+ if(!screen){
+  openModal('الدليل المحاسبي','<div class="notice coa-loading" role="status">جارٍ تحميل الدليل المحاسبي من قاعدة البيانات…</div>',()=>{});
   screen=window.__ofuqFullScreenStack.at(-1).screen;screen.dataset.chartWindow='1';
   const side=screen.querySelector('.gl-classic-side');
-  side.innerHTML=(chartCan('create')?'<button class="primary" onclick="accountModal()">＋ حساب رئيسي</button>':'')+
+  if(side)side.innerHTML=(chartCan('create')?'<button class="primary" onclick="accountModal()">＋ حساب رئيسي</button>':'')+
+   '<button onclick="accountsPage()">تحديث البيانات</button>'+
    (chartCan('print')?'<button onclick="window.print()">طباعة</button>':'')+
    (chartCan('export')?'<button onclick="exportAccounts()">تصدير Excel/CSV</button>':'')+
    '<button class="gl-classic-back" onclick="closeModal()">رجوع إلى القائمة السابقة</button>'+
    '<button class="gl-classic-back" onclick="closeModal();showPage(\'home\')">الرجوع للقائمة الرئيسية</button>';
   const head=screen.querySelector('.gl-classic-head');
-  const close=document.createElement('button');close.type='button';close.className='coa-window-close';close.textContent='×';close.title='إغلاق الدليل المحاسبي';close.style.cssText='position:absolute;left:12px;top:10px;z-index:4;font-size:24px;line-height:1;padding:2px 10px';close.onclick=()=>closeModal();head.style.position='relative';head.appendChild(close);
+  if(head){const close=document.createElement('button');close.type='button';close.className='coa-window-close';close.textContent='×';close.title='إغلاق الدليل المحاسبي';close.style.cssText='position:absolute;left:12px;top:10px;z-index:4;font-size:24px;line-height:1;padding:2px 10px';close.onclick=()=>closeModal();head.style.position='relative';head.appendChild(close)}
   screen.querySelector('.gl-classic-screen-label b')?.remove();
  }else{
-  const body=screen.querySelector('#modalBody');if(body)body.innerHTML=chartWindowBody(rows);
+  const body=screen.querySelector('#modalBody');if(body)body.innerHTML='<div class="notice coa-loading" role="status">جارٍ تحديث الدليل المحاسبي…</div>';
+ }
+ try{
+  await ensureOfficialChart();
+  await loadChartAccountsFromSupabase();
+  if(!screen.isConnected)return;
+  const rows=db.accounts.slice().sort((a,b)=>a.code.localeCompare(b.code,undefined,{numeric:true}));
+  const body=screen.querySelector('#modalBody');
+  if(body)body.innerHTML=chartWindowBody(rows);
+ }catch(e){
+  if(!screen.isConnected)return;
+  const body=screen.querySelector('#modalBody');
+  if(body)body.innerHTML='<div class="notice" role="alert"><b>تعذر تحميل الدليل المحاسبي.</b><br>'+esc(e?.message||'خطأ غير معروف')+'<p><button type="button" onclick="accountsPage()">إعادة المحاولة</button></p></div>';
+  console.error('Chart of accounts load failed:',e);
  }
 }
 function accountModal(code='',parentCode=''){
