@@ -3588,6 +3588,7 @@ function classicMenuDispatch(button){
  if(button.dataset.page==='iasadm005'){if(typeof window.iasadm005Open==='function')return window.iasadm005Open();document.body.classList.add('iasadm005-route');location.hash='#/admin/user-permissions';return}
  // All user-administration menu leaves must open the implemented users screen;
  // do not route them to the generic unfinished-screen fallback.
+ if(button.dataset.page==='displayUsers')return showPage('displayUsers');
  if(button.dataset.page==='users')return showPage('users');
  const label=button.textContent.trim(),setup=button.dataset.setupMaster,list=button.dataset.setupList;
  if(setup==='customerAccounts'||setup==='supplierAccounts'||setup==='inventoryAccounts')return showPage('glSetup');
