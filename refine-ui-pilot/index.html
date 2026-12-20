@@ -806,6 +806,27 @@ nav details button:before{color:#168ba2}
 @media(max-width:620px){.ias-journal-screen .gl-classic-head{grid-template-columns:1fr!important;gap:4px!important}.ias-journal-screen .gl-classic-brand{display:none!important}.ias-journal-screen .gl-classic-head-title{grid-column:1!important;grid-row:1!important}.ias-journal-screen .gl-classic-head-meta{grid-column:1!important}.ias-journal-fields{grid-template-columns:repeat(2,minmax(0,1fr))!important}.ias-journal-fields .wide{grid-column:span 2!important}.ias-journal-summary{grid-template-columns:repeat(2,minmax(0,1fr))!important}.ias-journal-list .tablewrap{max-height:125px!important}}
 @media(max-width:390px){.ias-journal-fields{grid-template-columns:1fr!important}.ias-journal-fields .wide{grid-column:span 1!important}}
 @media print{.ias-journal-screen .gl-classic-side,.ias-journal-screen .gl-classic-head-meta,.ias-journal-line-tools{display:none!important}.ias-journal-screen .gl-classic-content{overflow:visible!important}.ias-journal-table-wrap{max-height:none!important;overflow:visible!important}}
+
+/* IASBLT001 — voucher proportions aligned with IASINVT003 */
+.ias-journal-screen .voucher-window-controls{flex:0 0 auto!important;min-height:32px!important;padding:3px 8px!important;display:flex!important;align-items:center!important;justify-content:space-between!important;background:#d6e5f1!important;border-bottom:1px solid #8ea9bf!important}
+.ias-journal-screen .gl-classic-head{grid-template-columns:minmax(0,1fr) minmax(280px,1.2fr)!important;min-height:56px!important}
+.ias-journal-screen .gl-classic-head-title{grid-column:2!important}
+.ias-journal-screen .gl-classic-head-meta.ii-head-right{grid-column:1!important;display:flex!important;flex-wrap:wrap!important;gap:4px!important}
+.ias-journal-screen .gl-classic-work{display:flex!important;flex-direction:column!important;flex:1 1 auto!important;min-height:0!important;overflow:hidden!important}
+.ias-journal-screen .gl-classic-side{order:0!important;flex:0 0 auto!important;width:100%!important;max-height:none!important;overflow:visible!important;display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;align-items:center!important;gap:5px!important;padding:6px 8px!important}
+.ias-journal-screen .gl-classic-side button{flex:0 1 auto!important;min-width:70px!important;white-space:normal!important;overflow:visible!important}
+.ias-journal-screen .gl-classic-content{order:1!important;flex:1 1 auto!important;min-height:0!important;overflow:auto!important}
+.ias-journal-screen .gl-classic-foot{display:none!important}
+.ias-journal-wrap{gap:5px!important}
+.ias-journal-fields{grid-template-columns:repeat(4,minmax(135px,1fr))!important;padding:6px 8px!important}
+.ias-journal-table-wrap{flex:1 1 auto!important;min-height:170px!important;max-height:44vh!important;overflow:auto!important}
+.ias-journal-table{min-width:960px!important}
+.ias-journal-table th:nth-child(8){display:none!important}
+.ias-journal-summary{display:flex!important;flex-wrap:wrap!important;gap:8px 18px!important;justify-content:flex-start!important}
+.ias-journal-summary label{display:inline-flex!important;gap:5px!important;align-items:center!important}
+.ias-journal-summary label b{min-width:90px!important;display:inline-block!important;text-align:left!important;direction:ltr!important;background:#fff!important;border:1px solid #9db2c3!important;padding:3px 6px!important}
+.ias-journal-audit{padding:3px 7px!important;max-height:42px!important;overflow:auto!important}
+@media(max-width:700px){.ias-journal-screen .gl-classic-head{grid-template-columns:1fr!important}.ias-journal-screen .gl-classic-head-title{grid-column:1!important;grid-row:1!important}.ias-journal-screen .gl-classic-head-meta.ii-head-right{grid-column:1!important}.ias-journal-screen .gl-classic-side{flex-wrap:wrap!important;max-height:none!important}.ias-journal-fields{grid-template-columns:repeat(2,minmax(0,1fr))!important}.ias-journal-table-wrap{max-height:42vh!important}.ias-journal-summary{font-size:11px!important}}
 </style>
 </head>
 <body class="logged-out"><section class="login-screen" id="loginScreen"><div class="login-card"><div class="login-top"><h2>مركز أفق — نظام أونكس برو ERP</h2><small>نظام الإدارة المالية والإدارية المتكامل</small></div><div class="login-content"><div class="login-brand"><div><strong>ONYX Pro</strong><br><span>ERP Solutions</span><p>حلول إدارة وتنظيم الموارد</p></div></div><form id="loginForm" autocomplete="on" novalidate onsubmit="event.preventDefault();if(typeof window.login==='function'){window.login()}else{document.getElementById('loginError').textContent='تعذر تشغيل خدمة الدخول: '+((window.__ofuqStartupErrors||[]).join(' | ')||'لم يتم تحميل مكوّن الدخول الأساسي')}return false"><div class="login-fields"><div class="field"><label for="loginYear">السنة</label><select id="loginYear"></select></div><div class="field"><label for="loginLang">اللغة</label><select id="loginLang"><option value="ar">1 — عربي</option><option value="en">2 — English</option></select></div><div class="field"><label for="loginCompany">الوحدة المحاسبية</label><select id="loginCompany"><option value="1">1 — مركز أفق</option></select></div><div class="field"><label for="loginUser">رقم المستخدم</label><input id="loginUser" name="username" type="text" inputmode="numeric" pattern="[0-9]*" dir="ltr" placeholder="أدخل رقم المستخدم" autocomplete="username"></div><div class="field"><label for="loginBranch">رقم الفرع</label><select id="loginBranch"><option value="1">1 — الفرع الرئيسي</option></select></div><div class="field"><label for="loginCompanyName">الشركة</label><select id="loginCompanyName"><option value="1">1 — مركز أفق للاستشارات والإدارة</option></select></div><div class="field"><label for="loginPassword">كلمة المرور</label><input id="loginPassword" name="password" type="password" placeholder="أدخل كلمة المرور" autocomplete="current-password"></div></div><div class="login-error" id="loginError"></div><div class="login-actions"><button type="submit" id="loginSubmit" class="primary">موافق</button><button type="button" onclick="document.getElementById('loginPassword').value='';document.getElementById('loginUser').value=''">مسح</button></div><div style="text-align:center;margin-top:10px"><button type="button" id="ownerRecoveryOpen">نسيت كلمة مرور المالك؟ استعادة الدخول</button></div><p class="muted" style="text-align:center">تسجيل دخول آمن عبر حساب المؤسسة</p></div></div></div></section>
@@ -1637,7 +1658,7 @@ function VoucherShell(cfg){
  const title=cfg.title||((cfg.moduleTitle||'')+' / '+(cfg.documentTitle||''));
  const context='<span>الفرع: '+esc(m.branch||'—')+'</span><span>السنة: '+esc(m.year||new Date().getFullYear())+'</span><span>التاريخ: '+esc(m.date||'—')+'</span><span>المستخدم: '+esc(m.user||'—')+'</span>';
  return '<section class="gl-classic-screen gl-voucher-shell '+(cfg.screenClass||'')+'">'+
- '<header class="gl-classic-head"><div class="gl-classic-head-meta ii-head-right">'+context+'</div><div class="gl-classic-head-title">'+esc(cfg.moduleTitle||title)+'<br><b>'+esc(cfg.documentTitle||'')+'</b></div><div class="gl-classic-head-meta ii-head-left">'+esc(title)+'</div></header>'+
+ '<header class="gl-classic-head"><div class="gl-classic-head-meta ii-head-right">'+context+'</div><div class="gl-classic-head-title">'+esc(cfg.moduleTitle||title)+'<br><b>'+esc(cfg.documentTitle||'')+'</b></div>'+(cfg.compactHeader?'':'<div class="gl-classic-head-meta ii-head-left">'+esc(title)+'</div>')+'</header>'+
  (cfg.modal?'<div class="voucher-window-controls"><strong>'+esc(title)+'</strong><div><button type="button" onclick="closeModal()">رجوع</button><button type="button" aria-label="إغلاق" onclick="closeModal()">×</button></div></div>':'')+
  '<div class="gl-classic-work"><main class="gl-classic-content">'+(cfg.content||'')+'</main><aside class="gl-classic-side" aria-label="عمليات السند">'+(cfg.actions||'')+'</aside></div>'+
  '<footer class="gl-classic-foot">'+(cfg.footer||'')+'</footer></section>';
@@ -4140,33 +4161,30 @@ async function journalPage(){
  if(entriesResult.error)throw new Error('تعذر تحميل سجل القيود: '+entriesResult.error.message);
  window.__iasJournalState={workspaceId:ws,accounts:accountsResult.data||[],entries:entriesResult.data||[],index:0,current:null,lines:[]};
  let journalContext=inventoryIssueMeta();
- if(currentAccess?.branch_id){const {data:branch}=await sb.from('erp_branches').select('branch_code,branch_name').eq('id',currentAccess.branch_id).eq('workspace_id',ws).maybeSingle();journalContext.branch=branch?[branch.branch_code,branch.branch_name].filter(Boolean).join(' — '):'فرع غير معرّف'}else if(!currentAccess?.branch_name)journalContext.branch='غير مرتبط بفرع';
+ if(currentAccess?.branch_id){try{const {data:branch,error:branchError}=await sb.from('erp_branches').select('branch_code,branch_name').eq('id',currentAccess.branch_id).eq('workspace_id',ws).maybeSingle();journalContext.branch=!branchError&&branch?[branch.branch_code,branch.branch_name].filter(Boolean).join(' — '):(currentAccess.branch_name||currentAccess.branch_code||'الفرع غير محدد')}catch(_){journalContext.branch=currentAccess.branch_name||currentAccess.branch_code||'الفرع غير محدد'}}else{journalContext.branch=currentAccess?.branch_name||currentAccess?.branch_code||journalContext.branch||'الفرع غير محدد'}
  const body='<div class="ias-journal-wrap">'+
- '<div class="ias-journal-fields">'+
- '<label>رقم القيد / المسلسل<input id="ijNo" readonly></label>'+
- '<label>التاريخ<input id="ijDate" type="date" value="'+new Date().toISOString().slice(0,10)+'"></label>'+
- '<label>رقم القيد اليدوي<input id="ijManual" placeholder="اختياري" autocomplete="off"></label>'+
- '<label>إجمالي المبلغ<input id="ijTotalAmount" readonly></label>'+
- '<label>نوع الوثيقة<input id="ijDocType" placeholder="نوع الوثيقة"></label>'+
- '<label>رقم المرجع<input id="ijRef" placeholder="رقم المرجع"></label>'+
- '<label>المستفيد<input id="ijBeneficiary" placeholder="اسم المستفيد"></label>'+
- '<label class="wide">البيان<input id="ijMemo" placeholder="البيان العام للقيد"></label>'+
- '<label>إجمالي المدين<input id="ijDebitTotal" readonly></label>'+
- '<label>إجمالي الدائن<input id="ijCreditTotal" readonly></label>'+
- '<label>الفرق<input id="ijDifference" readonly></label>'+
- '</div>'+
- '<div class="ias-journal-line-tools"><strong>تفاصيل القيد — السطور المحاسبية</strong><button type="button" class="primary" onclick="iasJournalAddLine()">＋ إضافة سطر</button></div><div class="ias-journal-table-wrap"><table class="ias-journal-table"><thead><tr><th>م</th><th>رقم الحساب</th><th>الاسم</th><th>الحساب المقابل</th><th>البيان</th><th>مدين</th><th>دائن</th></tr></thead><tbody id="ijLines"></tbody></table></div>'+
- '<div class="ias-journal-summary"><span id="ijStatus">مسودة جديدة</span><span id="ijBalance">الفرق: 0.00</span><span id="ijAuditMeta">مرات التعديل: 0 | مرات الطباعة: 0</span></div>'+
- '<div class="ias-journal-audit" id="ijAuditDetails"></div>'+
- '<div class="ias-journal-list"><div class="panel-title">سجل القيود اليومية</div><div class="tablewrap"><table><thead><tr><th>رقم القيد</th><th>التاريخ</th><th>البيان</th><th>مدين</th><th>دائن</th><th>الحالة</th><th>اختيار</th></tr></thead><tbody id="ijHistory"></tbody></table></div></div>'+
- '</div>';
- const screen=openVoucherModal({title:'الأستاذ العام / عمليات الأستاذ العام / قيود اليومية (IASBLT001)',moduleTitle:'الأستاذ العام',documentTitle:'قيود اليومية (IASBLT001)',context:{...journalContext,user:inventoryIssueUser()},content:body,actions:[
+  '<div class="ias-journal-fields">'+
+  '<label>رقم القيد / المسلسل<input id="ijNo" readonly></label>'+
+  '<label>التاريخ<input id="ijDate" type="date" value="'+new Date().toISOString().slice(0,10)+'"></label>'+
+  '<label>رقم القيد اليدوي<input id="ijManual" placeholder="اختياري" autocomplete="off"></label>'+
+  '<label>نوع الوثيقة<input id="ijDocType" placeholder="نوع الوثيقة"></label>'+
+  '<label>رقم المرجع<input id="ijRef" placeholder="رقم المرجع"></label>'+
+  '<label>المستفيد<input id="ijBeneficiary" placeholder="اسم المستفيد"></label>'+
+  '<label class="wide">البيان<input id="ijMemo" placeholder="البيان العام للقيد"></label>'+
+  '</div>'+
+  '<div class="ias-journal-line-tools"><strong>تفاصيل القيد — السطور المحاسبية</strong><button type="button" class="primary" onclick="iasJournalAddLine()">＋ إضافة سطر</button></div>'+
+  '<div class="ias-journal-table-wrap"><table class="ias-journal-table"><thead><tr><th>م</th><th>رقم الحساب</th><th>الاسم</th><th>الحساب المقابل</th><th>البيان</th><th>مدين</th><th>دائن</th></tr></thead><tbody id="ijLines"></tbody></table></div>'+
+  '<div class="ias-journal-summary"><span id="ijStatus">مسودة جديدة</span><label>إجمالي المدين <b id="ijDebitTotal">0.00</b></label><label>إجمالي الدائن <b id="ijCreditTotal">0.00</b></label><label>الفرق <b id="ijDifference">0.00</b></label><span id="ijBalance">القيد غير متوازن</span><span id="ijAuditMeta">مرات التعديل: 0 | مرات الطباعة: 0</span><input id="ijTotalAmount" type="hidden" value="0"></div>'+
+  '<div class="ias-journal-audit" id="ijAuditDetails"></div>'+
+  '<div class="ias-journal-list"><div class="panel-title">سجل القيود اليومية</div><div class="tablewrap"><table><thead><tr><th>رقم القيد</th><th>التاريخ</th><th>البيان</th><th>مدين</th><th>دائن</th><th>الحالة</th><th>اختيار</th></tr></thead><tbody id="ijHistory"></tbody></table></div></div>'+
+  '</div>';
+const screen=openVoucherModal({title:'قيود اليومية (IASBLT001)',moduleTitle:'الأستاذ العام',documentTitle:'قيود اليومية (IASBLT001)',compactHeader:true,context:{...journalContext,user:inventoryIssueUser()},content:body,actions:[
   ['＋ جديد',"iasJournalNew()",'create'],['تعديل',"iasJournalEdit()",'edit'],['حفظ',"iasJournalSave()",'create'],
   ['حذف',"iasJournalDelete()",'delete'],['طباعة',"iasJournalPrint()",'print'],['ترحيل',"iasJournalPost()",'post'],
   ['إلغاء الترحيل',"iasJournalUnpost()",'unpost'],['الأول',"iasJournalMove('first')",'view'],
   ['السابق',"iasJournalMove('prev')",'view'],['التالي',"iasJournalMove('next')",'view'],
   ['الأخير',"iasJournalMove('last')",'view'],['بحث',"iasJournalSearch()",'view']
- ].filter(x=>iasJournalCan(x[2])).map(x=>'<button type="button" onclick="'+x[1]+'">'+x[0]+'</button>').join(''),footer:'<div><span>مرات التعديل: <b id="ijFooterModified">0</b></span><span>آخر تعديل: <b id="ijFooterModifiedAt">—</b></span><span>المستخدم المعدّل: <b id="ijFooterModifiedBy">—</b></span></div><div><span>مرات الطباعة: <b id="ijFooterPrintCount">0</b></span><span>آخر طباعة: <b id="ijFooterPrintedAt">—</b></span><span>المستخدم الطابع: <b id="ijFooterPrintedBy">—</b></span></div>',screenClass:'ias-journal-screen',modal:true});
+ ].filter(x=>iasJournalCan(x[2])).map(x=>'<button type="button" onclick="'+x[1]+'">'+x[0]+'</button>').join(''),footer:'',screenClass:'ias-journal-screen',modal:true});
  if(!screen)return;
  const side=screen.querySelector('.gl-classic-side');
  if(side)side.innerHTML=[
@@ -4199,9 +4217,9 @@ function iasJournalRenderLines(){
  '<td><input class="ij-debit num" type="number" min="0" step=".01" value="'+Number(l.debit||0)+'"></td>'+
  '<td><input class="ij-credit num" type="number" min="0" step=".01" value="'+Number(l.credit||0)+'"></td>'+
  '</tr>').join('')+
- '<datalist id="ijAccountList">'+st.accounts.map(a=>'<option value="'+esc(a.account_code)+'">'+esc(a.account_name)+'</option>').join('')+'</datalist>';
+ '<datalist id="ijAccountList">'+st.accounts.map(a=>'<option value="'+esc(a.account_code)+'" label="'+esc(a.account_name)+'"></option>').join('')+'</datalist>';
  body.querySelectorAll('tr').forEach(tr=>{
-  const sync=()=>{const i=Number(tr.dataset.line),a=st.accounts.find(x=>x.account_code===tr.querySelector('.ij-code').value.trim());st.lines[i]={account_code:tr.querySelector('.ij-code').value.trim(),account_name:a?.account_name||'',counter_account:tr.querySelector('.ij-counter').value,description:tr.querySelector('.ij-line-desc').value,debit:Number(tr.querySelector('.ij-debit').value)||0,credit:Number(tr.querySelector('.ij-credit').value)||0};tr.querySelector('.ij-account-name').textContent=a?.account_name||'حساب غير صالح';iasJournalTotals()};
+  const sync=()=>{const i=Number(tr.dataset.line),raw=tr.querySelector('.ij-code').value.trim(),a=st.accounts.find(x=>x.account_code===raw)||st.accounts.find(x=>x.account_name===raw);if(a)tr.querySelector('.ij-code').value=a.account_code;st.lines[i]={account_code:a?.account_code||raw,account_name:a?.account_name||'',counter_account:tr.querySelector('.ij-counter').value,description:tr.querySelector('.ij-line-desc').value,debit:Number(tr.querySelector('.ij-debit').value)||0,credit:Number(tr.querySelector('.ij-credit').value)||0};tr.querySelector('.ij-account-name').textContent=a?.account_name||'حساب غير صالح';iasJournalTotals()};
   tr.querySelectorAll('input').forEach(e=>e.addEventListener('input',sync));
   tr.querySelector('.ij-code').addEventListener('change',sync);
  });
@@ -4212,8 +4230,8 @@ function iasJournalTotals(){
  const st=window.__iasJournalState;if(!st)return;
  const rows=[...document.querySelectorAll('#ijLines tr')];
  let dr=0,cr=0;rows.forEach(tr=>{dr+=Number(tr.querySelector('.ij-debit')?.value)||0;cr+=Number(tr.querySelector('.ij-credit')?.value)||0});
- const diff=dr-cr;[['ijDebitTotal',dr],['ijCreditTotal',cr],['ijDifference',diff],['ijTotalAmount',dr]].forEach(([id,v])=>{const e=document.getElementById(id);if(e)e.value=Number(v).toFixed(2)});
- const b=document.getElementById('ijBalance');if(b)b.textContent='الفرق: '+diff.toFixed(2)+(Math.abs(diff)<.001&&dr>0?' — متوازن':' — غير متوازن');
+ const diff=dr-cr;[['ijDebitTotal',dr],['ijCreditTotal',cr],['ijDifference',diff],['ijTotalAmount',dr]].forEach(([id,v])=>{const e=document.getElementById(id);if(e){if(e.tagName==='INPUT')e.value=Number(v).toFixed(2);else e.textContent=Number(v).toFixed(2)}});
+ const b=document.getElementById('ijBalance');if(b)b.textContent=(Math.abs(diff)<.001&&dr>0)?'القيد متوازن':'القيد غير متوازن';
  const status=document.getElementById('ijStatus');if(status&&st.current)status.textContent=st.current.status==='posted'?'مرحّل':st.current.status==='reversed'?'ملغى بعكس محاسبي':'مسودة';
 }
 function iasJournalRead(){
@@ -4271,7 +4289,7 @@ async function iasJournalDelete(){
  try{await iasJournalRpc('delete',{id:e.id,workspace_id:e.workspace_id});iasJournalNew();await iasJournalRefresh()}catch(err){alert('تعذر الحذف: '+err.message)}
 }
 async function iasJournalPost(){
- const e=window.__iasJournalState?.current;if(!e)return alert('احفظ القيد أولاً.');if(!iasJournalCan('post')||!chartCan('view'))return alert('لا تملك صلاحية ترحيل قيود الأستاذ العام أو الوصول للحسابات.');
+ const e=window.__iasJournalState?.current;if(!e)return alert('احفظ القيد أولاً.');if(!iasJournalCan('post')||!chartCan('view'))return alert('لا تملك صلاحية ترحيل قيود الأستاذ العام أو الوصول للحسابات.');const dr=Number(e.total_debit)||0,cr=Number(e.total_credit)||0;if(dr<=0||Math.abs(dr-cr)>.001)return alert('ممنوع الترحيل: إجمالي المدين والدائن غير متساويين أو يساويان صفراً.');
  try{await iasJournalRpc('post',{id:e.id,workspace_id:window.__iasJournalState.workspaceId});await iasJournalRefresh();alert('تم ترحيل القيد.')}catch(err){alert('تعذر الترحيل: '+err.message)}
 }
 async function iasJournalUnpost(){
