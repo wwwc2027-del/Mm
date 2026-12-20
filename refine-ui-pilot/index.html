@@ -782,7 +782,7 @@ window.addEventListener('unhandledrejection',function(e){window.__ofuqStartupErr
 <details class="main-program">
  <summary>إدارة النظام</summary>
  <details><summary>مدخلات إدارة النظام</summary>
-  <button data-page="users">تعريف المستخدمين</button><button data-page="userGroups">[x] مجموعة المستخدمين — شاشة 01</button><button data-page="users">الأدوار الوظيفية</button><button data-page="iasadm005">02 — صلاحيات المستخدمين IASADM005</button><button data-page="settings">إعدادات النظام والشركة</button>
+  <button data-page="users">تعريف المستخدمين</button><button data-page="userGroups">[x] مجموعة المستخدمين — شاشة 01</button><button data-page="users">الأدوار الوظيفية</button><button data-page="iasadm005">02 — صلاحيات المستخدمين IASADM005</button><button data-page="displayUsers">03 — عرض بيانات المستخدمين</button><button data-page="settings">إعدادات النظام والشركة</button>
  </details>
  <details><summary>عمليات إدارة النظام</summary>
   <button data-page="users">إنشاء وتفعيل المستخدمين</button><button data-page="users">إسناد المستخدمين إلى المجموعات</button><button data-page="users">منح وسحب الصلاحيات</button><button data-page="backup">النسخ الاحتياطي والاستعادة</button><button data-page="audit">مراجعة وتدقيق البيانات</button>
@@ -947,7 +947,7 @@ sb.auth.onAuthStateChange((event,session)=>{
  }
 });
 let currentUser=null,currentAccess=null,currentIsPlatformOwner=false,currentLicenseStatus=null,currentAdminWorkspaceId=null;
-const PAGE_PERMISSION={home:"dashboard",accounts:"accounting",banks:"accounting",opening:"accounting",journal:"accounting",receipts:"accounting",payments:"accounting",ledger:"accounting",reports:"accounting",audit:"accounting",backup:"backup",users:"users",settings:"settings",glSetup:"accounting",hr:"hr",assets:"assets",stores:"stores",purchases:"purchases",sales:"sales",projects:"projects",manufacturing:"manufacturing",cheques:"accounting",inventoryIssue:null};
+const PAGE_PERMISSION={home:"dashboard",accounts:"accounting",banks:"accounting",opening:"accounting",journal:"accounting",receipts:"accounting",payments:"accounting",ledger:"accounting",reports:"accounting",audit:"accounting",backup:"backup",users:"users",settings:"settings",glSetup:"accounting",hr:"hr",assets:"assets",stores:"stores",purchases:"purchases",sales:"sales",projects:"projects",manufacturing:"manufacturing",cheques:"accounting",displayUsers:"display_users",inventoryIssue:null};
 const MODULES=[["dashboard","لوحة التحكم"],["accounting","النظام المالي — للمدير فقط مؤقتاً"],["reports","التقارير المالية — للمدير فقط مؤقتاً"],["stores","المخازن"],["purchases","المشتريات"],["sales","المبيعات"],["hr","الموارد البشرية"],["assets","الأصول"],["projects","المشاريع"],["manufacturing","المعامل والورش"],["stock_issue_view","عرض أوامر الصرف المخزني"],["stock_issue_create","إضافة أوامر الصرف المخزني"],["stock_issue_edit","تعديل أوامر الصرف المخزني"],["stock_issue_delete","حذف أوامر الصرف المخزني"],["stock_issue_print","طباعة أوامر الصرف المخزني"],["stock_issue_post","ترحيل أوامر الصرف المخزني"],["stock_issue_unpost","إلغاء ترحيل أمر الصرف المخزني"],["stock_issue_manage_accounts","ربط حسابات أصناف المخزون"],["audit","التدقيق المركزي — المدير فقط"],["backup","النسخ الاحتياطي"],["settings","الإعدادات"],["users","إدارة المستخدمين — المدير فقط"],...["stores","purchases","sales","accounting","reports","hr","assets","projects","manufacturing","backup","settings"].flatMap(m=>["view","create","edit","delete","post","unpost","print"].map(a=>[`${m}_${a}`,({stores:"المخازن",purchases:"المشتريات",sales:"المبيعات",accounting:"المحاسبة",reports:"التقارير",hr:"الموارد البشرية",assets:"الأصول",projects:"المشاريع",manufacturing:"التصنيع",backup:"النسخ الاحتياطي",settings:"الإعدادات"})[m]+" — "+({view:"عرض",create:"إضافة",edit:"تعديل",delete:"حذف",post:"ترحيل",unpost:"فك الترحيل",print:"طباعة"})[a]]))];
 function isAdmin(){return currentAccess?.role==="admin"}
 function hasPermission(key){return isAdmin()||currentAccess?.permissions?.[key]===true}
@@ -957,7 +957,7 @@ function hasModuleAction(page,action){
  const granular=['view','create','edit','delete','print','post','unpost','export'].some(a=>Object.prototype.hasOwnProperty.call(permissions,page+'_'+a));
  return granular?permissions[page+'_'+action]===true:permissions[page]===true;
 }
-function applyPermissions(){document.querySelectorAll("#nav button[data-page]").forEach(b=>{const page=b.dataset.page,k=PAGE_PERMISSION[page];if(page==="users")b.hidden=!isAdmin();else if(page==="iasadm005")b.hidden=!isAdmin()&&!currentIsPlatformOwner;else if(page==="inventoryIssue")b.hidden=!(inventoryIssueCan("stock_issue_view")||inventoryIssueCan("stock_issue_create"));else b.hidden=!!k&&!hasPermission(k)});document.querySelectorAll("#nav details").forEach(d=>{d.hidden=!Array.from(d.querySelectorAll("button[data-page]")).some(b=>!b.hidden)});}
+function applyPermissions(){document.querySelectorAll("#nav button[data-page]").forEach(b=>{const page=b.dataset.page,k=PAGE_PERMISSION[page];if(page==="users")b.hidden=!isAdmin();else if(page==="iasadm005")b.hidden=!isAdmin()&&!currentIsPlatformOwner;else if(page==="displayUsers")b.hidden=!isAdmin()&&!currentIsPlatformOwner;else if(page==="inventoryIssue")b.hidden=!(inventoryIssueCan("stock_issue_view")||inventoryIssueCan("stock_issue_create"));else b.hidden=!!k&&!hasPermission(k)});document.querySelectorAll("#nav details").forEach(d=>{d.hidden=!Array.from(d.querySelectorAll("button[data-page]")).some(b=>!b.hidden)});}
 let KEY='ofuq_erp_v2';
 const seedAccounts=[
 ['1','الأصول','مدين','رئيسي',''],['11','الأصول الثابتة','مدين','رئيسي','1'],['111','الأراضي والمباني','مدين','رئيسي','11'],['1111','الأراضي','مدين','رئيسي','111'],['112','وسائل المواصلات والنقل','مدين','رئيسي','11'],['113','الأثاث والمفروشات والتجهيزات المكتبية','مدين','رئيسي','11'],['114','الأنظمة المحاسبية والإدارية','مدين','رئيسي','11'],
@@ -3465,7 +3465,61 @@ function setupMasterExport(key){
 
 function showSetupList(key){if(!hasPermission('accounting'))return alert('ليس لديك صلاحية الوصول إلى تهيئة الأستاذ العام.');showPage('glSetup');if(key)glSetupList(key);}
 function showShortcutHelp(){openModal('الأوامر والاختصارات',"<div class='tablewrap'><table><tr><th>العملية</th><th>الاختصار</th></tr><tr><td>حفظ</td><td>F10</td></tr><tr><td>خروج</td><td>Esc</td></tr><tr><td>استعراض</td><td>F9</td></tr><tr><td>طباعة</td><td>Shift + F8</td></tr><tr><td>تعليمات الشاشة</td><td>Ctrl + F1</td></tr><tr><td>التنقل بين الحقول</td><td>Enter أو Tab</td></tr></table></div>",()=>closeModal());}
-function showPage(p){const required=PAGE_PERMISSION[p];if(required&&(!hasPermission(required)||(['sales','purchases','stores','hr','assets','projects','manufacturing','backup','settings','accounting','reports'].includes(required)&&!hasModuleAction(required,'view')))){alert('ليس لديك صلاحية عرض هذه الوحدة. راجع مدير النظام.');return}if(p==='inventoryIssue'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));inventoryIssuePage();return}if(p==='glSetup'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));glSetupPage();window.currentPage=p;return}if(p==='stores'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));document.getElementById('pageTitle').textContent='إدارة المخازن';storesPage();window.currentPage=p;return}if(p==='users'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));document.getElementById('pageTitle').textContent='المستخدمون والصلاحيات';usersPage();window.currentPage=p;return}if(['settings','hr','assets','purchases','sales','projects','manufacturing'].includes(p)){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));operationalModulePage(p);window.currentPage=p;return}document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));const titles={home:'لوحة التحكم الرئيسية',accounts:'الدليل المحاسبي',cheques:'أوراق القبض والدفع والشيكات',banks:'الصناديق والبنوك',opening:'الأرصدة الافتتاحية',journal:'القيود اليومية',receipts:'سندات القبض',payments:'سندات الصرف',ledger:'الأستاذ وكشف الحساب',reports:'التقارير المالية',audit:'مراجعة وتدقيق البيانات',backup:'النسخ الاحتياطي والاستعادة'};document.getElementById('pageTitle').textContent=titles[p];({home:home,accounts:accountsPage,banks:banksPage,opening:openingPage,journal:journalPage,receipts:()=>cashPage('receipt'),payments:()=>cashPage('payment'),cheques:chequePage,ledger:ledgerPage,reports:reportsPage,audit:auditPage,backup:backupPage}[p]||home)();window.currentPage=p}
+
+let ofuqCurrentSessionId=null,ofuqSessionHeartbeat=null;
+function ofuqDeviceLabel(){
+ const ua=navigator.userAgent||'جهاز غير معروف';
+ const os=/Android/i.test(ua)?'Android':/iPhone|iPad/i.test(ua)?'iOS':/Windows/i.test(ua)?'Windows':/Mac/i.test(ua)?'macOS':/Linux/i.test(ua)?'Linux':'جهاز آخر';
+ const browser=/Edg\//i.test(ua)?'Edge':/Chrome\//i.test(ua)?'Chrome':/Firefox\//i.test(ua)?'Firefox':/Safari\//i.test(ua)?'Safari':'متصفح';
+ return os+' / '+browser;
+}
+async function ofuqStartUserSession(user){
+ try{
+  const previous=sessionStorage.getItem('ofuq_session_id');
+  if(previous)await sb.from('erp_user_sessions').update({exit_status:'abnormal',logout_at:new Date().toISOString(),last_seen_at:new Date().toISOString()}).eq('id',previous).eq('user_id',user.id).is('logout_at',null);
+  const row={user_id:user.id,workspace_id:currentAccess?.workspace_id||null,branch_id:currentAccess?.branch_id||null,user_no:currentAccess?.user_no||null,user_name:user.email||String(currentAccess?.user_no||user.id),user_email:user.email||'',device_name:ofuqDeviceLabel(),exit_status:'inside'};
+  const {data,error}=await sb.from('erp_user_sessions').insert(row).select('id').single();
+  if(error)throw error;
+  ofuqCurrentSessionId=data.id;sessionStorage.setItem('ofuq_session_id',data.id);
+  if(ofuqSessionHeartbeat)clearInterval(ofuqSessionHeartbeat);
+  ofuqSessionHeartbeat=setInterval(async()=>{if(ofuqCurrentSessionId)await sb.from('erp_user_sessions').update({last_seen_at:new Date().toISOString()}).eq('id',ofuqCurrentSessionId).eq('user_id',user.id).is('logout_at',null)},30000);
+ }catch(error){console.warn('User session tracking unavailable; login remains active',error)}
+}
+async function ofuqEndUserSession(){
+ if(ofuqSessionHeartbeat){clearInterval(ofuqSessionHeartbeat);ofuqSessionHeartbeat=null}
+ const id=ofuqCurrentSessionId||sessionStorage.getItem('ofuq_session_id');
+ if(id&&currentUser){const now=new Date().toISOString();const {error}=await sb.from('erp_user_sessions').update({logout_at:now,last_seen_at:now,exit_status:'outside'}).eq('id',id).eq('user_id',currentUser.id);if(error)console.warn('Could not close user session record',error)}
+ ofuqCurrentSessionId=null;sessionStorage.removeItem('ofuq_session_id');
+}
+async function displayUsersPage(){
+ const host=document.getElementById('view');
+ if(!isAdmin()&&!currentIsPlatformOwner){host.innerHTML='<div class="notice">هذه الشاشة متاحة لمالك المنصة ومدير النظام فقط.</div>';return}
+ const ws=currentIsPlatformOwner?(currentAdminWorkspaceId||currentAccess?.workspace_id):currentAccess?.workspace_id;
+ if(!ws){host.innerHTML='<div class="notice">حدد المؤسسة الحالية أولاً لعرض جلساتها.</div>';return}
+ host.innerHTML='<div class="panel"><div class="panel-title">إدارة النظام / 03 — عرض بيانات المستخدمين</div><div class="panel-body">جارٍ تحميل جلسات المستخدمين…</div></div>';
+ const {data,error}=await sb.from('erp_user_sessions').select('id,user_id,user_no,user_name,user_email,device_name,login_at,last_seen_at,logout_at,exit_status,branch_id').eq('workspace_id',ws).order('login_at',{ascending:false}).limit(500);
+ if(error){host.innerHTML='<div class="notice">تعذر تحميل جلسات المستخدمين وفق RLS: '+esc(error.message)+'</div>';return}
+ const rows=data||[];
+ const fmt=v=>v?new Date(v).toLocaleString('ar-YE'):'—';
+ const status=x=>x.logout_at?'outside':(Date.now()-new Date(x.last_seen_at||x.login_at).getTime()>120000?'abnormal':'inside');
+ const label={inside:'داخل النظام',outside:'خارج النظام',abnormal:'خروج غير صحيح في المرة السابقة'};
+ const color={inside:'#fff',outside:'#ffe600',abnormal:'#f2b6b6'};
+ const render=()=>{
+  const q=(document.getElementById('duSearch')?.value||'').trim().toLowerCase();
+  const order=document.getElementById('duSort')?.value||'desc';
+  const list=rows.filter(x=>[x.user_no,x.user_name,x.user_email,x.device_name].join(' ').toLowerCase().includes(q)).sort((a,b)=>order==='asc'?new Date(a.login_at)-new Date(b.login_at):new Date(b.login_at)-new Date(a.login_at));
+  const active=list.filter(x=>status(x)==='inside');
+  const devices=new Set(active.map(x=>x.device_name||x.user_id));
+  const tbody=list.map(x=>'<tr><td><span style="display:inline-block;width:13px;height:13px;border:1px solid #718096;background:'+color[status(x)]+';vertical-align:middle;margin-inline-end:6px"></span>'+label[status(x)]+'</td><td>'+esc(x.user_no??'—')+'</td><td>'+esc(x.user_name||x.user_email||'—')+'</td><td>'+fmt(x.login_at)+'</td><td>'+fmt(x.logout_at)+'</td><td dir="auto">'+esc(x.device_name||'—')+'</td></tr>').join('')||'<tr><td colspan="6" class="empty">لا توجد جلسات مسجلة لهذه المؤسسة بعد.</td></tr>';
+  const body=document.getElementById('duRows');if(body)body.innerHTML=tbody;
+  const count=document.getElementById('duDeviceCount');if(count)count.textContent=String(devices.size);
+  const total=document.getElementById('duTotal');if(total)total.textContent=String(list.length);
+ };
+ host.innerHTML='<div class="panel"><div class="panel-title" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><span>إدارة النظام / 03 — عرض بيانات المستخدمين</span><span><button type="button" onclick="showPage(\'home\')">↩ رجوع إلى القائمة الرئيسية</button> <button type="button" id="duRefresh">⟳ تحديث فوري</button></span></div><div class="panel-body"><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-bottom:12px"><label>بحث المستخدم أو الجهاز<input id="duSearch" type="search" placeholder="رقم المستخدم / الاسم / الجهاز"></label><label>ترتيب آخر دخول<select id="duSort"><option value="desc">الأحدث أولاً</option><option value="asc">الأقدم أولاً</option></select></label><strong>عدد السجلات: <span id="duTotal">0</span></strong></div><div class="tablewrap"><table><thead><tr><th>حالة دخول النظام</th><th>رقم المستخدم</th><th>اسم المستخدم</th><th>آخر تاريخ دخول</th><th>آخر تاريخ خروج</th><th>اسم الجهاز</th></tr></thead><tbody id="duRows"></tbody></table></div><div style="display:flex;gap:18px;flex-wrap:wrap;padding:14px;margin-top:12px;border:1px solid #8da5ba;background:#e7f2fa"><strong>حالات الدخول:</strong><span><i style="display:inline-block;width:13px;height:13px;background:#f2b6b6;border:1px solid #718096"></i> خروج غير صحيح في المرة السابقة</span><span><i style="display:inline-block;width:13px;height:13px;background:#ffe600;border:1px solid #718096"></i> خارج النظام</span><span><i style="display:inline-block;width:13px;height:13px;background:#fff;border:1px solid #718096"></i> داخل النظام</span><strong>عدد الأجهزة المرتبطة: <span id="duDeviceCount">0</span></strong></div><p class="hint">عرض فقط — لا توجد أوامر تعديل أو حذف للجلسات أو لسجل الرقابة Audit Log.</p></div></div>';
+ document.getElementById('duSearch').addEventListener('input',render);document.getElementById('duSort').addEventListener('change',render);document.getElementById('duRefresh').addEventListener('click',()=>displayUsersPage());render();
+}
+
+function showPage(p){const required=PAGE_PERMISSION[p];if(required&&(!hasPermission(required)||(['sales','purchases','stores','hr','assets','projects','manufacturing','backup','settings','accounting','reports'].includes(required)&&!hasModuleAction(required,'view')))){alert('ليس لديك صلاحية عرض هذه الوحدة. راجع مدير النظام.');return}if(p==='displayUsers'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));displayUsersPage();window.currentPage=p;return}if(p==='inventoryIssue'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));inventoryIssuePage();return}if(p==='glSetup'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));glSetupPage();window.currentPage=p;return}if(p==='stores'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));document.getElementById('pageTitle').textContent='إدارة المخازن';storesPage();window.currentPage=p;return}if(p==='users'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));document.getElementById('pageTitle').textContent='المستخدمون والصلاحيات';usersPage();window.currentPage=p;return}if(['settings','hr','assets','purchases','sales','projects','manufacturing'].includes(p)){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));operationalModulePage(p);window.currentPage=p;return}document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));const titles={home:'لوحة التحكم الرئيسية',accounts:'الدليل المحاسبي',cheques:'أوراق القبض والدفع والشيكات',banks:'الصناديق والبنوك',opening:'الأرصدة الافتتاحية',journal:'القيود اليومية',receipts:'سندات القبض',payments:'سندات الصرف',ledger:'الأستاذ وكشف الحساب',reports:'التقارير المالية',audit:'مراجعة وتدقيق البيانات',backup:'النسخ الاحتياطي والاستعادة'};document.getElementById('pageTitle').textContent=titles[p];({home:home,accounts:accountsPage,banks:banksPage,opening:openingPage,journal:journalPage,receipts:()=>cashPage('receipt'),payments:()=>cashPage('payment'),cheques:chequePage,ledger:ledgerPage,reports:reportsPage,audit:auditPage,backup:backupPage}[p]||home)();window.currentPage=p}
 
 /* Classic Onyx-style menu routing: each menu leaf opens its own focused screen. */
 function classicOperationalListPage(page,key,screenId){
@@ -4197,7 +4251,7 @@ async function auditPage(){
 
 document.getElementById('today').textContent=new Date().toLocaleDateString('ar-YE',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
 async function loadAccess(user){
- const {data,error}=await sb.from('erp_user_access').select('role,permissions,workspace_id,is_active,group_id').eq('user_id',user.id).single();
+ const {data,error}=await sb.from('erp_user_access').select('role,permissions,workspace_id,is_active,group_id,user_no,branch_id').eq('user_id',user.id).single();
  if(error||!data)throw new Error('هذا الحساب غير مضاف إلى نظام أفق. اطلب من المدير تفعيل حسابك.');
  if(data.is_active===false)throw new Error('هذا الحساب موقوف. راجع مدير النظام لإعادة تفعيله.');
  if(!data.workspace_id)throw new Error('حسابك غير مرتبط بمؤسسة. راجع مدير النظام.');
@@ -4249,11 +4303,13 @@ async function login(){
    user=data.user;
   }
   await loadAccess(user);
+  await ofuqStartUserSession(user);
   await enterApp(user,y);
  }catch(e){currentUser=null;currentAccess=null;currentIsPlatformOwner=false;currentLicenseStatus=null;error.textContent=e.message||'تعذر تسجيل الدخول. تحقق من الاتصال.';error.setAttribute('role','alert');console.error('ERP login failed:',e);try{await sb.auth.signOut()}catch(signOutError){console.warn('Supabase sign-out cleanup failed:',signOutError)}}
  finally{btn.disabled=false;btn.textContent='موافق'}
 }
 async function logout(){
+ await ofuqEndUserSession();
  cloudReady=false;clearTimeout(cloudSyncTimer);await cloudSyncChain.catch(()=>{});await sb.auth.signOut();currentUser=null;currentAccess=null;
  document.body.classList.remove('authenticated');document.body.classList.add('logged-out');
  document.getElementById('loginPassword').value='';document.getElementById('loginError').textContent='';
