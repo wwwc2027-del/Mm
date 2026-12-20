@@ -4109,7 +4109,7 @@ async function journalPage(){
  iasJournalNew();
  iasJournalRenderHistory();
 }
-function iasJournalCan(action){return currentIsPlatformOwner===true||isAdmin()||hasModuleAction('gl_operations',action)||hasModuleAction('accounting',action)||hasModuleAction('iasblt001',action)}
+function iasJournalCan(action){return currentIsPlatformOwner===true||isAdmin()||hasModuleAction('gl_operations',action)||hasModuleAction('journal',action)||hasModuleAction('accounting',action)||hasModuleAction('iasblt001',action)}
 function iasJournalNew(){
  const st=window.__iasJournalState;if(!st)return;
  st.current=null;st.lines=[{},{}];
