@@ -1021,6 +1021,13 @@ const SUPABASE_KEY="sb_publishable_Ri3ogHxD3VaA8ZQzMc-htg_aiMfGPyj";
 // Capture the recovery marker before Supabase consumes and cleans the callback URL hash.
 const OWNER_RECOVERY_CALLBACK_HASH=new URLSearchParams(location.hash.replace(/^#/,'')).get('type')==='recovery';
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+/* Auth sign-out diagnostics: preserve caller stack so session termination is attributable. */
+const __ofuqOriginalSignOut=sb.auth.signOut.bind(sb.auth);
+sb.auth.signOut=async function(...args){
+ const trace=new Error('Supabase signOut caller').stack||'stack unavailable';
+ console.error('[OFUQ AUTH TRACE] sb.auth.signOut invoked', {file:'refine-ui-pilot/index.html',caller:trace.split('\n').slice(1,4).join(' | '),stack:trace});
+ return __ofuqOriginalSignOut(...args);
+};
 let ownerRecoveryPanelReady=false;
 function showOwnerRecoveryPanel(){
  const panel=document.getElementById('ownerRecoveryPanel');if(!panel)return;
@@ -4817,7 +4824,7 @@ async function login(){
   await loadAccess(user);
   await ofuqStartUserSession(user);
   await enterApp(user,y);
- }catch(e){currentUser=null;currentAccess=null;currentIsPlatformOwner=false;currentLicenseStatus=null;error.textContent=e.message||'تعذر تسجيل الدخول. تحقق من الاتصال.';error.setAttribute('role','alert');console.error('ERP login failed:',e);try{await sb.auth.signOut()}catch(signOutError){console.warn('Supabase sign-out cleanup failed:',signOutError)}}
+ }catch(e){currentUser=null;currentAccess=null;currentIsPlatformOwner=false;currentLicenseStatus=null;error.textContent=e.message||'تعذر تسجيل الدخول. تحقق من الاتصال.';error.setAttribute('role','alert');console.error('[ERP LOGIN/ACCESS ERROR] login() failed; authentication session is preserved unless the user explicitly logs out:',e)}
  finally{btn.disabled=false;btn.textContent='موافق'}
 }
 async function logout(){
@@ -5145,7 +5152,7 @@ async function initLogin(){
  if(error)console.warn('Supabase session initialization:',error.message);
  if(data?.session?.user){
   try{const license=await verifyCompanyLicense();currentLicenseStatus=license;currentIsPlatformOwner=license.is_owner===true;if(!currentIsPlatformOwner&&!license.active)throw new Error('انتهت صلاحية تشغيل نسخة الشركة أو لم يتم تفعيل الترخيص. يرجى التواصل مع مالك النظام.');await loadAccess(data.session.user);await enterApp(data.session.user,sel.value)}
-  catch(e){currentIsPlatformOwner=false;currentLicenseStatus=null;await sb.auth.signOut();document.getElementById('loginError').textContent=e.message}
+  catch(e){currentIsPlatformOwner=false;currentLicenseStatus=null;console.error('[ERP SESSION RESTORE ERROR] init session access/license load failed; keeping Supabase session active:',e);const loginError=document.getElementById('loginError');if(loginError)loginError.textContent='تعذر تحميل بيانات النظام أو الصلاحيات. لم يتم إنهاء جلسة المصادقة؛ أعد المحاولة أو راجع مسؤول النظام. '+(e?.message||'')}
  }
 }
 window.login=login;
@@ -5223,7 +5230,7 @@ async function userGroupsReload(){await userGroupsPage()}
 function userGroupsBack(){location.hash='';document.body.classList.remove('user-groups-route');showPage('home')}
 </script><script>
 if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
- window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js?v=8').catch(err => console.warn('PWA offline setup:', err)));
+ window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js?v=9').catch(err => console.warn('PWA offline setup:', err)));
 }
 </script>
 
