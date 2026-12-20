@@ -782,7 +782,7 @@ window.addEventListener('unhandledrejection',function(e){window.__ofuqStartupErr
 <details class="main-program">
  <summary>إدارة النظام</summary>
  <details><summary>مدخلات إدارة النظام</summary>
-  <button data-page="users">تعريف المستخدمين</button><button data-page="userGroups">[x] مجموعة المستخدمين — شاشة 01</button><button data-page="users">الأدوار الوظيفية</button><button data-page="users">02 — صلاحيات المستخدمين IASADM005</button><button data-page="settings">إعدادات النظام والشركة</button>
+  <button data-page="users">تعريف المستخدمين</button><button data-page="userGroups">[x] مجموعة المستخدمين — شاشة 01</button><button data-page="users">الأدوار الوظيفية</button><button data-page="iasadm005">02 — صلاحيات المستخدمين IASADM005</button><button data-page="settings">إعدادات النظام والشركة</button>
  </details>
  <details><summary>عمليات إدارة النظام</summary>
   <button data-page="users">إنشاء وتفعيل المستخدمين</button><button data-page="users">إسناد المستخدمين إلى المجموعات</button><button data-page="users">منح وسحب الصلاحيات</button><button data-page="backup">النسخ الاحتياطي والاستعادة</button><button data-page="audit">مراجعة وتدقيق البيانات</button>
@@ -957,7 +957,7 @@ function hasModuleAction(page,action){
  const granular=['view','create','edit','delete','print','post','unpost','export'].some(a=>Object.prototype.hasOwnProperty.call(permissions,page+'_'+a));
  return granular?permissions[page+'_'+action]===true:permissions[page]===true;
 }
-function applyPermissions(){document.querySelectorAll("#nav button[data-page]").forEach(b=>{const page=b.dataset.page,k=PAGE_PERMISSION[page];if(page==="users")b.hidden=!isAdmin();else if(page==="inventoryIssue")b.hidden=!(inventoryIssueCan("stock_issue_view")||inventoryIssueCan("stock_issue_create"));else b.hidden=!!k&&!hasPermission(k)});document.querySelectorAll("#nav details").forEach(d=>{d.hidden=!Array.from(d.querySelectorAll("button[data-page]")).some(b=>!b.hidden)});}
+function applyPermissions(){document.querySelectorAll("#nav button[data-page]").forEach(b=>{const page=b.dataset.page,k=PAGE_PERMISSION[page];if(page==="users")b.hidden=!isAdmin();else if(page==="iasadm005")b.hidden=!isAdmin()&&!currentIsPlatformOwner;else if(page==="inventoryIssue")b.hidden=!(inventoryIssueCan("stock_issue_view")||inventoryIssueCan("stock_issue_create"));else b.hidden=!!k&&!hasPermission(k)});document.querySelectorAll("#nav details").forEach(d=>{d.hidden=!Array.from(d.querySelectorAll("button[data-page]")).some(b=>!b.hidden)});}
 let KEY='ofuq_erp_v2';
 const seedAccounts=[
 ['1','الأصول','مدين','رئيسي',''],['11','الأصول الثابتة','مدين','رئيسي','1'],['111','الأراضي والمباني','مدين','رئيسي','11'],['1111','الأراضي','مدين','رئيسي','111'],['112','وسائل المواصلات والنقل','مدين','رئيسي','11'],['113','الأثاث والمفروشات والتجهيزات المكتبية','مدين','رئيسي','11'],['114','الأنظمة المحاسبية والإدارية','مدين','رئيسي','11'],
@@ -3531,6 +3531,7 @@ function classicUnavailableScreen(title,screenId,reason){
  operationalModuleClassicDecorate(title,screenId,'stores');window.currentPage='stores';
 }
 function classicMenuDispatch(button){
+ if(button.dataset.page==='iasadm005'){location.hash='#/admin/user-permissions';return}
  // All user-administration menu leaves must open the implemented users screen;
  // do not route them to the generic unfinished-screen fallback.
  if(button.dataset.page==='users')return showPage('users');
@@ -5378,7 +5379,7 @@ body.user-groups-route #view .ug-route-head strong{font-size:15px}
 
 <style id="iasadm005-independent-route">
 /* IASADM005 follows Screen 01's standalone full-page route and removes ERP chrome. */
-body.iasadm005-route>header,body.iasadm005-route>.shell>.classic-tree,body.iasadm005-route>.shell>aside,body.iasadm005-route>.shell>main>.classic-toolbar,body.iasadm005-route>.statusbar{display:none!important}
+body.iasadm005-route>header,body.iasadm005-route>.shell>.classic-tree,body.iasadm005-route>.shell>aside,body.iasadm005-route>.shell>main>.toolbar,body.iasadm005-route>.shell>main>.classic-toolbar,body.iasadm005-route>.statusbar{display:none!important}
 body.iasadm005-route>.shell{display:block!important;grid-template-columns:1fr!important;width:100%!important;max-width:none!important;height:100dvh!important;min-height:100dvh!important;margin:0!important;padding:0!important}
 body.iasadm005-route>.shell>main{display:block!important;width:100%!important;height:100dvh!important;min-height:100dvh!important;margin:0!important;padding:16px!important;overflow:auto!important}
 body.iasadm005-route #view{display:block!important;width:100%!important;min-height:100%!important;margin:0!important;padding:0!important}
@@ -5397,7 +5398,7 @@ body.iasadm005-route #view .iasadm005-perms .tablewrap{max-height:calc(100dvh - 
 (function(){
  const route='#/admin/user-permissions';
  let users=[],selectedUserId=null,permissionData=null,permissionCatalog=[],opening=false,selectionVersion=0;
- const workspace=()=>currentIsPlatformOwner?currentAdminWorkspaceId:undefined;
+ const workspace=()=>currentIsPlatformOwner?currentAdminWorkspaceId:currentAccess?.workspace_id;
  const invoke=body=>sb.functions.invoke('erp-admin-users',{body:{...body,workspace_id:workspace()}});
  const safe=v=>esc(String(v??''));
  const labels={view:'عرض',create:'إضافة',edit:'تعديل',delete:'حذف',print:'طباعة',post:'ترحيل',unpost:'إلغاء الترحيل',export:'تصدير'};
@@ -5422,14 +5423,15 @@ body.iasadm005-route #view .iasadm005-perms .tablewrap{max-height:calc(100dvh - 
    if(!isAuthorized()){showMessage('غير مخوّل لفتح شاشة صلاحيات المستخدمين.');return}
    host.innerHTML=head()+'<div class="notice">جارٍ تحميل المستخدمين وكتالوج الصلاحيات من Supabase…</div>';
    bindBack();
+   const ws=workspace();if(!ws)throw new Error('لم يتم تحديد المؤسسة الحالية. اختر المؤسسة أولاً.');
    const [userResult,catalogResult]=await Promise.all([
-    invoke({action:'list_users'}),
-    invoke({action:'list_permission_catalog'})
+    sb.from('erp_user_access').select('user_id,user_no,role,group_id,branch_id,is_active,workspace_id,created_at,updated_at').eq('workspace_id',ws).order('created_at'),
+    sb.from('erp_screen_permission_catalog').select('permission_key,screen_key,screen_name,action_key').eq('is_active',true).order('screen_key').order('action_key')
    ]);
-   if(userResult.error||userResult.data?.error)throw new Error(userResult.data?.error||userResult.error?.message||'تعذر تحميل المستخدمين');
-   if(catalogResult.error||catalogResult.data?.error)throw new Error(catalogResult.data?.error||catalogResult.error?.message||'تعذر تحميل كتالوج الصلاحيات');
-   if(!Array.isArray(userResult.data?.users)||!Array.isArray(catalogResult.data?.catalog))throw new Error('استجابة المستخدمين أو كتالوج الصلاحيات غير صحيحة.');
-   users=userResult.data.users;permissionCatalog=catalogResult.data.catalog.filter(x=>x.screen_key!=='user_groups');
+   if(userResult.error)throw new Error('تعذر تحميل المستخدمين وفق RLS: '+userResult.error.message);
+   if(catalogResult.error)throw new Error('تعذر تحميل كتالوج الصلاحيات وفق RLS: '+catalogResult.error.message);
+   if(!Array.isArray(userResult.data)||!Array.isArray(catalogResult.data))throw new Error('استجابة المستخدمين أو كتالوج الصلاحيات غير صحيحة.');
+   users=userResult.data.filter(u=>!(currentIsPlatformOwner&&u.user_id===currentUser?.id));permissionCatalog=catalogResult.data.filter(x=>!['user_groups','inventory_issue'].includes(x.screen_key));
    selectedUserId=null;permissionData=null;render();
   }catch(error){console.error('IASADM005 load failed',error);showMessage('تعذر تحميل شاشة الصلاحيات: '+(error?.message||String(error)))}
   finally{opening=false}
@@ -5465,21 +5467,19 @@ body.iasadm005-route #view .iasadm005-perms .tablewrap{max-height:calc(100dvh - 
   document.querySelectorAll('#iasadm005UserList button').forEach(b=>b.classList.toggle('active',b.dataset.userId===id));
   host.innerHTML='<div class="notice">جارٍ قراءة صلاحيات المستخدم المحدد من Supabase وفق RLS…</div>';
   try{
-   const {data,error}=await invoke({action:'get_permissions',user_id:id});
-   if(request!==selectionVersion||selectedUserId!==id)return;
-   if(error||data?.error)throw new Error(data?.detail||data?.error||error?.message||'تعذر تحميل صلاحيات المستخدم');
-   if(!data||data.user_id!==id||!['user','admin'].includes(data.role)||!data.permissions||typeof data.permissions!=='object')throw new Error('استجابة الصلاحيات غير مكتملة أو لا تتطابق مع المستخدم المحدد.');
-   permissionData=data;
-   const base=data.permissions||{},overrides=data.overrides||{},storedScreens=data.screen_permissions||{};
-   const details=Object.fromEntries(permissionCatalog.map(row=>{
-    const key=row.permission_key;let enabled=false;
-    if(Object.prototype.hasOwnProperty.call(storedScreens,key))enabled=storedScreens[key]===true;
-    else if(Object.prototype.hasOwnProperty.call(overrides,key))enabled=overrides[key]===true;
-    else if(Object.prototype.hasOwnProperty.call(base,key))enabled=base[key]===true;
-    else if(row.action_key==='view'&&base[row.screen_key]===true)enabled=true;
-    return [key,enabled];
-   }));
-   const canEdit=data.role!=='admin'||currentIsPlatformOwner===true;
+   const ws=workspace();if(!ws)throw new Error('لم يتم تحديد المؤسسة الحالية.');
+    const [targetResult,screenResult]=await Promise.all([
+     sb.from('erp_user_access').select('user_id,user_no,role,group_id,is_active,workspace_id').eq('workspace_id',ws).eq('user_id',id).maybeSingle(),
+     sb.from('erp_user_screen_permissions').select('permission_key,is_allowed').eq('workspace_id',ws).eq('user_id',id)
+    ]);
+    if(request!==selectionVersion||selectedUserId!==id)return;
+    if(targetResult.error)throw new Error('تعذر قراءة المستخدم المحدد وفق RLS: '+targetResult.error.message);
+    if(screenResult.error)throw new Error('تعذر قراءة صلاحيات المستخدم وفق RLS: '+screenResult.error.message);
+    const data=targetResult.data;if(!data||data.user_id!==id||!['user','admin'].includes(data.role))throw new Error('المستخدم المحدد غير موجود ضمن المؤسسة الحالية أو لا تسمح RLS بقراءته.');
+    permissionData=data;
+    const storedScreens=Object.fromEntries((screenResult.data||[]).map(x=>[x.permission_key,x.is_allowed===true]));
+    const details=Object.fromEntries(permissionCatalog.map(row=>[row.permission_key,storedScreens[row.permission_key]===true]));
+    const canEdit=data.role!=='admin'||currentIsPlatformOwner===true;
    host.innerHTML='<h3>المستخدم رقم '+safe((users.find(u=>u.user_id===id)||{}).user_no??'—')+'</h3><p>تعرض هذه الشاشة الصلاحيات المسجلة لهذا المستخدم فقط. مصدر أسماء الشاشات والعمليات هو كتالوج Supabase، وتُعرض كل صلاحية مرة واحدة دون مصفوفة الوحدات القديمة.</p><h4>صلاحيات الشاشات والعمليات</h4>'+catalogMatrix(details)+'<p>'+(canEdit?'<button type="button" class="primary" id="iasadm005Save">حفظ الصلاحيات</button> ':'')+'<button type="button" id="iasadm005Reload">إعادة قراءة من قاعدة البيانات</button></p><div class="notice">'+(canEdit?'الحفظ يتم ذرياً مع سجل التدقيق، وحساب المالك محمي.':'هذا حساب مدير؛ يمكنك قراءة صلاحياته، لكن لا يمكن تعديل حساب مدير إلا بواسطة مالك المنصة.')+'</div>';
    host.dataset.userId=id;
    if(canEdit)document.getElementById('iasadm005Save')?.addEventListener('click',save);
@@ -5502,13 +5502,13 @@ body.iasadm005-route #view .iasadm005-perms .tablewrap{max-height:calc(100dvh - 
   try{
    const {data,error}=await invoke({action:'save_all_permissions',user_id:id,permissions,overrides});
    if(error||data?.error)throw new Error(data?.detail||data?.error||error?.message||'تعذر حفظ الصلاحيات');
-   const verify=await invoke({action:'get_permissions',user_id:id});
-   if(verify.error||verify.data?.error||verify.data?.user_id!==id)throw new Error('تم إرسال الحفظ لكن تعذرت إعادة قراءة صلاحيات المستخدم نفسه من Supabase.');
-   const expected=Object.fromEntries(permissionCatalog.map(row=>[row.permission_key,permissions[row.permission_key]===true]));
-   const actual=verify.data.screen_permissions||{};
-   for(const key of Object.keys(expected))if((actual[key]===true)!==expected[key])throw new Error('فشل التحقق بعد الحفظ عند الصلاحية: '+key);
-   permissionData=verify.data;
-   alert('تم حفظ صلاحيات المستخدم المحدد والتحقق من استرجاع سجلاته من Supabase.');
+   const ws=workspace();
+    const verify=await sb.from('erp_user_screen_permissions').select('permission_key,is_allowed').eq('workspace_id',ws).eq('user_id',id);
+    if(verify.error)throw new Error('تم إرسال الحفظ لكن تعذرت إعادة القراءة وفق RLS: '+verify.error.message);
+    const actual=Object.fromEntries((verify.data||[]).map(x=>[x.permission_key,x.is_allowed===true]));
+    const expected=Object.fromEntries(permissionCatalog.map(row=>[row.permission_key,permissions[row.permission_key]===true]));
+    for(const key of Object.keys(expected))if((actual[key]===true)!==expected[key])throw new Error('فشل التحقق بعد الحفظ عند الصلاحية: '+key);
+    alert('تم حفظ صلاحيات المستخدم المحدد والتحقق من استرجاع سجلاته من Supabase.');
    await selectUser(id);
   }catch(error){console.error('IASADM005 save failed',error);alert('لم يتم اعتماد الحفظ: '+(error?.message||String(error)))}
   finally{const b=document.getElementById('iasadm005Save');if(b){b.disabled=false;b.textContent='حفظ الصلاحيات'}}
@@ -5517,8 +5517,8 @@ body.iasadm005-route #view .iasadm005-perms .tablewrap{max-height:calc(100dvh - 
  window.addEventListener('hashchange',()=>{if(location.hash===route)open();else closeRoute()});
  window.addEventListener('ofuq:app-ready',()=>{if(location.hash===route)open()});
  document.addEventListener('click',e=>{
-  const b=e.target.closest('#nav button[data-page="users"]');
-  if(b&&/02 — صلاحيات المستخدمين IASADM005/.test(b.textContent)){e.preventDefault();e.stopImmediatePropagation();if(location.hash!==route)location.hash=route;else open()}
+  const b=e.target.closest('#nav button[data-page="iasadm005"]');
+  if(b){e.preventDefault();e.stopImmediatePropagation();if(location.hash!==route)location.hash=route;else open()}
  },true);
  if(location.hash===route)open();
 })();
