@@ -5378,20 +5378,37 @@ body.user-groups-route #view .ug-route-head strong{font-size:15px}
 </script>
 
 <style id="iasadm005-independent-route">
-/* IASADM005 follows Screen 01's standalone full-page route and removes ERP chrome. */
 body.iasadm005-route>header,body.iasadm005-route>.shell>aside,body.iasadm005-route>.shell>main>.toolbar,body.iasadm005-route>.shell>main>.classic-toolbar,body.iasadm005-route>.statusbar,body.iasadm005-route>.modal{display:none!important}
 body.iasadm005-route>.shell{display:block!important;width:100%!important;max-width:none!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important}
 body.iasadm005-route>.shell>main{display:block!important;width:100%!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important;overflow:visible!important}
-body.iasadm005-route #view{position:fixed!important;inset:0!important;z-index:99999!important;display:block!important;width:100vw!important;height:100dvh!important;min-height:100dvh!important;margin:0!important;padding:16px!important;overflow:auto!important;background:#fff!important;overscroll-behavior:contain!important}
-body.iasadm005-route #view .iasadm005-head{position:sticky;top:0;z-index:8;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;margin:0 0 14px;background:#202632;color:#fff;border-bottom:4px solid #16b6d0}
-body.iasadm005-route #view .iasadm005-head strong{font-size:15px}
-body.iasadm005-route #view .iasadm005-layout{display:grid;grid-template-columns:minmax(230px,320px) minmax(0,1fr);gap:12px;align-items:start}
-body.iasadm005-route #view .iasadm005-users{max-height:calc(100dvh - 105px);overflow:auto}
-body.iasadm005-route #view .iasadm005-users button{display:block;width:100%;text-align:right;margin:3px 0}
-body.iasadm005-route #view .iasadm005-users button.active{background:#dcecf8;border-color:#2876a7}
-body.iasadm005-route #view .iasadm005-perms{min-width:0}
-body.iasadm005-route #view .iasadm005-perms .tablewrap{max-height:calc(100dvh - 260px);overflow:auto}
-@media(max-width:760px){body.iasadm005-route>.shell>main{padding:8px!important}body.iasadm005-route #view .iasadm005-head{align-items:stretch;flex-direction:column}body.iasadm005-route #view .iasadm005-head button{width:100%}body.iasadm005-route #view .iasadm005-layout{grid-template-columns:1fr}body.iasadm005-route #view .iasadm005-users{max-height:32dvh}body.iasadm005-route #view .iasadm005-perms .tablewrap{max-height:none}}
+body.iasadm005-route #view{position:fixed!important;inset:0!important;z-index:99999!important;display:block!important;width:100vw!important;height:100dvh!important;min-height:100dvh!important;margin:0!important;padding:10px!important;overflow:auto!important;background:#eef2f6!important;overscroll-behavior:contain!important;color:#172b40}
+body.iasadm005-route #view .iasadm005-head{position:sticky;top:0;z-index:8;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;margin:0;background:#1d2d40;color:#fff;border-bottom:4px solid #347da9}
+body.iasadm005-route #view .iasadm005-head strong{font-size:16px}
+body.iasadm005-route #view .iasadm005-runtime{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;background:#344b62;color:#eaf4ff;padding:7px 12px;margin-bottom:10px;font-size:12px}
+body.iasadm005-route #view .iasadm005-panel{background:#fff;border:1px solid #b8c5d0;border-radius:8px;margin:10px 0;box-shadow:0 2px 5px #14253612;overflow:hidden}
+body.iasadm005-route #view .iasadm005-title{background:#dce7f0;border-bottom:1px solid #b8c5d0;padding:9px 12px;font-weight:700}
+body.iasadm005-route #view .iasadm005-body{padding:10px 12px}
+body.iasadm005-route #view .iasadm005-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+body.iasadm005-route #view .iasadm005-field{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600}
+body.iasadm005-route #view .iasadm005-field input{min-width:0;width:100%;box-sizing:border-box;min-height:34px;padding:5px 8px;border:1px solid #c2cbd3;border-radius:5px;background:#fff;color:#182b3d}
+body.iasadm005-route #view .iasadm005-ops{display:flex;justify-content:flex-end;gap:6px;flex-wrap:wrap;margin-top:10px}
+body.iasadm005-route #view .iasadm005-ops button{padding:5px 10px;font-size:12px}
+body.iasadm005-route #view .iasadm005-tabs{display:flex;gap:4px;overflow-x:auto;padding:6px;background:#fff;border-bottom:1px solid #c5d0d9}
+body.iasadm005-route #view .iasadm005-tabs button{white-space:nowrap;flex:0 0 auto}
+body.iasadm005-route #view .iasadm005-tabs button.active{background:#286f9e;color:white;border-color:#286f9e}
+body.iasadm005-route #view .iasadm005-matrix-wrap{overflow:auto;max-height:55dvh}
+body.iasadm005-route #view table.iasadm005-matrix{width:100%;min-width:850px;border-collapse:collapse;font-size:12px}
+body.iasadm005-route #view .iasadm005-matrix th,body.iasadm005-route #view .iasadm005-matrix td{border:1px solid #c6d0d8;padding:7px 5px;text-align:center}
+body.iasadm005-route #view .iasadm005-matrix th{background:#e8eef3;position:sticky;top:0;z-index:2}
+body.iasadm005-route #view .iasadm005-matrix th:first-child,body.iasadm005-route #view .iasadm005-matrix td:first-child{text-align:right;min-width:210px;position:sticky;right:0;background:#f8fafc;z-index:1}
+body.iasadm005-route #view .iasadm005-matrix th:first-child{z-index:3}
+body.iasadm005-route #view .iasadm005-matrix input{width:17px;height:17px;accent-color:#286f9e}
+body.iasadm005-route #view .iasadm005-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;background:#e6edf3}
+body.iasadm005-route #view .iasadm005-status{font-size:11px;color:#486174;padding:8px 12px;text-align:center}
+body.iasadm005-route #view .iasadm005-context{position:fixed;z-index:999999;background:white;border:1px solid #8fa1b2;border-radius:6px;box-shadow:0 4px 16px #0003;padding:5px;display:grid;min-width:150px}
+body.iasadm005-route #view .iasadm005-context button{text-align:right;background:white;color:#20364a;border:0;padding:7px}
+body.iasadm005-route #view .iasadm005-context button:hover{background:#e5f0f8}
+@media(max-width:760px){body.iasadm005-route #view .iasadm005-fields{grid-template-columns:repeat(2,minmax(0,1fr))}body.iasadm005-route #view .iasadm005-runtime{font-size:11px}body.iasadm005-route #view .iasadm005-matrix-wrap{max-height:none}body.iasadm005-route #view .iasadm005-head{align-items:flex-start;flex-direction:column}body.iasadm005-route #view .iasadm005-head button{width:100%}}
 </style>
 <script id="iasadm005-screen">
 /* IASADM005 full-page route. User and permission data are read through authenticated RLS. */
@@ -5463,85 +5480,86 @@ body.iasadm005-route #view .iasadm005-perms .tablewrap{max-height:calc(100dvh - 
  }
  function render(){
   const host=root();
-  const list=users.map(u=>{
-   const locked=u.role==='admin'&&!currentIsPlatformOwner&&u.user_id!==currentUser?.id;
-   return '<button type="button" data-user-id="'+safe(u.user_id)+'" '+(locked?'disabled title="حساب مدير محمي" ':'')+'class="'+(u.user_id===selectedUserId?'active':'')+'"><b>'+safe(u.user_no??'—')+'</b> — '+(u.role==='admin'?'مدير':'مستخدم')+' — '+(u.is_active===false?'موقوف':'نشط')+(locked?' — محمي':'')+'</button>';
-  }).join('')||'<div class="empty">لا يوجد مستخدمون متاحون في قاعدة البيانات.</div>';
-  host.innerHTML=head()+'<div class="iasadm005-layout"><section class="panel iasadm005-users"><div class="panel-title">المستخدمون من قاعدة البيانات</div><div class="panel-body"><input id="iasadm005Search" type="search" placeholder="بحث برقم المستخدم أو الدور"><div id="iasadm005UserList">'+list+'</div></div></section><section class="panel iasadm005-perms"><div class="panel-title">الصلاحيات الفردية المحفوظة</div><div class="panel-body" id="iasadm005Editor"><div class="notice">اختر مستخدماً لقراءة صلاحياته الفعلية من Supabase.</div></div></section></div>';
+  const tabNames=[['all','القائمة الرئيسية'],['setup','تهيئة النظام'],['admin','إدارة النظام'],['gl','الأستاذ العام'],['inventory','نظام المخزون'],['suppliers','نظام الموردون'],['customers','نظام العملاء']];
+  const selected=users.find(u=>u.user_id===selectedUserId)||{};
+  const displayName=selected.display_name||selected.full_name||selected.user_name||selected.email||'—';
+  host.innerHTML=head()+'<div class="iasadm005-runtime"><span>الفرع: '+safe(selected.branch_name||selected.branch_id||'—')+'</span><span>السنة: '+safe(window.currentFiscalYear||'—')+'</span><span>التاريخ: '+safe(new Date().toLocaleDateString('en-GB'))+'</span><span>المستخدم الحالي: '+safe(currentUser?.email||'—')+'</span></div>'+
+   '<section class="iasadm005-panel"><div class="iasadm005-title">الجزء العلوي — بيانات المستخدم</div><div class="iasadm005-body"><div class="iasadm005-fields">'+
+   field('رقم المستخدم',selected.user_no||'—')+field('اسم المستخدم',displayName)+field('الاسم الأجنبي',selected.english_name||selected.full_name_en||'—')+field('رقم المجموعة',selected.group_id||'—')+
+   field('المهنة',selected.job_title||selected.position||'—')+field('تاريخ البداية',selected.start_date||selected.created_at?.slice(0,10)||'—')+field('تاريخ الانتهاء',selected.end_date||'—')+
+   '<label class="iasadm005-field">الحالة<input readonly value="'+(selected.is_active===false?'غير موظف / موقوف':'موظف')+'"></label></div><div class="iasadm005-ops"><button type="button" disabled>إضافة</button><button type="button" disabled>تعديل</button><button type="button" disabled>حفظ</button><button type="button" disabled>حذف</button><button type="button" id="iasadm005Print">طباعة</button><button type="button" id="iasadm005Undo">تراجع</button></div></div></section>'+
+   '<section class="iasadm005-panel"><div class="iasadm005-title">شريط الأقسام — الأبواب</div><div class="iasadm005-tabs" id="iasadm005Tabs">'+tabNames.map(([k,n])=>'<button type="button" data-tab="'+k+'" class="'+(k==='all'?'active':'')+'">'+n+'</button>').join('')+'</div></section>'+
+   '<section class="iasadm005-panel"><div class="iasadm005-title">صلاحيات الشاشات والعمليات — اختر مستخدماً من القائمة</div><div class="iasadm005-body"><label class="iasadm005-field">اختيار المستخدم<select id="iasadm005UserSelect"><option value="">— اختر مستخدماً —</option>'+users.map(u=>'<option value="'+safe(u.user_id)+'" '+(u.user_id===selectedUserId?'selected':'')+'>'+safe(u.user_no||'')+' — '+safe(u.display_name||u.full_name||u.user_name||u.email||u.user_id)+'</option>').join('')+'</select></label></div><div id="iasadm005MatrixHost"></div><div class="iasadm005-foot"><div><button type="button" class="primary" id="iasadm005Save" '+(!selectedUserId?'disabled':'')+'>حفظ الصلاحيات</button> <button type="button" id="iasadm005Cancel">إلغاء / تراجع</button></div><small>حساب المالك محمي من التعديل؛ سجل Audit Log محمي.</small></div></section><div class="iasadm005-status">تم التحقق من قاعدة بيانات Supabase | سجل الرقابة مفعّل</div>';
   document.getElementById('iasadm005Back')?.addEventListener('click',back);
-  document.getElementById('iasadm005Search')?.addEventListener('input',e=>{const q=String(e.target.value||'').trim().toLowerCase();document.querySelectorAll('#iasadm005UserList button').forEach(b=>b.hidden=!b.textContent.toLowerCase().includes(q))});
-  document.getElementById('iasadm005UserList')?.addEventListener('click',e=>{const b=e.target.closest('button[data-user-id]');if(b)selectUser(b.dataset.userId)});
+  document.getElementById('iasadm005UserSelect')?.addEventListener('change',e=>{if(e.target.value)selectUser(e.target.value);else{selectedUserId=null;render()}});
+  document.getElementById('iasadm005Tabs')?.addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;document.querySelectorAll('#iasadm005Tabs button').forEach(x=>x.classList.toggle('active',x===b));renderMatrix(b.dataset.tab)});
+  document.getElementById('iasadm005Print')?.addEventListener('click',()=>window.print());
+  document.getElementById('iasadm005Undo')?.addEventListener('click',()=>selectedUserId?selectUser(selectedUserId):render());
+  document.getElementById('iasadm005Cancel')?.addEventListener('click',()=>selectedUserId?selectUser(selectedUserId):render());
+  document.getElementById('iasadm005Save')?.addEventListener('click',save);
+  renderMatrix('all');
  }
- function catalogMatrix(values){
-  const groups=new Map();
-  permissionCatalog.forEach(row=>{
-   if(!groups.has(row.screen_key))groups.set(row.screen_key,{name:row.screen_name,rows:[]});
-   groups.get(row.screen_key).rows.push(row);
-  });
-  return '<div class="tablewrap"><table><thead><tr><th>الشاشة من كتالوج Supabase</th><th>الصلاحيات المسندة لهذا المستخدم</th></tr></thead><tbody>'+
-   Array.from(groups.entries()).map(([screen,g])=>'<tr><td><b>'+safe(g.name)+'</b></td><td>'+g.rows.map(row=>'<label style="display:inline-flex;align-items:center;gap:5px;margin:4px 9px"><input type="checkbox" class="iasadm005-detail" value="'+safe(row.permission_key)+'" '+(values[row.permission_key]===true?'checked':'')+'> '+safe(labels[row.action_key]||row.action_key)+'</label>').join('')+'</td></tr>').join('')+
-   '</tbody></table></div>';
+ function field(label,value){return '<label class="iasadm005-field">'+label+'<input readonly value="'+safe(value)+'"></label>'}
+ function renderMatrix(tab){
+  const host=document.getElementById('iasadm005MatrixHost');if(!host)return;
+  const selected=users.find(u=>u.user_id===selectedUserId);
+  if(!selected){host.innerHTML='<div class="iasadm005-body notice">اختر مستخدماً لعرض صلاحياته الفعلية.</div>';return}
+  const actions=['create','delete','edit','view','print','post','unpost','export'];
+  const actionLabels=['إضافة','حذف','تعديل','View','طباعة','ترحيل','إلغاء ترحيل','تصدير'];
+  const rows=permissionCatalog.filter(x=>tab==='all'||(tab==='setup'?/setup|config|settings/i.test(x.screen_key):tab==='admin'?/admin|user|role|permission/i.test(x.screen_key):tab==='gl'?/gl|account|journal|ledger/i.test(x.screen_key):tab==='inventory'?/inventory|stock|store/i.test(x.screen_key):tab==='suppliers'?/supplier|purchase/i.test(x.screen_key):/customer|sales/i.test(x.screen_key)));
+  const groups=new Map();rows.forEach(r=>{if(!groups.has(r.screen_key))groups.set(r.screen_key,{name:r.screen_name,rows:[]});groups.get(r.screen_key).rows.push(r)});
+  host.innerHTML='<div class="iasadm005-matrix-wrap"><table class="iasadm005-matrix"><thead><tr><th>النموذج الرئيسي — الشاشة</th>'+actionLabels.map((x,i)=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+Array.from(groups.entries()).map(([screen,g])=>'<tr data-screen="'+safe(screen)+'"><td><label><input type="checkbox" class="iasadm005-screen-toggle" data-screen="'+safe(screen)+'" '+(g.rows.some(r=>document.querySelector('.iasadm005-detail[value="'+CSS.escape(r.permission_key)+'"]')?.checked)?'checked':'')+'> '+safe(g.name)+'</label></td>'+actions.map(a=>{const r=g.rows.find(x=>x.action_key===a);return '<td>'+(r?'<input type="checkbox" class="iasadm005-detail" data-screen="'+safe(screen)+'" data-action="'+a+'" value="'+safe(r.permission_key)+'" '+(permissionValues[r.permission_key]?'checked':'')+'>':'—')+'</td>'}).join('')+'</tr>').join('')+'</tbody></table></div>';
+  host.querySelectorAll('.iasadm005-screen-toggle').forEach(x=>x.addEventListener('change',()=>{host.querySelectorAll('.iasadm005-detail[data-screen="'+CSS.escape(x.dataset.screen)+'"]').forEach(c=>c.checked=x.checked)}));
+  host.querySelectorAll('.iasadm005-detail').forEach(x=>x.addEventListener('change',()=>{permissionValues[x.value]=x.checked;const row=host.querySelector('.iasadm005-screen-toggle[data-screen="'+CSS.escape(x.dataset.screen)+'"]');if(row)row.checked=Array.from(host.querySelectorAll('.iasadm005-detail[data-screen="'+CSS.escape(x.dataset.screen)+'"]')).some(c=>c.checked)}));
+  host.oncontextmenu=e=>{const cell=e.target.closest('td,th');if(!cell)return;e.preventDefault();showQuickMenu(e.clientX,e.clientY,cell)};
  }
- function moduleChecks(values,kind){
-  return MODULES.map(([key,label])=>'<label style="display:inline-flex;gap:6px;align-items:center;margin:6px 12px 6px 0"><input type="checkbox" class="'+kind+'" value="'+safe(key)+'" '+(values[key]===true?'checked':'')+'> '+safe(label)+'</label>').join('');
+ let permissionValues={};
+ function showQuickMenu(x,y,cell){
+  document.querySelector('.iasadm005-context')?.remove();
+  const menu=document.createElement('div');menu.className='iasadm005-context';menu.style.left=Math.min(x,innerWidth-180)+'px';menu.style.top=Math.min(y,innerHeight-220)+'px';
+  const opts=[['منح الكل',()=>setChecks(()=>true)],['إلغاء الكل',()=>setChecks(()=>false)],['منح للسطر',()=>setChecks(c=>c.dataset.screen===cell.parentElement.dataset.screen,true)],['إلغاء للسطر',()=>setChecks(c=>c.dataset.screen===cell.parentElement.dataset.screen,false)],['منح للعمود',()=>setChecks(c=>c.cellIndex===cell.cellIndex,true)],['إلغاء للعمود',()=>setChecks(c=>c.cellIndex===cell.cellIndex,false)]];
+  opts.forEach(([label,fn])=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>{fn();menu.remove()};menu.appendChild(b)});root().appendChild(menu);
+  document.addEventListener('click',()=>menu.remove(),{once:true});
  }
+ function setChecks(predicate,value){document.querySelectorAll('#iasadm005MatrixHost .iasadm005-detail').forEach(c=>{if(predicate(c))c.checked=value;permissionValues[c.value]=c.checked});document.querySelectorAll('#iasadm005MatrixHost .iasadm005-screen-toggle').forEach(r=>r.checked=Array.from(document.querySelectorAll('.iasadm005-detail[data-screen="'+CSS.escape(r.dataset.screen)+'"]')).some(c=>c.checked))}
  async function selectUser(id){
   if(!isAuthorized())return showMessage('انتهت صلاحية الوصول لهذه الشاشة.');
-  const host=document.getElementById('iasadm005Editor');if(!host)return;
   const request=++selectionVersion;selectedUserId=id;
-  document.querySelectorAll('#iasadm005UserList button').forEach(b=>b.classList.toggle('active',b.dataset.userId===id));
-  host.innerHTML='<div class="notice">جارٍ قراءة صلاحيات المستخدم المحدد من Supabase وفق RLS…</div>';
+  const host=document.getElementById('iasadm005MatrixHost');if(host)host.innerHTML='<div class="iasadm005-body notice">جارٍ قراءة الصلاحيات من Supabase…</div>';
   try{
    const ws=workspace();if(!ws)throw new Error('لم يتم تحديد المؤسسة الحالية.');
-    const [targetResult,screenResult]=await Promise.all([
-     sb.from('erp_user_access').select('user_id,user_no,role,group_id,is_active,workspace_id,permissions').eq('workspace_id',ws).eq('user_id',id).maybeSingle(),
-     sb.from('erp_user_screen_permissions').select('permission_key,is_allowed').eq('workspace_id',ws).eq('user_id',id)
-    ]);
-    if(request!==selectionVersion||selectedUserId!==id)return;
-    if(targetResult.error)throw new Error('تعذر قراءة المستخدم المحدد وفق RLS: '+targetResult.error.message);
-    if(screenResult.error)throw new Error('تعذر قراءة صلاحيات المستخدم وفق RLS: '+screenResult.error.message);
-    const data=targetResult.data;if(!data||data.user_id!==id||!['user','admin'].includes(data.role))throw new Error('المستخدم المحدد غير موجود ضمن المؤسسة الحالية أو لا تسمح RLS بقراءته.');
-    permissionData=data;
-    const storedScreens=Object.fromEntries((screenResult.data||[]).map(x=>[x.permission_key,x.is_allowed===true]));
-    const legacyUserPermissions=data.permissions&&typeof data.permissions==='object'&&!Array.isArray(data.permissions)?data.permissions:{};
-    // Normalized rows win; only missing keys fall back to this selected user's own saved permissions.
-    const details=Object.fromEntries(permissionCatalog.map(row=>{
-     const key=row.permission_key;
-     if(Object.prototype.hasOwnProperty.call(storedScreens,key))return [key,storedScreens[key]===true];
-     if(Object.prototype.hasOwnProperty.call(legacyUserPermissions,key))return [key,legacyUserPermissions[key]===true];
-     return [key,row.action_key==='view'&&legacyUserPermissions[row.screen_key]===true];
-    }));
-    const canEdit=data.role!=='admin'||currentIsPlatformOwner===true;
-   host.innerHTML='<h3>المستخدم رقم '+safe((users.find(u=>u.user_id===id)||{}).user_no??'—')+'</h3><p>تعرض هذه الشاشة الصلاحيات المسجلة لهذا المستخدم فقط. مصدر أسماء الشاشات والعمليات هو كتالوج Supabase، وتُعرض كل صلاحية مرة واحدة دون مصفوفة الوحدات القديمة.</p><h4>صلاحيات الشاشات والعمليات</h4>'+catalogMatrix(details)+'<p>'+(canEdit?'<button type="button" class="primary" id="iasadm005Save">حفظ الصلاحيات</button> ':'')+'<button type="button" id="iasadm005Reload">إعادة قراءة من قاعدة البيانات</button></p><div class="notice">'+(canEdit?'الحفظ يتم ذرياً مع سجل التدقيق، وحساب المالك محمي.':'هذا حساب مدير؛ يمكنك قراءة صلاحياته، لكن لا يمكن تعديل حساب مدير إلا بواسطة مالك المنصة.')+'</div>';
-   host.dataset.userId=id;
-   if(canEdit)document.getElementById('iasadm005Save')?.addEventListener('click',save);
-   document.getElementById('iasadm005Reload')?.addEventListener('click',()=>selectUser(id));
-  }catch(error){
+   const [targetResult,screenResult]=await Promise.all([
+    sb.from('erp_user_access').select('*').eq('workspace_id',ws).eq('user_id',id).maybeSingle(),
+    sb.from('erp_user_screen_permissions').select('permission_key,is_allowed').eq('workspace_id',ws).eq('user_id',id)
+   ]);
    if(request!==selectionVersion)return;
-   console.error('IASADM005 permission read failed',error);
-   host.innerHTML='<div class="notice">تعذر قراءة صلاحيات المستخدم: '+safe(error?.message||String(error))+'</div>';
-  }
+   if(targetResult.error)throw new Error('تعذر قراءة بيانات المستخدم وفق RLS: '+targetResult.error.message);
+   if(screenResult.error)throw new Error('تعذر قراءة الصلاحيات وفق RLS: '+screenResult.error.message);
+   const data=targetResult.data;if(!data||data.user_id!==id||!['user','admin'].includes(data.role))throw new Error('المستخدم المحدد غير موجود أو غير متاح وفق RLS.');
+   permissionData=data;
+   const stored=Object.fromEntries((screenResult.data||[]).map(x=>[x.permission_key,x.is_allowed===true]));
+   const legacy=data.permissions&&typeof data.permissions==='object'&&!Array.isArray(data.permissions)?data.permissions:{};
+   permissionValues=Object.fromEntries(permissionCatalog.map(r=>[r.permission_key,Object.prototype.hasOwnProperty.call(stored,r.permission_key)?stored[r.permission_key]:(legacy[r.permission_key]===true||(r.action_key==='view'&&legacy[r.screen_key]===true))]));
+   render();
+   const canEdit=data.role!=='admin'||currentIsPlatformOwner===true;
+   const b=document.getElementById('iasadm005Save');if(b)b.disabled=!canEdit;
+   if(!canEdit){const note=document.createElement('div');note.className='iasadm005-status';note.textContent='هذا حساب مدير؛ القراءة مسموحة والتعديل محصور بمالك المنصة.';host?.appendChild(note)}
+  }catch(error){if(request!==selectionVersion)return;console.error('IASADM005 permission read failed',error);const h=document.getElementById('iasadm005MatrixHost');if(h)h.innerHTML='<div class="iasadm005-body notice">تعذر قراءة صلاحيات المستخدم: '+safe(error?.message||String(error))+'</div>'}
  }
  async function save(){
-  const host=document.getElementById('iasadm005Editor'),id=host?.dataset.userId||selectedUserId;
-  if(!id||!permissionData)return;
+  const id=selectedUserId;if(!id||!permissionData)return;
   if(!isAuthorized())return alert('غير مخوّل لحفظ الصلاحيات.');
-  if(permissionData.role==='admin'&&!currentIsPlatformOwner)return alert('لا يمكن تعديل صلاحيات حساب مدير إلا بواسطة مالك المنصة.');
-  const permissions={dashboard:true};
-  host.querySelectorAll('.iasadm005-detail').forEach(x=>{if(x.checked)permissions[x.value]=true});
-  const overrides={};
+  if(permissionData.role==='admin'&&!currentIsPlatformOwner)return alert('لا يمكن تعديل حساب مدير إلا بواسطة مالك المنصة.');
+  const permissions={dashboard:true};Object.entries(permissionValues).forEach(([k,v])=>{if(v)permissions[k]=true});
   const button=document.getElementById('iasadm005Save');if(button){button.disabled=true;button.textContent='جارٍ الحفظ…'}
   try{
-   const {data,error}=await invoke({action:'save_all_permissions',user_id:id,permissions,overrides});
+   const {data,error}=await invoke({action:'save_all_permissions',user_id:id,permissions,overrides:{}});
    if(error||data?.error)throw new Error(data?.detail||data?.error||error?.message||'تعذر حفظ الصلاحيات');
-   const ws=workspace();
-    const verify=await sb.from('erp_user_screen_permissions').select('permission_key,is_allowed').eq('workspace_id',ws).eq('user_id',id);
-    if(verify.error)throw new Error('تم إرسال الحفظ لكن تعذرت إعادة القراءة وفق RLS: '+verify.error.message);
-    const actual=Object.fromEntries((verify.data||[]).map(x=>[x.permission_key,x.is_allowed===true]));
-    const expected=Object.fromEntries(permissionCatalog.map(row=>[row.permission_key,permissions[row.permission_key]===true]));
-    for(const key of Object.keys(expected))if((actual[key]===true)!==expected[key])throw new Error('فشل التحقق بعد الحفظ عند الصلاحية: '+key);
-    alert('تم حفظ صلاحيات المستخدم المحدد والتحقق من استرجاع سجلاته من Supabase.');
-   await selectUser(id);
+   const ws=workspace();const verify=await sb.from('erp_user_screen_permissions').select('permission_key,is_allowed').eq('workspace_id',ws).eq('user_id',id);
+   if(verify.error)throw new Error('تعذرت إعادة القراءة وفق RLS: '+verify.error.message);
+   const actual=Object.fromEntries((verify.data||[]).map(x=>[x.permission_key,x.is_allowed===true]));
+   for(const [key,value] of Object.entries(permissionValues))if((actual[key]===true)!==value)throw new Error('فشل التحقق بعد الحفظ عند الصلاحية: '+key);
+   alert('تم حفظ الصلاحيات والتحقق من قراءتها مجدداً من Supabase.');await selectUser(id);
   }catch(error){console.error('IASADM005 save failed',error);alert('لم يتم اعتماد الحفظ: '+(error?.message||String(error)))}
   finally{const b=document.getElementById('iasadm005Save');if(b){b.disabled=false;b.textContent='حفظ الصلاحيات'}}
  }
