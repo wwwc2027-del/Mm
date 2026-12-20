@@ -4384,7 +4384,7 @@ function erpPermissionKey(screen,action){return screen==='inventory_issue'?'stoc
 function erpPermissionMatrix(values={},kind='editperm'){
  return '<div class="tablewrap"><table><thead><tr><th>الشاشة</th><th>الصلاحيات</th></tr></thead><tbody>'+ERP_PERMISSION_SCREENS.map(([screen,label,actions])=>'<tr><td><b>'+esc(label)+'</b></td><td>'+actions.map(action=>{const key=erpPermissionKey(screen,action);return '<label style="display:inline-flex;align-items:center;gap:5px;margin:4px 9px"><input type="checkbox" class="'+kind+'" value="'+key+'" '+(values[key]===true?'checked':'')+'> '+ERP_ACTION_LABELS[action]+'</label>'}).join('')+'</td></tr>').join('')+'</tbody></table></div>';
 }
-function usersPage(){
+async function usersPage(){
  if(!isAdmin()){document.getElementById('view').innerHTML='<div class="notice">هذه الصفحة للمدير فقط.</div>';return}
  const {data,error}=await sb.functions.invoke('erp-admin-users',{body:{action:'list_users',workspace_id:currentIsPlatformOwner?currentAdminWorkspaceId:undefined}});
  if(error){document.getElementById('view').innerHTML='<div class="notice">تعذر تحميل المستخدمين: '+esc(error.message)+'</div>';return}
