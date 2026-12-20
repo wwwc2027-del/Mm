@@ -1524,10 +1524,10 @@ function inventoryIssueError(prefix,error){
  console.error(prefix,error);
  alert(prefix+'\nتعذر إتمام العملية. راجع صلاحياتك واتصال النظام ثم حاول مجدداً.');
 }
-function inventoryIssueUser(){return currentUser?.email||currentUser?.phone||currentUser?.id||'المستخدم الحالي'}
+function inventoryIssueUser(){return currentUser?.email||currentUser?.phone||currentAccess?.user_no||currentAccess?.username||'المستخدم الحالي'}
 function inventoryIssueMeta(){
  const n=new Date();
- return {branch:(currentAccess&&(currentAccess.workspace_name||currentAccess.branch_name))||'الفرع الحالي',year:n.getFullYear(),date:n.toLocaleDateString('ar'),user:inventoryIssueUser()};
+ return {branch:(currentAccess&&(currentAccess.branch_name||currentAccess.workspace_name))||'غير محدد',year:currentAccess?.fiscal_year||currentAccess?.fiscalYear||window.currentFiscalYear||n.getFullYear(),date:n.toLocaleDateString('ar'),user:inventoryIssueUser()};
 }
 function inventoryIssueFromCloud(row){
  return {id:row.id,workspaceId:row.workspace_id,issueType:row.issue_type,issueNo:row.issue_no,date:row.issue_date,posted:row.posted,unpostedAt:row.unposted_at||null,unpostedBy:row.unposted_by||null,unpostReason:row.unpost_reason||'',printCount:row.print_count,costCenter:row.cost_center_code||'',costCenterName:row.cost_center_name||'',memo:row.memo||'',referenceNo:row.reference_no||'',beneficiary:row.beneficiary,fromRequest:row.from_request,automatic:row.automatic,documentType:row.document_type||'',documentNo:row.document_no||'',costMethod:row.cost_method,items:(row[INVENTORY_ISSUE_RELATION]||[]).sort((a,b)=>a.line_no-b.line_no).map(x=>({itemCode:x.item_code,itemName:x.item_name,unit:x.unit||'',warehouse:x.warehouse,expiryDate:x.expiry_date||'',batchNo:x.batch_no||'',qty:String(x.quantity)})),createdAt:row.created_at,createdBy:row.created_by,updatedAt:row.updated_at,updatedBy:row.updated_by};
@@ -4139,6 +4139,9 @@ async function journalPage(){
  if(accountsResult.error)throw new Error('تعذر تحميل الحسابات التحليلية: '+accountsResult.error.message);
  if(entriesResult.error)throw new Error('تعذر تحميل سجل القيود: '+entriesResult.error.message);
  window.__iasJournalState={workspaceId:ws,accounts:accountsResult.data||[],entries:entriesResult.data||[],index:0,current:null,lines:[]};
+ let journalContext=inventoryIssueMeta();
+ if(currentAccess?.branch_id){const {data:branch}=await sb.from('erp_branches').select('branch_code,branch_name').eq('id',currentAccess.branch_id).eq('workspace_id',ws).maybeSingle();if(branch)journalContext.branch=[branch.branch_code,branch.branch_name].filter(Boolean).join(' — ')}
+ if(journalContext.branch==='غير محدد'){const {data:workspace}=await sb.from('erp_workspaces').select('name').eq('id',ws).maybeSingle();if(workspace?.name)journalContext.branch=workspace.name}
  const body='<div class="ias-journal-wrap">'+
  '<div class="ias-journal-fields">'+
  '<label>رقم القيد / المسلسل<input id="ijNo" readonly></label>'+
@@ -4158,7 +4161,7 @@ async function journalPage(){
  '<div class="ias-journal-audit" id="ijAuditDetails"></div>'+
  '<div class="ias-journal-list"><div class="panel-title">سجل القيود اليومية</div><div class="tablewrap"><table><thead><tr><th>رقم القيد</th><th>التاريخ</th><th>البيان</th><th>مدين</th><th>دائن</th><th>الحالة</th><th>اختيار</th></tr></thead><tbody id="ijHistory"></tbody></table></div></div>'+
  '</div>';
- const screen=openVoucherModal({title:'الأستاذ العام / عمليات الأستاذ العام / قيود اليومية (IASBLT001)',moduleTitle:'الأستاذ العام',documentTitle:'قيود اليومية (IASBLT001)',context:{...inventoryIssueMeta(),user:inventoryIssueUser()},content:body,actions:[
+ const screen=openVoucherModal({title:'الأستاذ العام / عمليات الأستاذ العام / قيود اليومية (IASBLT001)',moduleTitle:'الأستاذ العام',documentTitle:'قيود اليومية (IASBLT001)',context:{...journalContext,user:inventoryIssueUser()},content:body,actions:[
   ['＋ جديد',"iasJournalNew()",'create'],['تعديل',"iasJournalEdit()",'edit'],['حفظ',"iasJournalSave()",'create'],
   ['حذف',"iasJournalDelete()",'delete'],['طباعة',"iasJournalPrint()",'print'],['ترحيل',"iasJournalPost()",'post'],
   ['إلغاء الترحيل',"iasJournalUnpost()",'unpost'],['الأول',"iasJournalMove('first')",'view'],
@@ -4658,6 +4661,7 @@ async function loadAccess(user){
  await loadCloudData();
 }
 async function enterApp(user,year){
+ window.currentFiscalYear=year;
  document.body.classList.add('authenticated');document.body.classList.remove('logged-out');
  document.getElementById('loginScreen').style.display='none';
  document.getElementById('status').textContent='المستخدم '+(currentIsPlatformOwner?'مالك المنصة':(user.email||user.phone||user.id))+' — السنة '+year+(isAdmin()?' — مدير النظام':'');
