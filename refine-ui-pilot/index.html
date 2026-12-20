@@ -4159,7 +4159,7 @@ async function journalPage(){
  ]);
  if(accountsResult.error)throw new Error('تعذر تحميل الحسابات التحليلية: '+accountsResult.error.message);
  if(entriesResult.error)throw new Error('تعذر تحميل سجل القيود: '+entriesResult.error.message);
- window.__iasJournalState={workspaceId:ws,accounts:accountsResult.data||[],entries:entriesResult.data||[],index:0,current:null,lines:[]};
+ window.__iasJournalState={workspaceId:ws,accounts:accountsResult.data||[],entries:entriesResult.data||[],index:0,current:null,lines:[],editorMode:'create'};
  let journalContext=inventoryIssueMeta();
  if(currentAccess?.branch_id){try{const {data:branch,error:branchError}=await sb.from('erp_branches').select('branch_code,branch_name').eq('id',currentAccess.branch_id).eq('workspace_id',ws).maybeSingle();journalContext.branch=!branchError&&branch?[branch.branch_code,branch.branch_name].filter(Boolean).join(' — '):(currentAccess.branch_name||currentAccess.branch_code||'الفرع غير محدد')}catch(_){journalContext.branch=currentAccess.branch_name||currentAccess.branch_code||'الفرع غير محدد'}}else{journalContext.branch=currentAccess?.branch_name||currentAccess?.branch_code||journalContext.branch||'الفرع غير محدد'}
  const body='<div class="ias-journal-wrap">'+
@@ -4179,12 +4179,12 @@ async function journalPage(){
   '<div class="ias-journal-list"><div class="panel-title">سجل القيود اليومية</div><div class="tablewrap"><table><thead><tr><th>رقم القيد</th><th>التاريخ</th><th>البيان</th><th>مدين</th><th>دائن</th><th>الحالة</th><th>اختيار</th></tr></thead><tbody id="ijHistory"></tbody></table></div></div>'+
   '</div>';
 const screen=openVoucherModal({title:'قيود اليومية (IASBLT001)',moduleTitle:'الأستاذ العام',documentTitle:'قيود اليومية (IASBLT001)',compactHeader:true,context:{...journalContext,user:inventoryIssueUser()},content:body,actions:[
-  ['＋ جديد',"iasJournalNew()",'create'],['تعديل',"iasJournalEdit()",'edit'],['حفظ',"iasJournalSave()",'create'],
+  ['＋ جديد',"iasJournalNew()",'create'],['تعديل',"iasJournalEdit()",'edit'],['حفظ',"iasJournalSave()",'save'],
   ['حذف',"iasJournalDelete()",'delete'],['طباعة',"iasJournalPrint()",'print'],['ترحيل',"iasJournalPost()",'post'],
   ['إلغاء الترحيل',"iasJournalUnpost()",'unpost'],['الأول',"iasJournalMove('first')",'view'],
   ['السابق',"iasJournalMove('prev')",'view'],['التالي',"iasJournalMove('next')",'view'],
   ['الأخير',"iasJournalMove('last')",'view'],['بحث',"iasJournalSearch()",'view']
- ].filter(x=>iasJournalCan(x[2])).map(x=>'<button type="button" onclick="'+x[1]+'">'+x[0]+'</button>').join(''),footer:'',screenClass:'ias-journal-screen',modal:true});
+ ].filter(x=>iasJournalCan(x[2])).map(x=>'<button type="button" data-ias-action="'+x[2]+'" onclick="'+x[1]+'">'+x[0]+'</button>').join(''),footer:'',screenClass:'ias-journal-screen',modal:true});
  if(!screen)return;
  const side=screen.querySelector('.gl-classic-side');
  if(side)side.innerHTML=[
@@ -4193,19 +4193,41 @@ const screen=openVoucherModal({title:'قيود اليومية (IASBLT001)',modul
   ['إلغاء الترحيل',"iasJournalUnpost()",'unpost'],['الأول',"iasJournalMove('first')",'view'],
   ['السابق',"iasJournalMove('prev')",'view'],['التالي',"iasJournalMove('next')",'view'],
   ['الأخير',"iasJournalMove('last')",'view'],['بحث',"iasJournalSearch()",'view'],
-  ].filter(x=>iasJournalCan(x[2])).map(x=>'<button type="button" onclick="'+x[1]+'">'+x[0]+'</button>').join('');
+  ].filter(x=>iasJournalCan(x[2])).map(x=>'<button type="button" data-ias-action="'+x[2]+'" onclick="'+x[1]+'">'+x[0]+'</button>').join('');
  iasJournalNew();
  iasJournalRenderHistory();
+ iasJournalSyncActions();
 }
 function iasJournalCan(action){return currentIsPlatformOwner===true||isAdmin()||hasModuleAction('gl_operations',action)||hasModuleAction('journal',action)||hasModuleAction('accounting',action)||hasModuleAction('iasblt001',action)}
+function iasJournalSyncActions(){
+ const st=window.__iasJournalState;if(!st)return;
+ const e=st.current,mode=st.editorMode||'view',draft=!e||e.status==='draft',has=e&&!!e.id,posted=e?.status==='posted';
+ const allowed={create:iasJournalCan('create'),edit:iasJournalCan('edit'),delete:iasJournalCan('delete'),print:iasJournalCan('print'),post:iasJournalCan('post'),unpost:iasJournalCan('unpost'),view:iasJournalCan('view')};
+ document.querySelectorAll('.ias-journal-screen [data-ias-action]').forEach(b=>{
+  const a=b.dataset.iasAction;let ok=!!allowed[a];
+  if(a==='create')ok=ok&&mode!=='create';
+  if(a==='edit')ok=ok&&has&&draft&&mode==='view';
+  if(a==='save')ok=iasJournalCan(mode==='edit'?'edit':'create')&&(mode==='create'||mode==='edit')&&draft;
+  if(a==='delete')ok=ok&&has&&draft;
+  if(a==='post')ok=ok&&has&&draft;
+  if(a==='unpost')ok=ok&&has&&posted;
+  if(a==='print')ok=ok&&has;
+  if(['first','prev','next','last','search'].includes(a))ok=ok&&st.entries.length>0;
+  b.disabled=!ok;b.setAttribute('aria-disabled',String(!ok));
+ });
+ const locked=mode==='view'&&!!e || (mode==='view'&&!e);
+ ['ijDate','ijManual','ijDocType','ijRef','ijBeneficiary','ijMemo'].forEach(id=>{const el=document.getElementById(id);if(el)el.disabled=locked;});
+ document.querySelectorAll('#ijLines input').forEach(el=>el.disabled=locked);
+ const add=document.querySelector('.ias-journal-line-tools button');if(add)add.disabled=locked;
+}
 function iasJournalNew(){
  const st=window.__iasJournalState;if(!st)return;
- st.current=null;st.lines=[{},{}];
+ st.current=null;st.editorMode='create';st.lines=[{},{}];
  const set=(id,v)=>{const e=document.getElementById(id);if(e)e.value=v??''};
- const max=st.entries.reduce((n,x)=>Math.max(n,Number(String(x.journal_no||'').replace(/\D/g,''))||0),0);
+ const max=st.entries.reduce((n,x)=>Math.max(n,Number(String(x.journal_no||'').replace(/\\D/g,''))||0),0);
  set('ijNo','JV-'+String(max+1).padStart(6,'0'));set('ijDate',new Date().toISOString().slice(0,10));
  ['ijManual','ijDocType','ijRef','ijBeneficiary','ijMemo'].forEach(id=>set(id,''));
- set('ijStatus','مسودة جديدة');iasJournalRenderLines();iasJournalTotals();iasJournalAudit();
+ set('ijStatus','مسودة جديدة');iasJournalRenderLines();iasJournalTotals();iasJournalAudit();iasJournalSyncActions();
 }
 function iasJournalRenderLines(){
  const st=window.__iasJournalState,body=document.getElementById('ijLines');if(!st||!body)return;
@@ -4247,34 +4269,46 @@ async function iasJournalRpc(action,entry,lines=[],reason=null){
  return data;
 }
 async function iasJournalSave(){
- if(!iasJournalCan(window.__iasJournalState?.current?'edit':'create')||!chartCan('view'))return alert('لا تملك صلاحية حفظ هذا القيد.');
+ const st=window.__iasJournalState,mode=st?.editorMode||'view';
+ if(!st||!['create','edit'].includes(mode))return alert('اضغط جديد أو تعديل قبل الحفظ.');
+ if(!iasJournalCan(mode==='create'?'create':'edit')||!chartCan('view'))return alert('لا تملك صلاحية حفظ هذا القيد.');
+ if(mode==='edit'&&(!st.current||st.current.status!=='draft'))return alert('التعديل مسموح للمسودات فقط.');
  const e=iasJournalRead(),lines=e.lines;
  if(!e.journal_no||!e.journal_date)return alert('رقم القيد والتاريخ مطلوبان.');
- if(lines.length<2||lines.some(l=>!l.account_code||!window.__iasJournalState.accounts.some(a=>a.account_code===l.account_code)))return alert('اختر حسابات تحليلية نشطة وصالحة لجميع السطور.');
+ if(lines.length<2||lines.some(l=>!l.account_code||!st.accounts.some(a=>a.account_code===l.account_code)))return alert('اختر حسابات تحليلية نشطة وصالحة لجميع السطور.');
  if(lines.some(l=>l.debit<0||l.credit<0||(l.debit>0)===(l.credit>0)))return alert('يجب إدخال مدين أو دائن فقط لكل سطر وبقيمة موجبة.');
  const dr=lines.reduce((n,l)=>n+l.debit,0),cr=lines.reduce((n,l)=>n+l.credit,0);
  if(dr<=0||Math.abs(dr-cr)>.001)return alert('لا يمكن حفظ القيد؛ إجمالي المدين والدائن يجب أن يتساويا وأن يكونا أكبر من صفر.');
- try{const result=await iasJournalRpc('save',e,lines);window.__iasJournalState.current={...e,id:result.id,status:'draft',modified_count:(window.__iasJournalState.current?.modified_count||0)+(e.id?1:0)};await iasJournalRefresh();alert('تم حفظ القيد كمسودة.');}
- catch(err){alert('تعذر حفظ القيد: '+err.message)}
+ try{
+  const result=await iasJournalRpc('save',e,lines);
+  st.current={...e,id:result.id,status:'draft'};
+  st.editorMode='view';
+  await iasJournalRefresh();
+  alert('تم حفظ القيد كمسودة.');
+ }catch(err){alert('تعذر حفظ القيد: '+err.message)}
 }
 async function iasJournalRefresh(){
- const st=window.__iasJournalState;
- const {data,error}=await sb.from('gl_journal_entries').select('id,journal_no,journal_date,description,status,total_debit,total_credit,manual_no,document_type,reference_no,beneficiary,branch_id,modified_count,last_modified_at,last_modified_by,print_count,last_printed_at,last_printed_by,created_by').eq('workspace_id',st.workspaceId).eq('source_type','manual_journal').order('journal_date',{ascending:false}).limit(300);
- if(error)throw error;st.entries=data||[];iasJournalRenderHistory();
- const cur=st.current&&st.entries.find(x=>x.id===st.current.id);if(cur)await iasJournalLoad(cur.id);
+ const st=window.__iasJournalState;if(!st)return;
+ const keepId=st.current?.id||null;
+ const {data,error}=await sb.from('gl_journal_entries').select('id,journal_no,journal_date,description,status,total_debit,total_credit,manual_no,document_type,reference_no,beneficiary,branch_id,modified_count,last_modified_at,last_modified_by,print_count,last_printed_at,last_printed_by,created_by,workspace_id').eq('workspace_id',st.workspaceId).eq('source_type','manual_journal').order('journal_date',{ascending:false}).limit(300);
+ if(error)throw error;
+ st.entries=data||[];iasJournalRenderHistory();
+ if(keepId&&st.entries.some(x=>x.id===keepId))await iasJournalLoad(keepId);
+ else if(!keepId)iasJournalSyncActions();
 }
 function iasJournalRenderHistory(){
  const st=window.__iasJournalState,body=document.getElementById('ijHistory');if(!st||!body)return;
  body.innerHTML=st.entries.map(x=>'<tr><td>'+esc(x.journal_no)+'</td><td>'+esc(x.journal_date)+'</td><td>'+esc(x.description||'')+'</td><td class="num">'+Number(x.total_debit||0).toFixed(2)+'</td><td class="num">'+Number(x.total_credit||0).toFixed(2)+'</td><td>'+esc(x.status)+'</td><td><button type="button" onclick="iasJournalLoad(\''+x.id+'\')">فتح</button></td></tr>').join('')||'<tr><td colspan="7" class="empty">لا توجد قيود محفوظة في قاعدة البيانات</td></tr>';
 }
 async function iasJournalLoad(id){
- const st=window.__iasJournalState,entry=st.entries.find(x=>x.id===id);if(!entry)return;
+ const st=window.__iasJournalState,entry=st?.entries.find(x=>x.id===id);if(!entry)return;
  const {data,error}=await sb.from('gl_journal_lines').select('line_no,account_code,description,debit,credit,cost_center_code').eq('journal_entry_id',id).order('line_no');
  if(error)return alert('تعذر تحميل سطور القيد: '+error.message);
- st.current=entry;st.lines=(data||[]).map(l=>({account_code:l.account_code,account_name:st.accounts.find(a=>a.account_code===l.account_code)?.account_name||'',description:l.description,debit:l.debit,credit:l.credit}));
- const set=(id,v)=>{const e=document.getElementById(id);if(e)e.value=v??''};
+ st.current=entry;st.editorMode='view';
+ st.lines=(data||[]).map(l=>({account_code:l.account_code,account_name:st.accounts.find(a=>a.account_code===l.account_code)?.account_name||'',description:l.description,debit:l.debit,credit:l.credit}));
+ const set=(id,v)=>{const el=document.getElementById(id);if(el)el.value=v??''};
  set('ijNo',entry.journal_no);set('ijDate',entry.journal_date);set('ijManual',entry.manual_no);set('ijDocType',entry.document_type);set('ijRef',entry.reference_no);set('ijBeneficiary',entry.beneficiary);set('ijMemo',entry.description);
- iasJournalRenderLines();iasJournalTotals();iasJournalAudit();
+ iasJournalRenderLines();iasJournalTotals();iasJournalAudit();iasJournalSyncActions();
 }
 function iasJournalAudit(){
  const e=window.__iasJournalState?.current,meta=document.getElementById('ijAuditMeta'),details=document.getElementById('ijAuditDetails');
@@ -4283,32 +4317,63 @@ function iasJournalAudit(){
  const set=(id,v)=>{const n=document.getElementById(id);if(n)n.textContent=v??'—'};
  set('ijFooterModified',e?.modified_count||0);set('ijFooterModifiedAt',e?.last_modified_at?new Date(e.last_modified_at).toLocaleString('ar'):'—');set('ijFooterModifiedBy',e?.last_modified_by||'—');set('ijFooterPrintCount',e?.print_count||0);set('ijFooterPrintedAt',e?.last_printed_at?new Date(e.last_printed_at).toLocaleString('ar'):'—');set('ijFooterPrintedBy',e?.last_printed_by||'—');
 }
-function iasJournalEdit(){const e=window.__iasJournalState?.current;if(!e)return alert('اختر قيداً أولاً.');if(e.status!=='draft')return alert('لا يمكن تعديل قيد مرحّل.');if(!iasJournalCan('edit'))return alert('لا تملك صلاحية التعديل.');}
+function iasJournalEdit(){
+ const st=window.__iasJournalState,e=st?.current;
+ if(!e)return alert('اختر قيداً أولاً.');
+ if(e.status!=='draft')return alert('لا يمكن تعديل قيد مرحّل أو معكوس.');
+ if(!iasJournalCan('edit'))return alert('لا تملك صلاحية التعديل.');
+ st.editorMode='edit';iasJournalSyncActions();
+}
 async function iasJournalDelete(){
- const e=window.__iasJournalState?.current;if(!e)return alert('اختر قيداً أولاً.');if(!confirm('حذف مسودة القيد '+e.journal_no+'؟'))return;
- try{await iasJournalRpc('delete',{id:e.id,workspace_id:e.workspace_id});iasJournalNew();await iasJournalRefresh()}catch(err){alert('تعذر الحذف: '+err.message)}
+ const st=window.__iasJournalState,e=st?.current;
+ if(!e)return alert('اختر قيداً أولاً.');
+ if(e.status!=='draft')return alert('الحذف مسموح للمسودات فقط.');
+ if(!iasJournalCan('delete'))return alert('لا تملك صلاحية حذف القيود.');
+ if(!confirm('حذف مسودة القيد '+e.journal_no+'؟'))return;
+ try{await iasJournalRpc('delete',{id:e.id,workspace_id:st.workspaceId});st.current=null;st.editorMode='view';await iasJournalRefresh();iasJournalNew();}
+ catch(err){alert('تعذر الحذف: '+err.message)}
 }
 async function iasJournalPost(){
- const e=window.__iasJournalState?.current;if(!e)return alert('احفظ القيد أولاً.');if(!iasJournalCan('post')||!chartCan('view'))return alert('لا تملك صلاحية ترحيل قيود الأستاذ العام أو الوصول للحسابات.');const dr=Number(e.total_debit)||0,cr=Number(e.total_credit)||0;if(dr<=0||Math.abs(dr-cr)>.001)return alert('ممنوع الترحيل: إجمالي المدين والدائن غير متساويين أو يساويان صفراً.');
- try{await iasJournalRpc('post',{id:e.id,workspace_id:window.__iasJournalState.workspaceId});await iasJournalRefresh();alert('تم ترحيل القيد.')}catch(err){alert('تعذر الترحيل: '+err.message)}
+ const st=window.__iasJournalState,e=st?.current;
+ if(!e)return alert('احفظ القيد أولاً.');
+ if(e.status!=='draft')return alert('لا يمكن ترحيل إلا قيد مسودة.');
+ if(!iasJournalCan('post')||!chartCan('view'))return alert('لا تملك صلاحية ترحيل قيود الأستاذ العام أو الوصول للحسابات.');
+ const dr=Number(e.total_debit)||0,cr=Number(e.total_credit)||0;
+ if(dr<=0||Math.abs(dr-cr)>.001)return alert('ممنوع الترحيل: إجمالي المدين والدائن غير متساويين أو يساويان صفراً.');
+ try{await iasJournalRpc('post',{id:e.id,workspace_id:st.workspaceId});await iasJournalRefresh();alert('تم ترحيل القيد.')}
+ catch(err){alert('تعذر الترحيل: '+err.message)}
 }
 async function iasJournalUnpost(){
- const e=window.__iasJournalState?.current;if(!e)return alert('اختر قيداً مرحّلاً.');if(!iasJournalCan('unpost')||!chartCan('view'))return alert('لا تملك صلاحية إلغاء ترحيل قيود الأستاذ العام أو الوصول للحسابات.');
+ const st=window.__iasJournalState,e=st?.current;
+ if(!e||e.status!=='posted')return alert('اختر قيداً مرحّلاً.');
+ if(!iasJournalCan('unpost')||!chartCan('view'))return alert('لا تملك صلاحية إلغاء ترحيل قيود الأستاذ العام أو الوصول للحسابات.');
  const reason=prompt('أدخل سبب إلغاء الترحيل (5 أحرف على الأقل):');if(!reason)return;
- try{await iasJournalRpc('unpost',{id:e.id,workspace_id:window.__iasJournalState.workspaceId},[],reason);await iasJournalRefresh();alert('تم إنشاء قيد عكسي وإلغاء حالة ترحيل القيد الأصلي.')}catch(err){alert('تعذر إلغاء الترحيل: '+err.message)}
+ try{await iasJournalRpc('unpost',{id:e.id,workspace_id:st.workspaceId},[],reason);await iasJournalRefresh();alert('تم إنشاء قيد عكسي وإلغاء حالة ترحيل القيد الأصلي.')}
+ catch(err){alert('تعذر إلغاء الترحيل: '+err.message)}
 }
 async function iasJournalPrint(){
- const e=window.__iasJournalState?.current;if(!e)return alert('اختر قيداً أولاً.');
- try{await iasJournalRpc('print',{id:e.id,workspace_id:window.__iasJournalState.workspaceId});await iasJournalRefresh();window.print()}catch(err){alert('تعذر تسجيل الطباعة: '+err.message)}
+ const st=window.__iasJournalState,e=st?.current;
+ if(!e)return alert('اختر قيداً أولاً.');
+ if(!iasJournalCan('print'))return alert('لا تملك صلاحية الطباعة.');
+ try{await iasJournalRpc('print',{id:e.id,workspace_id:st.workspaceId});await iasJournalRefresh();window.print()}
+ catch(err){alert('تعذر تسجيل الطباعة: '+err.message)}
 }
-function iasJournalMove(which){
+async function iasJournalMove(which){
  const st=window.__iasJournalState;if(!st?.entries.length)return;
  let i=st.entries.findIndex(x=>x.id===st.current?.id);
- if(which==='first')i=st.entries.length-1;else if(which==='last')i=0;else if(which==='prev')i=Math.min(st.entries.length-1,Math.max(0,i+1));else i=Math.max(0,i-1);
- iasJournalLoad(st.entries[i].id);
+ if(i<0)i=0;
+ if(which==='first')i=st.entries.length-1;
+ else if(which==='last')i=0;
+ else if(which==='prev')i=Math.min(st.entries.length-1,i+1);
+ else i=Math.max(0,i-1);
+ await iasJournalLoad(st.entries[i].id);
 }
-function iasJournalSearch(){const q=prompt('ابحث برقم القيد أو البيان:');if(!q)return;const st=window.__iasJournalState,x=st.entries.find(e=>(e.journal_no+' '+(e.description||'')).toLowerCase().includes(q.toLowerCase()));if(x)iasJournalLoad(x.id);else alert('لا توجد نتيجة مطابقة.')}
-
+async function iasJournalSearch(){
+ const q=prompt('ابحث برقم القيد أو البيان:');if(!q)return;
+ const st=window.__iasJournalState,needle=q.trim().toLowerCase();
+ const x=st.entries.find(e=>(String(e.journal_no||'')+' '+(e.description||'')).toLowerCase().includes(needle));
+ if(x)await iasJournalLoad(x.id);else alert('لا توجد نتيجة مطابقة.');
+}
 function addLine(){let body=document.getElementById('lineRows');if(!body)return;let i=body.children.length;let tr=document.createElement('tr');tr.innerHTML=`<td>${i+1}</td><td><select class="lcode">${opts()}</select></td><td><input class="lmemo" placeholder="البيان"></td><td><select class="lcostcenter"><option value="">— بدون مركز —</option>${glSetupData().costCenters.filter(c=>!c.stopped).map(c=>'<option value="'+esc(c.code)+'">'+esc(c.code+' — '+c.name)+'</option>').join('')}</select></td><td><select class="lcurrency"><option value="">— اختر العملة —</option></select></td><td><input class="lforeign num" type="number" min="0" step=".01" value="0" oninput="journalLineSync(this.closest('tr'),'foreign')"></td><td><input class="lrate num" type="number" min="0" step="0.000001" value="1" oninput="journalLineSync(this.closest('tr'),'rate')"></td><td><select class="lside" onchange="journalLineSync(this.closest('tr'),'side')"><option value="dr">مدين</option><option value="cr">دائن</option></select></td><td><input class="ldr num" type="number" min="0" step=".01" value="0" oninput="journalLineSync(this.closest('tr'),'local-dr')"></td><td><input class="lcr num" type="number" min="0" step=".01" value="0" oninput="journalLineSync(this.closest('tr'),'local-cr')"></td><td class="no-print"><button onclick="this.closest('tr').remove();totals()">×</button></td>`;body.appendChild(tr);tr.querySelector('.lcode').addEventListener('change',()=>journalLineCurrencyChanged(tr,true));tr.querySelector('.lcurrency').addEventListener('change',()=>journalLineCurrencyChanged(tr,false));journalLineCurrencyChanged(tr,true);totals()}
 function validateJournalData(j){if(!j||!String(j.no||'').trim())return 'رقم القيد مطلوب';if(!j.date)return 'تاريخ القيد مطلوب';const fy=(glSetupData().fiscalPeriods||[]).find(x=>j.date>=x.startDate&&j.date<=x.endDate);if(glSetupData().fiscalPeriods.length&&(!fy||fy.status==='مقفلة'))return 'تاريخ القيد خارج سنة مالية مفتوحة أو ضمن سنة مقفلة';if(fy?.periods?.length){const period=fy.periods.find(p=>j.date>=p.start&&j.date<=p.end);if(!period)return 'تاريخ القيد لا يقع ضمن فترة مالية معرفة';if(period.status==='مقفلة')return 'لا يمكن حفظ أو ترحيل قيد داخل فترة مالية مقفلة';}if(!Array.isArray(j.lines)||j.lines.length<2)return 'القيد يحتاج سطرين على الأقل';let dr=0,cr=0;for(const l of j.lines){const d=Number(l.dr),c=Number(l.cr);if(!Number.isFinite(d)||!Number.isFinite(c)||d<0||c<0||(d>0)===(c>0))return 'يوجد سطر بمبلغ غير صالح؛ أدخل مديناً أو دائناً فقط وبقيمة غير سالبة';const a=leafAccounts().find(x=>x.code===l.code);if(!a)return 'استخدم الحسابات التحليلية الموجودة فقط؛ الحسابات الرئيسية لا تقبل الترحيل';let parentCode=a.parent,parentGuard=0;while(parentCode&&parentGuard++<20){const parentAccount=account(parentCode);if(!parentAccount)return 'الحساب '+a.code+' مرتبط بحساب رئيسي مفقود '+parentCode+' في الدليل؛ لا يمكن ترحيل هذا الطرف حتى تصحيح مرجع الدليل من المصدر المعتمد.';parentCode=parentAccount.parent||'';}if(parentGuard>=20)return 'يوجد تسلسل غير سليم أو حلقة في شجرة الحسابات.';const setup=glSetupData(),centerCode=l.costCenterCode||'',center=centerCode?setup.costCenters.find(x=>x.code===centerCode&&!x.stopped):null;if(centerCode&&!center)return 'مركز التكلفة غير معرف أو موقوف';if((setup.general.costCenterMode==='mandatory'||setup.ledger.linkAccountsToCenters)&&!centerCode)return 'اختيار مركز التكلفة إلزامي حسب متغيرات الأستاذ العام';if(setup.general.costCenterMode==='disabled'&&centerCode)return 'مراكز التكلفة غير مفعلة في متغيرات الأستاذ العام';if(center&&(center.postingMode==='حسابات الأرباح والخسائر فقط'||setup.general.costCenterMode==='pl-only')&&!isProfitLossAccount(a))return 'هذا المركز مخصص لحسابات الأرباح والخسائر فقط؛ لا يمكن ربطه بهذا الحساب وفق تصنيف التقرير.';const effectiveCurrencyCode=l.currencyCode||accountCurrency(a)?.code||glSetupData().currencies.find(x=>x.isLocal)?.code,currency=glSetupData().currencies.find(x=>x.code===effectiveCurrencyCode);if(!currency)return 'حدد عملة صحيحة لكل سطر';if(!currency.isLocal){if(glSetupData().ledger.useForeignCurrencies===false)return 'استخدام العملات الأجنبية غير مفعل في متغيرات الأستاذ العام';if(!Number.isFinite(Number(l.foreignAmount??(d+c)))||Number(l.foreignAmount??(d+c))<=0)return 'أدخل مبلغاً موجباً بالعملة الأجنبية';if(!Number.isFinite(Number(l.exchangeRate??1))||Number(l.exchangeRate??1)<=0)return 'سعر التحويل غير صالح';if(l.rateOverride){if((Number(currency.rateMin)>0&&Number(l.exchangeRate)<Number(currency.rateMin))||(Number(currency.rateMax)>0&&Number(l.exchangeRate)>Number(currency.rateMax)))return 'سعر التحويل خارج الحد الأدنى أو الأعلى المحدد للعملة';}else{const rate=currencyRateAt(l.currencyCode||currency.code,j.date);if(rate==null)return 'لا يوجد سعر صرف ساري لهذه العملة بتاريخ القيد';if(Math.abs(Number(l.exchangeRate??1)-rate)>.0000001)return 'سعر الصرف لا يطابق السعر الساري في تاريخ القيد';}const tolerance=Math.max(.000001,Math.pow(10,-Number(glSetupData().ledger.decimalPlaces??2))/2+.000001),calculatedLocal=roundLocalAmount(Number(l.foreignAmount??(d+c))*Number(l.exchangeRate??1));if(Math.abs(calculatedLocal-(d+c))>tolerance||Math.abs(Number(l.localAmount??(d+c))-(d+c))>tolerance)return 'المبلغ المحلي لا يطابق المبلغ الأجنبي وسعر التحويل';}else if(Math.abs(Number(l.exchangeRate??1)-1)>.0000001||Math.abs(Number(l.foreignAmount??(d+c))-(d+c))>Math.max(.000001,Math.pow(10,-Number(glSetupData().ledger.decimalPlaces??2))/2+.000001)||Math.abs(Number(l.localAmount??(d+c))-(d+c))>Math.max(.000001,Math.pow(10,-Number(glSetupData().ledger.decimalPlaces??2))/2+.000001))return 'سعر أو مبلغ العملة المحلية غير صحيح';dr+=d;cr+=c}if(Math.abs(dr-cr)>.001)return 'القيد غير متوازن: يجب تساوي المدين والدائن بالعملة المحلية';return ''}function saveJournal(){let lines=[...document.querySelectorAll('#lineRows tr')].map(r=>{const code=r.querySelector('.lcode').value,currencyCode=r.querySelector('.lcurrency').value,foreignAmount=Number(r.querySelector('.lforeign').value)||0,exchangeRate=Number(r.querySelector('.lrate').value)||0,dr=Number(r.querySelector('.ldr').value),cr=Number(r.querySelector('.lcr').value);return {code,memo:r.querySelector('.lmemo').value,costCenterCode:r.querySelector('.lcostcenter').value||null,dr,cr,currencyCode,foreignAmount,exchangeRate,localAmount:dr+cr,localAmountOverride:!!r.dataset.localOverride,rateOverride:!!r.dataset.rateOverride}}).filter(l=>l.dr!==0||l.cr!==0||l.foreignAmount!==0);let no=val('jNo').trim(),date=val('jDate'),voucherTypeCode=val('jVoucherType'),voucher=glSetupData().voucherTypes.find(x=>x.code===voucherTypeCode);if(!date)return alert('تاريخ القيد مطلوب');if(!voucher)return alert('اختر نوع وثيقة معرفاً.');if(!no)return alert('رقم القيد مطلوب');if(db.journals.some(j=>j.no===no)||db.cash.some(x=>x.no===no))return alert('رقم الوثيقة مستخدم مسبقاً في القيود أو سندات القبض والصرف');if(no!==voucherNumberPreview(voucher))return alert('رقم القيد لا يطابق التسلسل الحالي لنوع الوثيقة؛ أعد اختيار نوع الوثيقة.');let candidate={no,date,lines};let error=validateJournalData(candidate);if(error)return alert(error);let dr=lines.reduce((sum,l)=>sum+l.dr,0);db.journals.push({id:crypto.randomUUID(),no,date,voucherTypeCode,memo:val('jMemo').trim(),lines,total:dr,posted:false});if(voucher.sequenceMode==='موحد')glSetupData().voucherSequence=(Number(glSetupData().voucherSequence)||1)+1;else voucher.nextNumber=(Number(voucher.nextNumber)||1)+1;save();journalPage();alert('تم حفظ القيد كمسودة. قم بترحيله بعد المراجعة.')}
 function postJournal(id){
