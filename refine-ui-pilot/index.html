@@ -3504,6 +3504,9 @@ function classicUnavailableScreen(title,screenId,reason){
  operationalModuleClassicDecorate(title,screenId,'stores');window.currentPage='stores';
 }
 function classicMenuDispatch(button){
+ // All user-administration menu leaves must open the implemented users screen;
+ // do not route them to the generic unfinished-screen fallback.
+ if(button.dataset.page==='users')return showPage('users');
  const label=button.textContent.trim(),setup=button.dataset.setupMaster,list=button.dataset.setupList;
  if(setup==='customerAccounts'||setup==='supplierAccounts'||setup==='inventoryAccounts')return showPage('glSetup');
  if(setup==='customers')return classicOperationalListPage('sales','customers','IASSAL001');
