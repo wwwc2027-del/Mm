@@ -739,6 +739,26 @@ nav details button:before{color:#168ba2}
 @media(max-width:600px){.coa-edit-screen .coa-edit-head-actions{grid-column:1/-1;grid-row:auto;justify-content:space-between}.coa-edit-screen .gl-classic-head-meta span{flex:1 1 145px;font-size:11px}.coa-edit-screen .coa-edit-actions{padding:7px;gap:7px}.coa-edit-screen .coa-edit-actions>div{width:100%}.coa-edit-screen .coa-edit-actions button{flex:1;min-width:0}.coa-edit-screen .coa-edit-dirty{width:100%}}
 </style>
 
+<style id="voucher-shell-shared-css">
+.gl-voucher-modal-host{position:fixed!important;inset:0!important;z-index:10000!important;width:100vw!important;height:100dvh!important;overflow:hidden!important;background:#dce8f2!important}
+.gl-voucher-shell{position:relative!important;width:100%!important;height:100%!important;min-height:0!important;max-width:none!important;margin:0!important;border:0!important;border-radius:0!important;display:flex!important;flex-direction:column!important;overflow:hidden!important;background:#dce8f2!important}
+.gl-voucher-shell .gl-classic-head{flex:0 0 auto!important;display:grid!important;grid-template-columns:minmax(220px,1fr) minmax(220px,1fr) minmax(220px,1fr)!important;align-items:center!important;gap:8px!important;padding:7px 12px!important;background:#294965!important;color:#fff!important}
+.gl-voucher-shell .gl-classic-head-meta{display:flex!important;flex-wrap:wrap!important;gap:5px 9px!important;color:#fff!important;font-weight:700!important}
+.gl-voucher-shell .gl-classic-head-meta span{background:#183750!important;color:#fff!important;border:1px solid #8ba8be!important;padding:4px 7px!important}
+.gl-voucher-shell .gl-classic-head-title{text-align:center!important;color:#fff!important;font-weight:800!important}
+.gl-voucher-shell .gl-classic-head-title b{color:#fff!important}
+.gl-voucher-shell .voucher-window-controls{flex:0 0 auto!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:8px!important;padding:5px 9px!important;background:#d5e2ed!important;border-bottom:1px solid #91a9bc!important;color:#183a55!important}
+.gl-voucher-shell .voucher-window-controls>div{display:flex!important;gap:6px!important}
+.gl-voucher-shell .voucher-window-controls button{min-width:42px!important;min-height:32px!important;border:1px solid #829bad!important;background:#fff!important;color:#173a55!important;font-weight:700!important}
+.gl-voucher-shell .gl-classic-work{flex:1 1 auto!important;min-height:0!important;display:flex!important;flex-direction:row!important;overflow:hidden!important}
+.gl-voucher-shell .gl-classic-content{flex:1 1 auto!important;min-width:0!important;min-height:0!important;overflow:auto!important;padding:7px!important}
+.gl-voucher-shell .gl-classic-side{flex:0 0 112px!important;width:112px!important;min-width:112px!important;overflow:auto!important;display:flex!important;flex-direction:column!important;gap:4px!important;padding:6px!important;background:#e6edf3!important}
+.gl-voucher-shell .gl-classic-side button{min-height:35px!important;padding:5px!important;border:1px solid #91a6b8!important;background:#fff!important;color:#183a55!important;font-weight:700!important}
+.gl-voucher-shell .gl-classic-foot{position:relative!important;z-index:2!important;flex:0 0 auto!important;display:flex!important;flex-wrap:wrap!important;justify-content:space-between!important;gap:5px 12px!important;padding:6px 9px!important;background:#263d52!important;color:#fff!important;border-top:2px solid #7194ae!important;font-size:11px!important}
+.gl-voucher-shell .gl-classic-foot>div{display:flex!important;flex-wrap:wrap!important;gap:5px 12px!important}
+.gl-voucher-shell .gl-classic-foot span{color:#fff!important}
+@media(max-width:700px){.gl-voucher-shell .gl-classic-head{grid-template-columns:1fr 1fr!important;padding:5px!important}.gl-voucher-shell .gl-classic-head-title{grid-column:1/-1!important;grid-row:1!important}.gl-voucher-shell .gl-classic-head-meta{font-size:11px!important}.gl-voucher-shell .gl-classic-work{flex-direction:column!important;overflow:auto!important}.gl-voucher-shell .gl-classic-content{overflow:visible!important}.gl-voucher-shell .gl-classic-side{flex:0 0 auto!important;width:100%!important;min-width:0!important;max-height:110px!important;overflow:auto!important;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;order:2!important}.gl-voucher-shell .gl-classic-side button{min-width:0!important;font-size:11px!important}.gl-voucher-shell .gl-classic-foot{position:relative!important}}
+</style>
 <style id="iasblt001-classic-screen">
 /* IASBLT001 — compact Onyx-style master/detail window */
 .ias-journal-screen{position:fixed!important;inset:0!important;z-index:30!important;width:100vw!important;max-width:none!important;height:100dvh!important;max-height:100dvh!important;margin:0!important;border:0!important;border-radius:0!important;display:flex!important;flex-direction:column!important;overflow:hidden!important;background:#dce8f2!important}
@@ -1603,17 +1623,33 @@ async function inventoryIssuePage(){
   console.error('IASINVT003 initial load failed',e);
  }
 }
+
+// Shared voucher frame used by IASINVT003 and IASBLT001. Document-specific logic stays outside this shell.
+function VoucherShell(cfg){
+ const m=cfg.context||inventoryIssueMeta();
+ const title=cfg.title||((cfg.moduleTitle||'')+' / '+(cfg.documentTitle||''));
+ const context='<span>الفرع: '+esc(m.branch||'—')+'</span><span>السنة: '+esc(m.year||new Date().getFullYear())+'</span><span>التاريخ: '+esc(m.date||'—')+'</span><span>المستخدم: '+esc(m.user||'—')+'</span>';
+ return '<section class="gl-classic-screen gl-voucher-shell '+(cfg.screenClass||'')+'">'+
+ '<header class="gl-classic-head"><div class="gl-classic-head-meta ii-head-right">'+context+'</div><div class="gl-classic-head-title">'+esc(cfg.moduleTitle||title)+'<br><b>'+esc(cfg.documentTitle||'')+'</b></div><div class="gl-classic-head-meta ii-head-left">'+esc(title)+'</div></header>'+
+ '<div class="voucher-window-controls"><strong>'+esc(title)+'</strong><div><button type="button" onclick="closeModal()">رجوع</button><button type="button" aria-label="إغلاق" onclick="closeModal()">×</button></div></div>'+
+ '<div class="gl-classic-work"><main class="gl-classic-content">'+(cfg.content||'')+'</main><aside class="gl-classic-side" aria-label="عمليات السند">'+(cfg.actions||'')+'</aside></div>'+
+ '<footer class="gl-classic-foot">'+(cfg.footer||'')+'</footer></section>';
+}
+function openVoucherModal(cfg){
+ if(!Array.isArray(window.__ofuqFullScreenStack))window.__ofuqFullScreenStack=[];
+ const view=document.getElementById('view'),saved=[...view.children].map(el=>({el,hidden:el.hidden}));
+ saved.forEach(x=>x.el.hidden=true);
+ const screen=document.createElement('div');screen.className='gl-voucher-modal-host';screen.innerHTML=VoucherShell(cfg);
+ view.appendChild(screen);window.__ofuqFullScreenStack.push({screen,saved,previousTitle:document.getElementById('pageTitle')?.textContent});
+ document.getElementById('modal')?.classList.remove('show');
+ return screen.querySelector('.gl-voucher-shell');
+}
+
 function inventoryIssueShell(content,status='جاهز',fullscreen=false){
  const m=inventoryIssueMeta();
  const canCreate=inventoryIssueCan('stock_issue_create'),canEdit=inventoryIssueCan('stock_issue_edit'),canDelete=inventoryIssueCan('stock_issue_delete'),canPrint=inventoryIssueCan('stock_issue_print'),canPost=inventoryIssueCan('stock_issue_post');
  const canSave=inventoryIssueDraft?.id?canEdit:canCreate;
- return '<section class="gl-classic-screen gl-inventory-issue'+(fullscreen?' gl-inventory-issue-fullscreen':'')+'">'+
- '<header class="gl-classic-head">'+
- '<div class="gl-classic-head-meta ii-head-right"><span>الفرع: '+esc(m.branch)+'</span><span>المستخدم: '+esc(m.user)+'</span></div>'+
- '<div class="gl-classic-head-title">نظام المخزون<br><b>أمر الصرف المخزني</b></div>'+
- '<div class="gl-classic-head-meta ii-head-left"><span>السنة: '+m.year+'</span><span>التاريخ: '+esc(m.date)+'</span></div></header>'+
- '<div class="gl-classic-work"><main class="gl-classic-content">'+content+'</main>'+
- '<aside class="gl-classic-side" aria-label="أدوات أمر الصرف">'+
+ const actions=<aside class="gl-classic-side" aria-label="أدوات أمر الصرف">'+
  '<button title="إضافة" '+(canCreate?'':'disabled ')+'onclick="inventoryIssueNew()">＋<small>إضافة</small></button>'+
  '<button title="تعديل" '+(canEdit?'':'disabled ')+'onclick="inventoryIssueEdit()">✎<small>تعديل</small></button>'+
  '<button title="حذف" '+(canDelete?'':'disabled ')+'onclick="inventoryIssueDelete()" style="background:#c62828!important;background-image:linear-gradient(180deg,#ef5350,#c62828)!important;color:#fff!important;border:1px solid #8f1717!important"><span style="color:#fff!important">✕</span><small style="color:#fff!important">حذف</small></button>'+
@@ -1630,8 +1666,9 @@ function inventoryIssueShell(content,status='جاهز',fullscreen=false){
  '<button title="طباعة" '+(canPrint?'':'disabled ')+'onclick="inventoryIssuePrint()">▤<small>طباعة</small></button>'+
  '<button class="success" title="ترحيل مخزني" data-ii-post onclick="inventoryIssuePost()" '+((!canPost||!inventoryIssueDraft?.id||inventoryIssueDraft?.posted||inventoryIssueSaving||inventoryIssuePosting||['إدخال','تعديل'].includes(inventoryIssueEditorMode))?'disabled':'')+'>⇧<small>ترحيل</small></button>'+
  (hasPermission('stock_issue_unpost')?'<button class="danger" title="إلغاء الترحيل" data-ii-unpost onclick="inventoryIssueUnpost()" '+((!inventoryIssueDraft?.id||!inventoryIssueDraft?.posted||inventoryIssueSaving||inventoryIssuePosting)?'disabled':'')+'>↶<small>إلغاء الترحيل</small></button>':'')+
- '</aside></div>'+
- '<footer class="gl-classic-foot"><div><span>تاريخ الإدخال: '+esc(inventoryIssueDraft?.createdAt||'—')+'</span><span>تاريخ آخر تعديل: '+esc(inventoryIssueDraft?.updatedAt||'—')+'</span></div><div><span>مدخل السجل: '+esc(inventoryIssueDraft?.createdBy||'—')+'</span><span>معدل السجل: '+esc(inventoryIssueDraft?.updatedBy||'—')+'</span></div><div><span>كود الشاشة: IASINVT003</span><span>الإصدار: 1.0</span><span>الحالة: '+esc(status)+'</span></div></footer></section>';
+ ';
+ const footer='<div><span>تاريخ الإدخال: '+esc(inventoryIssueDraft?.createdAt||'—')+'</span><span>تاريخ آخر تعديل: '+esc(inventoryIssueDraft?.updatedAt||'—')+'</span></div><div><span>مدخل السجل: '+esc(inventoryIssueDraft?.createdBy||'—')+'</span><span>معدل السجل: '+esc(inventoryIssueDraft?.updatedBy||'—')+'</span></div><div><span>كود الشاشة: IASINVT003</span><span>الإصدار: 1.0</span><span>الحالة: '+esc(status)+'</span></div>';
+ return VoucherShell({title:'نظام المخزون / أمر الصرف المخزني (IASINVT003)',moduleTitle:'نظام المخزون',documentTitle:'أمر الصرف المخزني',context:m,content,actions,footer,screenClass:'gl-inventory-issue'+(fullscreen?' gl-inventory-issue-fullscreen':'')});
 }
 function inventoryIssueRenderList(status='جاهز'){
  const rows=inventoryIssueRecords.map((r,i)=>{
@@ -4114,10 +4151,14 @@ async function journalPage(){
  '<div class="ias-journal-audit" id="ijAuditDetails"></div>'+
  '<div class="ias-journal-list"><div class="panel-title">سجل القيود اليومية</div><div class="tablewrap"><table><thead><tr><th>رقم القيد</th><th>التاريخ</th><th>البيان</th><th>مدين</th><th>دائن</th><th>الحالة</th><th>اختيار</th></tr></thead><tbody id="ijHistory"></tbody></table></div></div>'+
  '</div>';
- openModal('الأستاذ العام / عمليات الأستاذ العام / قيود اليومية (IASBLT001)',body,()=>iasJournalSave());
- const screen=window.__ofuqFullScreenStack?.at(-1)?.screen;
+ const screen=openVoucherModal({title:'الأستاذ العام / عمليات الأستاذ العام / قيود اليومية (IASBLT001)',moduleTitle:'الأستاذ العام',documentTitle:'قيود اليومية (IASBLT001)',context:{...inventoryIssueMeta(),user:inventoryIssueUser()},content:body,actions:[
+  ['＋ جديد',"iasJournalNew()",'create'],['تعديل',"iasJournalEdit()",'edit'],['حفظ',"iasJournalSave()",'create'],
+  ['حذف',"iasJournalDelete()",'delete'],['طباعة',"iasJournalPrint()",'print'],['ترحيل',"iasJournalPost()",'post'],
+  ['إلغاء الترحيل',"iasJournalUnpost()",'unpost'],['الأول',"iasJournalMove('first')",'view'],
+  ['السابق',"iasJournalMove('prev')",'view'],['التالي',"iasJournalMove('next')",'view'],
+  ['الأخير',"iasJournalMove('last')",'view'],['بحث',"iasJournalSearch()",'view']
+ ].filter(x=>iasJournalCan(x[2])).map(x=>'<button type="button" onclick="'+x[1]+'">'+x[0]+'</button>').join(''),footer:'<div><span>مرات التعديل: '+(window.__iasJournalState?.current?.modified_count||0)+'</span><span>آخر تعديل: '+(window.__iasJournalState?.current?.last_modified_at?new Date(window.__iasJournalState.current.last_modified_at).toLocaleString('ar'):'—')+'</span><span>المستخدم المعدّل: '+esc(window.__iasJournalState?.current?.last_modified_by||'—')+'</span></div><div><span>مرات الطباعة: '+(window.__iasJournalState?.current?.print_count||0)+'</span><span>آخر طباعة: '+(window.__iasJournalState?.current?.last_printed_at?new Date(window.__iasJournalState.current.last_printed_at).toLocaleString('ar'):'—')+'</span><span>المستخدم الطابع: '+esc(window.__iasJournalState?.current?.last_printed_by||'—')+'</span></div>',screenClass:'ias-journal-screen'});
  if(!screen)return;
- screen.classList.add('ias-journal-screen');
  const side=screen.querySelector('.gl-classic-side');
  if(side)side.innerHTML=[
   ['＋ جديد',"iasJournalNew()",'create'],['تعديل',"iasJournalEdit()",'edit'],['حفظ',"iasJournalSave()",'create'],
@@ -4125,8 +4166,7 @@ async function journalPage(){
   ['إلغاء الترحيل',"iasJournalUnpost()",'unpost'],['الأول',"iasJournalMove('first')",'view'],
   ['السابق',"iasJournalMove('prev')",'view'],['التالي',"iasJournalMove('next')",'view'],
   ['الأخير',"iasJournalMove('last')",'view'],['بحث',"iasJournalSearch()",'view'],
-  ['رجوع',"closeModal()",'view'],['× إغلاق',"closeModal()",'view']
- ].filter(x=>iasJournalCan(x[2])).map(x=>'<button type="button" onclick="'+x[1]+'">'+x[0]+'</button>').join('');
+  ].filter(x=>iasJournalCan(x[2])).map(x=>'<button type="button" onclick="'+x[1]+'">'+x[0]+'</button>').join('');
  iasJournalNew();
  iasJournalRenderHistory();
 }
