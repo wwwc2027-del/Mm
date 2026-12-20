@@ -4655,7 +4655,7 @@ async function userGroupsReload(){await userGroupsPage()}
 function userGroupsBack(){location.hash='';document.body.classList.remove('user-groups-route');showPage('home')}
 </script><script>
 if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
- window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js?v=7').catch(err => console.warn('PWA offline setup:', err)));
+ window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js?v=8').catch(err => console.warn('PWA offline setup:', err)));
 }
 </script>
 
@@ -5444,13 +5444,21 @@ body.iasadm005-route #view .iasadm005-perms .tablewrap{max-height:calc(100dvh - 
   finally{opening=false}
  }
  async function chooseWorkspace(){
-  const host=root();host.innerHTML=head()+'<div class="notice">جارٍ تحميل مؤسسات المالك من Supabase…</div>';bindBack();
-  const {data,error}=await sb.functions.invoke('erp-owner-license-admin',{body:{action:'list_companies'}});
-  if(error||data?.error)throw new Error('تعذر تحميل قائمة المؤسسات للمالك: '+(data?.error||error?.message||''));
-  const companies=Array.isArray(data?.companies)?data.companies:[];
-  if(!companies.length){showMessage('لا توجد مؤسسة مسجلة ضمن حساب المالك حتى الآن. أنشئ المؤسسة أولاً من إدارة التراخيص.');return}
+  const host=root();host.innerHTML=head()+'<div class="notice">جارٍ تحميل مؤسسات المالك…</div>';bindBack();
+  let companies=[],edgeFailure='';
+  try{
+   const result=await sb.functions.invoke('erp-owner-license-admin',{body:{action:'list_companies'}});
+   if(result.error||result.data?.error)throw new Error(result.data?.error||result.error?.message||'تعذر استدعاء الوظيفة');
+   companies=Array.isArray(result.data?.companies)?result.data.companies:[];
+  }catch(error){edgeFailure=error?.message||String(error);console.warn('IASADM005 owner company Edge Function unavailable; using RLS fallback',edgeFailure)}
+  if(!companies.length){
+   const direct=await sb.from('erp_workspaces').select('id,name,created_at').order('created_at',{ascending:true});
+   if(direct.error)throw new Error('تعذر تحميل المؤسسات عبر Edge Function ('+(edgeFailure||'لا توجد مؤسسات في استجابتها')+') وكذلك تعذر المسار المباشر وفق RLS: '+direct.error.message);
+   companies=(direct.data||[]).map(w=>({workspace_id:w.id,company_name:w.name||w.id}));
+  }
+  if(!companies.length){showMessage('لا توجد مؤسسة متاحة لحساب المالك وفق صلاحيات قاعدة البيانات.');return}
   const options=companies.map(c=>'<option value="'+safe(c.workspace_id)+'">'+safe(c.company_name||c.workspace_id)+'</option>').join('');
-  host.innerHTML=head()+'<section class="panel" style="max-width:760px;margin:24px auto"><div class="panel-title">تحديد المؤسسة الحالية</div><div class="panel-body"><p>حساب المالك لا يرتبط بمؤسسة واحدة تلقائياً. اختر المؤسسة التي تريد إدارة مستخدميها وصلاحياتهم.</p><label for="iasadm005Workspace">المؤسسة</label><select id="iasadm005Workspace" style="width:100%;min-height:42px">'+options+'</select><p><button type="button" class="primary" id="iasadm005UseWorkspace">فتح صلاحيات المؤسسة</button></p></div></section>';
+  host.innerHTML=head()+'<section class="panel" style="max-width:760px;margin:24px auto"><div class="panel-title">تحديد المؤسسة الحالية</div><div class="panel-body"><p>حساب المالك لا يرتبط بمؤسسة واحدة تلقائياً. اختر المؤسسة التي تريد إدارة مستخدميها وصلاحياتهم.</p><label for="iasadm005Workspace">المؤسسة</label><select id="iasadm005Workspace" style="width:100%;min-height:42px">'+options+'</select><p><button type="button" class="primary" id="iasadm005UseWorkspace">فتح صلاحيات المؤسسة</button></p><small class="muted">'+(edgeFailure?'تم استخدام القراءة المباشرة من Supabase وفق RLS لتعذر Edge Function.':'تم تحميل المؤسسات من خدمة إدارة التراخيص.')+'</small></div></section>';
   bindBack();document.getElementById('iasadm005UseWorkspace')?.addEventListener('click',()=>{const id=document.getElementById('iasadm005Workspace')?.value;if(!id)return;currentAdminWorkspaceId=id;open()});
  }
  function render(){
