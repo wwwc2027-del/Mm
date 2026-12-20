@@ -4300,6 +4300,12 @@ async function deleteCompanyPoint(workspaceId,pointId){
  showCompanyPoints(workspaceId);
 }
 function usersPageForCompany(workspaceId){if(!currentIsPlatformOwner)return;currentAdminWorkspaceId=workspaceId;usersPage();}
+async function verifyCompanyLicense(){
+ const {data,error}=await sb.functions.invoke('erp-license-status',{body:{}});
+ if(error||!data||data.error)throw new Error(data?.error||error?.message||'تعذر التحقق من ترخيص الشركة.');
+ if(data.is_owner!==true&&typeof data.active!=='boolean')throw new Error('استجابة التحقق من الترخيص غير مكتملة.');
+ return data;
+}
 async function ofuqBootstrapPlatformOwner(){
  const token=window.prompt('تهيئة المالك لمرة واحدة. أدخل رمز التهيئة المحفوظ في أسرار Supabase.');
  if(!token)return false;
