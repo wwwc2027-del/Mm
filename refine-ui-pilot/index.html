@@ -3823,10 +3823,9 @@ function renderAccountTreeNode(a,childrenByParent,depth=1,path=new Set()){
  const actions=a.structuralRepair
   ?'<span class="coa-actions"><span class="tag">عقدة تجميع محمية</span></span>'
   :'<span class="coa-actions no-print">'+
-   '<button onclick="event.preventDefault();event.stopPropagation();accountModal(\'\',\''+esc(code)+'\')">＋ فرعي</button>'+
-   '<button onclick="event.preventDefault();event.stopPropagation();editAccount(\''+esc(code)+'\')">تعديل</button>'+
-   '<button onclick="event.preventDefault();event.stopPropagation();toggleAccount(\''+esc(code)+'\')">'+(a.isActive===false?'تفعيل':'إيقاف')+'</button>'+
-   '<button class="danger" onclick="event.preventDefault();event.stopPropagation();delAccount(\''+esc(code)+'\')">حذف</button></span>';
+   (chartCan('create')?'<button onclick="event.preventDefault();event.stopPropagation();accountModal(\'\',\''+esc(code)+'\')">＋ فرعي</button>':'')+
+   (chartCan('edit')?'<button onclick="event.preventDefault();event.stopPropagation();editAccount(\''+esc(code)+'\')">تعديل</button><button onclick="event.preventDefault();event.stopPropagation();toggleAccount(\''+esc(code)+'\')">'+(a.isActive===false?'تفعيل':'إيقاف')+'</button>':'')+
+   (chartCan('delete')?'<button class="danger" onclick="event.preventDefault();event.stopPropagation();delAccount(\''+esc(code)+'\')">حذف</button>':'')+'</span>';
  const label='<span class="coa-code">'+esc(code)+'</span><span class="coa-name">'+esc(a.name)+'</span>'+
   '<span class="coa-level">'+esc(a.type||(a.parent?'فرعي':'رئيسي'))+' · مستوى '+accountLevel(a)+'</span>'+
   '<span class="coa-kind">'+esc(a.nature||'—')+' · '+esc(a.report||'—')+'</span>'+
@@ -3849,7 +3848,7 @@ function coaExpandAll(open){
  document.querySelectorAll('#coaTree .coa-node').forEach(node=>node.open=!!open);
 }
 function chartCan(action){
- return isAdmin()||hasModuleAction('accounts',action)||hasModuleAction('accounting',action);
+ return isAdmin()||currentIsPlatformOwner===true||hasModuleAction('accounts',action)||hasModuleAction('accounting',action);
 }
 function chartWindowBody(rows){
  const byCode=new Map(rows.map(a=>[String(a.code),a])),childrenByParent=new Map();
@@ -3881,7 +3880,7 @@ async function accountsPage(){
    '<button class="gl-classic-back" onclick="closeModal()">رجوع إلى القائمة السابقة</button>'+
    '<button class="gl-classic-back" onclick="closeModal();showPage(\'home\')">الرجوع للقائمة الرئيسية</button>';
   const head=screen.querySelector('.gl-classic-head');
-  const close=document.createElement('button');close.type='button';close.className='coa-window-close';close.textContent='×';close.title='إغلاق الدليل المحاسبي';close.onclick=()=>closeModal();head.appendChild(close);
+  const close=document.createElement('button');close.type='button';close.className='coa-window-close';close.textContent='×';close.title='إغلاق الدليل المحاسبي';close.style.cssText='position:absolute;left:12px;top:10px;z-index:4;font-size:24px;line-height:1;padding:2px 10px';close.onclick=()=>closeModal();head.style.position='relative';head.appendChild(close);
   screen.querySelector('.gl-classic-screen-label b')?.remove();
  }else{
   const body=screen.querySelector('#modalBody');if(body)body.innerHTML=chartWindowBody(rows);
