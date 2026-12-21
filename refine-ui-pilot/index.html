@@ -6447,3 +6447,25 @@ body.iasadm005-route #view .iasadm005-context button:hover{background:#e5f0f8}
 .ias-receipt-screen .ir-actions .ir-test-actions>button:disabled{opacity:.55!important}
 @media(max-width:650px){.ias-receipt-screen .ir-actions .ir-test-actions{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:4px!important;padding:5px!important}.ias-receipt-screen .ir-actions .ir-test-actions>button{min-height:58px!important;font-size:10px!important;padding:4px 2px!important}}
 </style>
+<style id="iasglt004-toolbar-lowered-visible">
+/* IASGLT004 only: lower the right-hand command strip slightly and keep its full button list reachable on phones. */
+.ias-receipt-screen .gl-classic-work{align-items:stretch!important}
+.ias-receipt-screen .gl-classic-side{
+  align-self:stretch!important;
+  height:100%!important;
+  max-height:100%!important;
+  box-sizing:border-box!important;
+  padding-top:22px!important;
+  padding-bottom:14px!important;
+  overflow-y:auto!important;
+  overflow-x:hidden!important;
+  overscroll-behavior-y:contain!important;
+  scrollbar-width:thin!important;
+  scroll-padding-top:22px!important;
+}
+.ias-receipt-screen .gl-classic-side button{flex-shrink:0!important;scroll-margin-top:22px!important}
+@media(max-width:620px){
+ .ias-receipt-screen .gl-classic-side{padding-top:26px!important;padding-bottom:18px!important;gap:5px!important}
+ .ias-receipt-screen .gl-classic-side button{min-height:42px!important}
+}
+</style>
