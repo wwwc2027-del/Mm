@@ -57,10 +57,10 @@ test('open ERP and collect baseline; measure IASGLT004 when test credentials are
 
   await page.locator('#loginUser').fill(username);
   await page.locator('#loginPassword').fill(password);
-  await page.locator('#loginScreen button').filter({ hasText: /دخول|تسجيل الدخول/ }).first().click();
+  await page.locator('#loginSubmit').click();
   await expect(page.locator('body')).toHaveClass(/authenticated/, { timeout: 45000 });
 
-  const receiptNav = page.locator('#nav button[data-page="receipts"]');
+  const receiptNav = page.locator('#nav button[data-page="receipts"]:visible').filter({ hasText: 'سند القبض' }).first();
   await expect(receiptNav).toBeVisible({ timeout: 30000 });
   await receiptNav.click();
   await expect(page.locator('.ias-receipt-screen')).toBeVisible({ timeout: 30000 });
