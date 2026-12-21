@@ -3930,7 +3930,7 @@ async function iasReceiptPrepareAnalytic(tr){
   ]);
   if(accountResult.error)throw accountResult.error;if(childrenResult.error)throw childrenResult.error;
   const account=accountResult.data,source=account?.source_data||{};
-  tr.__iasRequiresAnalysis=!!(account?.requires_analysis||source.requires_analysis===true||source.requiresAnalysis===true||['تحليلي','يتطلب تحليل'].includes(account?.account_type));
+  const analysisFlag=String(source.requires_analysis??source.requiresAnalysis??'').trim().toLowerCase();tr.__iasRequiresAnalysis=!!(account?.requires_analysis||['true','1','yes'].includes(analysisFlag)||['تحليلي','يتطلب تحليل'].includes(String(account?.account_type||'')));
   const children=(childrenResult.data||[]).map(x=>({code:String(x.account_code),name:String(x.account_name),kind:'حساب فرعي'}));
   const opts=[...children,...iasReceiptAnalyticParties];
   tr.__iasAnalyticOptions=opts;
