@@ -100,6 +100,38 @@ nav details button:before{color:#168ba2}
 .classic-toolbar .crumb{font-size:14px;color:#233748}.classic-toolbar .actions button{min-width:76px;padding:5px 9px;border-radius:2px;font-size:12px}
 .statusbar{border-top:1px solid #9aa7b3;background:#dce3e9!important;color:#263746!important;font-size:11px;padding:5px 10px!important}
 @media(max-width:850px){.classic-tree nav{max-height:330px;display:block!important}.classic-tree{grid-column:1!important}}
+
+/* IASGLT004 — independent full-screen receipt voucher modal */
+#iasglt004Overlay{display:none;position:fixed;inset:0;z-index:80;background:#dfe6ed;overflow:auto;color:#17212b}
+#iasglt004Overlay.show{display:block}
+#iasglt004Overlay .i4-head{position:sticky;top:0;z-index:3;background:#17324b;color:#fff;border-bottom:5px solid #159cba;padding:10px 14px;display:grid;grid-template-columns:1fr 2fr 1fr;align-items:center;gap:12px}
+#iasglt004Overlay .i4-head-title{text-align:center;font-size:18px;font-weight:bold}
+#iasglt004Overlay .i4-meta{text-align:left;line-height:1.8;font-size:12px}
+#iasglt004Overlay .i4-status{background:#d9e8f3;border-bottom:1px solid #9eafbd;padding:7px 12px;display:flex;gap:20px;flex-wrap:wrap;font-weight:bold}
+#iasglt004Overlay .i4-layout{display:grid;grid-template-columns:138px minmax(0,1fr);min-height:calc(100vh - 112px)}
+#iasglt004Overlay .i4-tools{background:#e7edf2;border-left:1px solid #aeb9c4;padding:9px;display:flex;flex-direction:column;gap:5px}
+#iasglt004Overlay .i4-tools button{width:100%;min-height:34px;text-align:right}
+#iasglt004Overlay .i4-tools button:disabled{opacity:.45;cursor:not-allowed}
+#iasglt004Overlay .i4-tools .i4-close{margin-top:auto;background:#f7e6e6;color:#922;border-color:#c99}
+#iasglt004Overlay .i4-content{padding:12px;min-width:0}
+#iasglt004Overlay .i4-panel{background:#fff;border:1px solid #aab6c1;margin-bottom:10px}
+#iasglt004Overlay .i4-panel-title{background:#d5e7f5;border-bottom:1px solid #aab6c1;padding:8px 10px;font-weight:bold}
+#iasglt004Overlay .i4-fields{display:grid;grid-template-columns:repeat(4,minmax(130px,1fr));gap:9px;padding:10px}
+#iasglt004Overlay label{display:block;font-weight:bold;color:#405364;margin-bottom:4px}
+#iasglt004Overlay input,#iasglt004Overlay select,#iasglt004Overlay textarea{width:100%;min-width:0;padding:7px;border:1px solid #aeb9c3;border-radius:2px;background:#fff;font:inherit}
+#iasglt004Overlay .i4-wide{grid-column:span 2}
+#iasglt004Overlay .i4-table{overflow:auto;background:#fff}
+#iasglt004Overlay table{width:100%;min-width:950px;border-collapse:collapse}
+#iasglt004Overlay th,#iasglt004Overlay td{border:1px solid #aab3bc;padding:6px;text-align:right}
+#iasglt004Overlay th{background:#d9eafa}
+#iasglt004Overlay .i4-total{display:flex;justify-content:flex-end;gap:24px;padding:9px 12px;background:#eaf1f6;font-weight:bold}
+#iasglt004Overlay .i4-foot{display:flex;gap:14px;flex-wrap:wrap;padding:9px 12px;background:#203246;color:#fff;font-size:11px}
+#iasglt004Overlay .i4-notice{padding:9px 12px;margin:8px 0;background:#fff6d9;border:1px solid #e2ca83;color:#624e12}
+#iasglt004Overlay .i4-line-input{min-width:95px}
+@media(max-width:760px){#iasglt004Overlay .i4-head{grid-template-columns:1fr;text-align:center}#iasglt004Overlay .i4-meta{text-align:center}#iasglt004Overlay .i4-layout{grid-template-columns:1fr}#iasglt004Overlay .i4-tools{position:sticky;top:84px;z-index:2;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-left:0;border-bottom:1px solid #aeb9c4}#iasglt004Overlay .i4-tools button{font-size:11px;padding:6px 3px;text-align:center;min-height:39px}#iasglt004Overlay .i4-tools .i4-close{margin-top:0}#iasglt004Overlay .i4-fields{grid-template-columns:repeat(2,minmax(0,1fr))}#iasglt004Overlay .i4-wide{grid-column:span 2}}
+@media(max-width:390px){#iasglt004Overlay .i4-fields{grid-template-columns:1fr}#iasglt004Overlay .i4-wide{grid-column:span 1}}
+@media print{#iasglt004Overlay{position:static;overflow:visible;background:#fff}#iasglt004Overlay .i4-tools{display:none!important}#iasglt004Overlay .i4-head{position:static}#iasglt004Overlay .i4-layout{display:block}#iasglt004Overlay .i4-content{padding:0}#iasglt004Overlay .i4-panel{break-inside:avoid}}
+
 </style><meta name="theme-color" content="#172231">
 <meta name="description" content="أفق ERP - نظام إدارة الموارد والمؤسسة">
 <link rel="manifest" href="./manifest.webmanifest">
@@ -114,7 +146,7 @@ nav details button:before{color:#168ba2}
 <details open><summary>تهيئة النظام</summary><details><summary>إعدادات عامة</summary><button data-page="settings">بيانات المنشأة والفروع</button><button data-page="settings">السنة المالية والفترات</button><button data-page="users">المستخدمون والصلاحيات</button></details>
 <details open><summary>الأستاذ العام</summary><button data-page="glSetup">متغيرات الأستاذ العام</button><button data-page="glSetup" data-setup-list="accountTypes">أنواع الحسابات</button><button data-page="glSetup" data-setup-list="reportTypes">أنواع تقارير الحسابات</button><button data-page="glSetup" data-setup-list="accountGroups">مجموعات الحسابات</button><button data-page="glSetup" data-setup-list="costCenterTypes">أنواع مراكز التكلفة</button><button data-page="glSetup" data-setup-list="fiscalPeriods">فترات النظام</button><button data-page="glSetup" data-setup-list="voucherTypes">أنواع الوثائق</button><button data-page="glSetup" data-setup-list="currencies">العملات</button><button data-page="accounts">الدليل المحاسبي</button><button data-page="glSetup" data-setup-list="intermediaryAccounts">الحسابات الوسيطة</button><button data-page="glSetup" data-setup-list="cashboxes">تهيئة الصناديق</button><button data-page="glSetup" data-setup-list="banks">تهيئة البنوك</button><button data-page="glSetup" data-setup-list="costCenters">دليل مراكز التكلفة</button><button data-page="glSetup" data-setup-list="costCenterGroups">مجموعات مراكز التكلفة</button><details><summary>تهيئة الضمانات</summary><button data-page="glSetup" data-setup-list="guaranteeTypes">أنواع الضمان</button><button data-page="glSetup" data-setup-list="guaranteeProcedures">أنواع إجراءات الضمان</button><button data-page="glSetup" data-setup-list="guaranteeExtensions">أنواع تمديد الضمان</button></details></details></details>
 <details open><summary>إدارة النظام</summary><button data-page="users">إدارة المستخدمين</button><button data-page="settings">الصلاحيات والإعدادات</button><button data-page="backup">النسخ الاحتياطي والاستعادة</button><button data-page="audit">مراجعة وتدقيق البيانات</button></details>
-<details open><summary>النظام المالي — الأستاذ العام</summary><button data-page="home">لوحة التحكم الرئيسية</button><button data-page="accounts">الدليل المحاسبي وشجرة الحسابات</button><button data-page="opening">الأرصدة الافتتاحية</button><button data-page="journal">القيود اليومية</button><button data-page="receipts">سندات القبض</button><button data-page="payments">سندات الصرف</button><button data-page="cheques">أوراق القبض والدفع والشيكات</button><button data-page="banks">الصناديق والبنوك</button><button data-page="ledger">الأستاذ وكشف الحساب</button><button data-page="reports">ميزان المراجعة والتقارير المالية</button></details>
+<details open><summary>النظام المالي — الأستاذ العام</summary><button data-page="home">لوحة التحكم الرئيسية</button><button data-page="accounts">الدليل المحاسبي وشجرة الحسابات</button><button data-page="opening">الأرصدة الافتتاحية</button><button data-page="journal">القيود اليومية</button><button data-page="receipts">سندات القبض العامة</button><button data-page="receiptVoucher">سند القبض (IASGLT004)</button><button data-page="payments">سندات الصرف</button><button data-page="cheques">أوراق القبض والدفع والشيكات</button><button data-page="banks">الصناديق والبنوك</button><button data-page="ledger">الأستاذ وكشف الحساب</button><button data-page="reports">ميزان المراجعة والتقارير المالية</button></details>
 <details open><summary>نظام المخازن</summary><button data-page="stores">الأصناف وحركة المخزون</button><button data-page="inventoryIssue">أمر الصرف المخزني (IASINVT003)</button></details><details><summary>نظام الموردين والمشتريات</summary><button data-page="purchases">المشتريات وأوامر الشراء</button></details><details><summary>نظام العملاء والمبيعات</summary><button data-page="sales">العملاء وفواتير المبيعات</button></details><details><summary>نظام الموارد البشرية</summary><button data-page="hr">ملفات الموظفين والرواتب</button></details><details><summary>نظام الأصول</summary><button data-page="assets">الأصول والإهلاك</button></details><details><summary>نظام المشاريع والتكاليف</summary><button data-page="projects">المشاريع ومراكز التكلفة</button></details><details><summary>النظام الصناعي</summary><button data-page="manufacturing">المعامل والورش والإنتاج</button></details><details><summary>التقارير والمعلومات</summary><button data-page="reports">التقارير والمؤشرات</button><button data-page="audit">تقارير التدقيق</button></details></nav></aside>
 <main><div class="toolbar classic-toolbar"><div class="crumb" id="pageTitle">لوحة التحكم الرئيسية</div><div class="actions"><button onclick="showPage('home')">⌂ الرئيسية</button><button onclick="showPage('journal')">＋ قيد جديد</button><button onclick="window.print()">▤ طباعة</button><button onclick="showShortcutHelp()">؟ تعليمات</button><button onclick="showPage('home')">↩ خروج</button></div></div><div id="view"></div></main></div>
 <div class="statusbar"><span>أفق ERP — نظام محاسبي وإداري</span><span id="status">جاهز للعمل</span><span>التخزين: محلي + سحابي بعد تسجيل الدخول</span></div>
@@ -2058,7 +2090,155 @@ function glSetupDelete(key,id){
 
 function showSetupList(key){if(!hasPermission('accounting'))return alert('ليس لديك صلاحية الوصول إلى تهيئة الأستاذ العام.');showPage('glSetup');if(key)glSetupList(key);}
 function showShortcutHelp(){openModal('الأوامر والاختصارات',"<div class='tablewrap'><table><tr><th>العملية</th><th>الاختصار</th></tr><tr><td>حفظ</td><td>F10</td></tr><tr><td>خروج</td><td>Esc</td></tr><tr><td>استعراض</td><td>F9</td></tr><tr><td>طباعة</td><td>Shift + F8</td></tr><tr><td>تعليمات الشاشة</td><td>Ctrl + F1</td></tr><tr><td>التنقل بين الحقول</td><td>Enter أو Tab</td></tr></table></div>",()=>closeModal());}
-function showPage(p){const required=PAGE_PERMISSION[p];if(required&&!hasPermission(required)){alert('ليس لديك صلاحية الوصول إلى هذه الوحدة. راجع مدير النظام.');return}if(p==='inventoryIssue'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));inventoryIssuePage();return}if(p==='glSetup'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));glSetupPage();window.currentPage=p;return}if(p==='stores'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));document.getElementById('pageTitle').textContent='إدارة المخازن';storesPage();window.currentPage=p;return}if(p==='users'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));document.getElementById('pageTitle').textContent='المستخدمون والصلاحيات';usersPage();window.currentPage=p;return}if(['settings','hr','assets','purchases','sales','projects','manufacturing'].includes(p)){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));operationalModulePage(p);window.currentPage=p;return}document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));const titles={home:'لوحة التحكم الرئيسية',accounts:'الدليل المحاسبي',cheques:'أوراق القبض والدفع والشيكات',banks:'الصناديق والبنوك',opening:'الأرصدة الافتتاحية',journal:'القيود اليومية',receipts:'سندات القبض',payments:'سندات الصرف',ledger:'الأستاذ وكشف الحساب',reports:'التقارير المالية',audit:'مراجعة وتدقيق البيانات',backup:'النسخ الاحتياطي والاستعادة'};document.getElementById('pageTitle').textContent=titles[p];({home:home,accounts:accountsPage,banks:banksPage,opening:openingPage,journal:journalPage,receipts:()=>cashPage('receipt'),payments:()=>cashPage('payment'),cheques:chequePage,ledger:ledgerPage,reports:reportsPage,audit:auditPage,backup:backupPage}[p]||home)();window.currentPage=p}
+/* IASGLT004 — سند القبض مستقل */
+let iasglt004Rows=[],iasglt004Index=-1,iasglt004Draft=null,iasglt004Saved=null,iasglt004Context=null,iasglt004Mode='view';
+function iasglt004El(id){return document.getElementById('i4_'+id)}
+function iasglt004Esc(v){return esc(v??'')}
+function iasglt004Today(){return new Date().toISOString().slice(0,10)}
+function iasglt004Money(v){return (Number(v)||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+async function iasglt004Allowed(action){
+ if(!iasglt004Context?.workspaceId)return false;
+ const {data,error}=await sb.rpc('iasglt004_check_access',{p_workspace_id:iasglt004Context.workspaceId,p_branch_id:iasglt004Context.branchId,p_action:action});
+ if(error)throw error;return data===true;
+}
+async function iasglt004InitContext(){
+ const {data,error}=await sb.from('erp_user_access').select('branch_id').eq('user_id',currentUser.id).eq('workspace_id',currentAccess.workspace_id).single();
+ if(error)throw error;
+ iasglt004Context={workspaceId:currentAccess.workspace_id,branchId:data?.branch_id||null,fiscalYear:String(val('loginYear')||new Date().getFullYear()),branchName:currentAccess.branch_name||currentAccess.workspace_name||'الفرع الحالي'};
+}
+async function iasglt004Load(){
+ if(!iasglt004Context)throw new Error('لم يكتمل سياق المؤسسة.');
+ let q=sb.from('iasglt004_receipts').select('*').eq('workspace_id',iasglt004Context.workspaceId).eq('fiscal_year',iasglt004Context.fiscalYear).order('receipt_date',{ascending:false}).order('created_at',{ascending:false});
+ if(iasglt004Context.branchId)q=q.eq('branch_id',iasglt004Context.branchId);
+ const {data,error}=await q;if(error)throw error;iasglt004Rows=data||[];
+}
+function iasglt004Empty(){
+ return {id:null,receipt_no:'',receipt_date:iasglt004Today(),voucher_type:'',payment_method:'cash',amount:0,header_data:{payer_name:'',cash_bank_code:'',currency_code:'YER',exchange_rate:1,cost_center_code:'',reference_no:'',memo:'',cheque_no:'',cheque_date:''},lines:[{account_code:'',account_name:'',analytic_account:'',memo:'',credit:0,cost_center_code:''}],status:'draft',print_count:0,created_at:'',created_by:'',updated_at:''};
+}
+function iasglt004Mount(){
+ let host=document.getElementById('iasglt004Overlay');
+ if(host)return host;
+ host=document.createElement('section');host.id='iasglt004Overlay';host.setAttribute('aria-label','سند القبض IASGLT004');
+ document.body.appendChild(host);return host;
+}
+function iasglt004Render(){
+ const host=iasglt004Mount(),d=iasglt004Draft||iasglt004Empty(),h=d.header_data||{},locked=d.status==='posted'||iasglt004Mode!=='edit';
+ const meta=iasglt004Context||{},lines=d.lines||[];
+ const toolbar=[['new','إضافة'],['edit','تعديل'],['save','حفظ'],['delete','حذف'],['find','بحث / استعلام'],['print','طباعة / معاينة'],['post','ترحيل'],['unpost','إلغاء الترحيل'],['first','الأول'],['prev','السابق'],['next','التالي'],['last','الأخير'],['undo','تراجع / إلغاء الأمر'],['attach','مرفقات'],['calc','آلة حاسبة'],['close','رجوع / إغلاق']];
+ host.innerHTML='<header class="i4-head"><div><b>أفق ERP</b><div>نظام الإدارة المالية</div></div><div class="i4-head-title">سند القبض — IASGLT004</div><div class="i4-meta">الفرع: '+iasglt004Esc(meta.branchName||'—')+'<br>السنة المالية: '+iasglt004Esc(meta.fiscalYear||'—')+'<br>التاريخ: '+iasglt004Today()+'</div></header><div class="i4-status"><span>الحالة: '+(d.status==='posted'?'مرحّل':d.status==='unposted'?'ملغى ترحيله':'مسودة')+'</span><span>رقم السند: '+iasglt004Esc(d.receipt_no||'جديد')+'</span><span>مرات الطباعة: '+Number(d.print_count||0)+'</span><span id="i4_message">'+iasglt004Esc(iasglt004Mode==='edit'?'وضع التعديل': 'جاهز')+'</span></div><div class="i4-layout"><aside class="i4-tools">'+toolbar.map(([a,l])=>'<button type="button" data-i4-action="'+a+'" '+((a==='post'||a==='unpost'||a==='attach')?'disabled title="غير مفعّل في هذه الدفعة"':'')+'>'+l+'</button>').join('')+'</aside><main class="i4-content"><div class="i4-notice" id="i4_branch_notice" '+(meta.branchId?'hidden':'')+'>لا يوجد فرع مرتبط بحساب المستخدم في قاعدة البيانات. لا يمكن حفظ سند دون branch_id صالح؛ لم يتم إنشاء فرع افتراضي أو تخمين معرف.</div><section class="i4-panel"><div class="i4-panel-title">بيانات رأس سند القبض</div><div class="i4-fields"><div><label>رقم السند</label><input id="i4_receipt_no" value="'+iasglt004Esc(d.receipt_no)+'" '+(locked?'disabled':'')+'></div><div><label>تاريخ السند</label><input id="i4_receipt_date" type="date" value="'+iasglt004Esc(d.receipt_date)+'" '+(locked?'disabled':'')+'></div><div><label>نوع السند</label><select id="i4_voucher_type" '+(locked?'disabled':'')+'><option value="">— اختر —</option><option value="customer" '+(d.voucher_type==='customer'?'selected':'')+'>قبض من عميل</option><option value="other" '+(d.voucher_type==='other'?'selected':'')+'>قبض آخر</option></select></div><div><label>طريقة القبض</label><select id="i4_payment_method" '+(locked?'disabled':'')+'><option value="cash" '+(d.payment_method==='cash'?'selected':'')+'>نقدي</option><option value="bank" '+(d.payment_method==='bank'?'selected':'')+'>بنكي</option><option value="cheque" '+(d.payment_method==='cheque'?'selected':'')+'>شيك</option></select></div><div><label>اسم المستلم منه</label><input id="i4_payer_name" value="'+iasglt004Esc(h.payer_name)+'" '+(locked?'disabled':'')+'></div><div><label>الصندوق / البنك</label><input id="i4_cash_bank_code" value="'+iasglt004Esc(h.cash_bank_code)+'" '+(locked?'disabled':'')+'></div><div><label>العملة</label><input id="i4_currency_code" value="'+iasglt004Esc(h.currency_code||'YER')+'" '+(locked?'disabled':'')+'></div><div><label>سعر الصرف</label><input id="i4_exchange_rate" type="number" min="0.000001" step="0.000001" value="'+Number(h.exchange_rate||1)+'" '+(locked?'disabled':'')+'></div><div><label>مركز التكلفة</label><input id="i4_cost_center_code" value="'+iasglt004Esc(h.cost_center_code)+'" '+(locked?'disabled':'')+'></div><div><label>رقم المرجع</label><input id="i4_reference_no" value="'+iasglt004Esc(h.reference_no)+'" '+(locked?'disabled':'')+'></div><div><label>رقم الشيك</label><input id="i4_cheque_no" value="'+iasglt004Esc(h.cheque_no)+'" '+(locked?'disabled':'')+'></div><div><label>تاريخ الشيك</label><input id="i4_cheque_date" type="date" value="'+iasglt004Esc(h.cheque_date)+'" '+(locked?'disabled':'')+'></div><div class="i4-wide"><label>البيان</label><input id="i4_memo" value="'+iasglt004Esc(h.memo)+'" '+(locked?'disabled':'')+'></div></div></section><section class="i4-panel"><div class="i4-panel-title">تفاصيل الحسابات المقابلة للقبض <button type="button" onclick="iasglt004AddLine()" '+(locked?'disabled':'')+'>＋ إضافة سطر</button></div><div class="i4-table"><table><thead><tr><th>م</th><th>رقم الحساب</th><th>اسم الحساب</th><th>الحساب التحليلي / المرجع</th><th>البيان</th><th>المبلغ الدائن</th><th>مركز التكلفة</th><th class="no-print">حذف</th></tr></thead><tbody id="i4_lines">'+lines.map((x,i)=>iasglt004LineHtml(x,i,locked)).join('')+'</tbody></table></div><div class="i4-total"><span>إجمالي التفاصيل:</span><b id="i4_total">'+iasglt004Money(lines.reduce((n,x)=>n+Number(x.credit||0),0))+'</b><span>إجمالي السند:</span><b id="i4_amount">'+iasglt004Money(d.amount)+'</b></div></section><section class="i4-panel"><div class="i4-panel-title">بيانات الرقابة والسجل</div><div class="i4-fields"><div><label>تاريخ الإدخال</label><input disabled value="'+iasglt004Esc(d.created_at||'—')+'"></div><div><label>آخر تعديل</label><input disabled value="'+iasglt004Esc(d.updated_at||'—')+'"></div><div><label>مرات الطباعة</label><input disabled value="'+Number(d.print_count||0)+'"></div><div><label>رقم الشاشة</label><input disabled value="IASGLT004"></div></div></section><footer class="i4-foot"><span>المؤسسة: '+iasglt004Esc(currentAccess?.workspace_name||'المؤسسة الحالية')+'</span><span>الفرع: '+iasglt004Esc(meta.branchName||'غير مرتبط')+'</span><span>السنة المالية: '+iasglt004Esc(meta.fiscalYear||'—')+'</span><span>حفظ البيانات: Supabase</span><span>سجل التدقيق: ERP Audit Log</span></footer></main></div>';
+ host.classList.add('show');
+ host.querySelectorAll('[data-i4-action]').forEach(b=>b.addEventListener('click',()=>iasglt004Action(b.dataset.i4Action)));
+ host.querySelectorAll('#i4_lines input').forEach(x=>x.addEventListener('input',iasglt004Recalc));
+ iasglt004Recalc();
+}
+function iasglt004LineHtml(x,i,locked){
+ const dis=locked?'disabled':'';
+ return '<tr data-i4-line="'+i+'"><td>'+(i+1)+'</td><td><input class="i4-line-input" data-k="account_code" value="'+iasglt004Esc(x.account_code)+'" '+dis+'></td><td><input class="i4-line-input" data-k="account_name" value="'+iasglt004Esc(x.account_name)+'" '+dis+'></td><td><input class="i4-line-input" data-k="analytic_account" value="'+iasglt004Esc(x.analytic_account)+'" '+dis+'></td><td><input class="i4-line-input" data-k="memo" value="'+iasglt004Esc(x.memo)+'" '+dis+'></td><td><input class="i4-line-input" data-k="credit" type="number" min="0" step="0.01" value="'+Number(x.credit||0)+'" '+dis+'></td><td><input class="i4-line-input" data-k="cost_center_code" value="'+iasglt004Esc(x.cost_center_code)+'" '+dis+'></td><td><button type="button" onclick="iasglt004RemoveLine('+i+')" '+dis+'>حذف</button></td></tr>';
+}
+function iasglt004Capture(){
+ const d=iasglt004Draft||iasglt004Empty(),h={};
+ ['payer_name','cash_bank_code','currency_code','exchange_rate','cost_center_code','reference_no','memo','cheque_no','cheque_date'].forEach(k=>{const e=iasglt004El(k);h[k]=e?e.value:''});
+ const lines=Array.from(document.querySelectorAll('#i4_lines tr')).map(tr=>{const x={};tr.querySelectorAll('[data-k]').forEach(e=>x[e.dataset.k]=e.value);x.credit=Number(x.credit||0);return x});
+ const total=lines.reduce((n,x)=>n+Number(x.credit||0),0);
+ return {...d,receipt_no:iasglt004El('receipt_no')?.value.trim()||'',receipt_date:iasglt004El('receipt_date')?.value||'',voucher_type:iasglt004El('voucher_type')?.value||'',payment_method:iasglt004El('payment_method')?.value||'cash',amount:total,header_data:h,lines};
+}
+function iasglt004Recalc(){
+ const rows=Array.from(document.querySelectorAll('#i4_lines tr'));let total=0;
+ rows.forEach(tr=>{const e=tr.querySelector('[data-k="credit"]');total+=Number(e?.value||0)});
+ const t=iasglt004El('total'),a=iasglt004El('amount');if(t)t.textContent=iasglt004Money(total);if(a)a.textContent=iasglt004Money(total);
+}
+function iasglt004AddLine(){if(iasglt004Mode!=='edit')return;iasglt004Capture();iasglt004Draft.lines.push({account_code:'',account_name:'',analytic_account:'',memo:'',credit:0,cost_center_code:''});iasglt004Render()}
+function iasglt004RemoveLine(i){if(iasglt004Mode!=='edit')return;iasglt004Capture();iasglt004Draft.lines.splice(i,1);if(!iasglt004Draft.lines.length)iasglt004Draft.lines.push({account_code:'',account_name:'',analytic_account:'',memo:'',credit:0,cost_center_code:''});iasglt004Render()}
+async function iasglt004Open(){
+ try{
+  if(!currentUser||!currentAccess?.workspace_id)throw new Error('يلزم تسجيل الدخول وربط المستخدم بمؤسسة.');
+  await iasglt004InitContext();
+  if(!await iasglt004Allowed('view'))throw new Error('لا توجد صلاحية عرض IASGLT004 لهذا المستخدم أو الفرع.');
+  await iasglt004Load();iasglt004Index=iasglt004Rows.length?0:-1;
+  iasglt004Draft=iasglt004Index>=0?await iasglt004Read(iasglt004Rows[0]):iasglt004Empty();
+  iasglt004Saved=JSON.parse(JSON.stringify(iasglt004Draft));iasglt004Mode='view';iasglt004Render();
+ }catch(e){alert('تعذر فتح شاشة سند القبض IASGLT004: '+(e.message||e))}
+}
+async function iasglt004Read(row){
+ const {data,error}=await sb.from('iasglt004_receipt_lines').select('*').eq('receipt_id',row.id).eq('workspace_id',row.workspace_id).eq('branch_id',row.branch_id).eq('fiscal_year',row.fiscal_year).order('line_no');
+ if(error)throw error;
+ return {...row,lines:(data||[]).map(x=>({account_code:x.account_code,account_name:x.account_name||'',analytic_account:x.analytic_account||'',memo:x.memo||'',credit:Number(x.credit||0),cost_center_code:x.cost_center_code||''}))};
+}
+function iasglt004StartNew(){
+ iasglt004Draft=iasglt004Empty();iasglt004Mode='edit';iasglt004Saved=null;
+ iasglt004Draft.receipt_no='RC-'+iasglt004Context.fiscalYear+'-'+String(iasglt004Rows.length+1).padStart(5,'0');iasglt004Render();
+}
+async function iasglt004StartEdit(){
+ if(!iasglt004Draft?.id)return alert('اختر سنداً محفوظاً أولاً.');
+ if(iasglt004Draft.status==='posted')return alert('السند مرحّل ومقفل عن التعديل.');
+ if(!await iasglt004Allowed('edit'))return alert('لا توجد صلاحية تعديل سند القبض.');
+ iasglt004Saved=JSON.parse(JSON.stringify(iasglt004Draft));iasglt004Mode='edit';iasglt004Render();
+}
+async function iasglt004Save(){
+ if(iasglt004Mode!=='edit')return alert('اضغط تعديل أو إضافة قبل الحفظ.');
+ if(!iasglt004Context?.branchId)return alert('الحفظ متوقف: لم يتم إعداد فرع مرتبط بالمستخدم في Supabase.');
+ const d=iasglt004Capture();
+ if(!d.receipt_no||!d.receipt_date||!d.voucher_type)return alert('أدخل رقم السند والتاريخ ونوع السند.');
+ if(!d.lines.length||d.lines.some(x=>!x.account_code||!Number.isFinite(x.credit)||x.credit<=0))return alert('أكمل رقم الحساب ومبلغاً موجباً لكل سطر.');
+ if(d.amount<=0)return alert('إجمالي السند يجب أن يكون أكبر من صفر.');
+ try{
+  const payload={id:d.id,workspace_id:iasglt004Context.workspaceId,branch_id:iasglt004Context.branchId,fiscal_year:iasglt004Context.fiscalYear,receipt_no:d.receipt_no,receipt_date:d.receipt_date,voucher_type:d.voucher_type,payment_method:d.payment_method,amount:d.amount,header_data:d.header_data};
+  const lines=d.lines.map((x,i)=>({...x,line_no:i+1}));
+  const {data,error}=await sb.rpc('iasglt004_save_receipt',{p_receipt:payload,p_lines:lines});if(error)throw error;
+  await iasglt004Load();const idx=iasglt004Rows.findIndex(x=>x.id===data);iasglt004Index=idx;iasglt004Draft=await iasglt004Read(iasglt004Rows[idx]);iasglt004Saved=JSON.parse(JSON.stringify(iasglt004Draft));iasglt004Mode='view';iasglt004Render();
+  iasglt004El('message').textContent='تم الحفظ وتسجيل التدقيق في Supabase';
+ }catch(e){alert('فشل حفظ سند القبض: '+(e.message||e))}
+}
+async function iasglt004Delete(){
+ if(!iasglt004Draft?.id)return alert('لا يوجد سند محفوظ محدد.');
+ if(!confirm('تأكيد حذف سند القبض المحدد؟'))return;
+ try{
+  const {error}=await sb.rpc('iasglt004_delete_receipt',{p_id:iasglt004Draft.id,p_workspace_id:iasglt004Context.workspaceId,p_branch_id:iasglt004Draft.branch_id,p_fiscal_year:iasglt004Draft.fiscal_year});if(error)throw error;
+  await iasglt004Load();iasglt004Index=iasglt004Rows.length?0:-1;iasglt004Draft=iasglt004Index>=0?await iasglt004Read(iasglt004Rows[0]):iasglt004Empty();iasglt004Mode='view';iasglt004Saved=JSON.parse(JSON.stringify(iasglt004Draft));iasglt004Render();
+ }catch(e){alert('فشل حذف السند: '+(e.message||e))}
+}
+async function iasglt004Find(){
+ const term=prompt('أدخل رقم السند أو اسم المستلم للبحث:');if(term===null)return;
+ const q=term.trim().toLowerCase();const found=iasglt004Rows.findIndex(x=>String(x.receipt_no||'').toLowerCase().includes(q)||String(x.header_data?.payer_name||'').toLowerCase().includes(q));
+ if(found<0)return alert('لم يتم العثور على سند مطابق.');
+ iasglt004Index=found;iasglt004Draft=await iasglt004Read(iasglt004Rows[found]);iasglt004Saved=JSON.parse(JSON.stringify(iasglt004Draft));iasglt004Mode='view';iasglt004Render();
+}
+async function iasglt004Move(where){
+ if(!iasglt004Rows.length)return alert('لا توجد سجلات للتنقل.');
+ let n=where==='first'?0:where==='last'?iasglt004Rows.length-1:iasglt004Index+(where==='prev'?-1:1);
+ if(n<0||n>=iasglt004Rows.length)return;
+ iasglt004Index=n;iasglt004Draft=await iasglt004Read(iasglt004Rows[n]);iasglt004Saved=JSON.parse(JSON.stringify(iasglt004Draft));iasglt004Mode='view';iasglt004Render();
+}
+function iasglt004Undo(){
+ if(iasglt004Mode==='edit'&&iasglt004Saved){iasglt004Draft=JSON.parse(JSON.stringify(iasglt004Saved));iasglt004Mode='view';iasglt004Render();return}
+ if(iasglt004Mode==='edit'){iasglt004Draft=iasglt004Empty();iasglt004Mode='view';iasglt004Render();return}
+ alert('لا توجد تغييرات غير محفوظة للتراجع عنها.');
+}
+async function iasglt004Print(){
+ if(!iasglt004Draft?.id)return alert('احفظ السند أولاً قبل الطباعة.');
+ try{
+  const {data,error}=await sb.rpc('iasglt004_record_print',{p_id:iasglt004Draft.id,p_workspace_id:iasglt004Context.workspaceId,p_branch_id:iasglt004Draft.branch_id,p_fiscal_year:iasglt004Draft.fiscal_year});if(error)throw error;
+  iasglt004Draft.print_count=data;iasglt004Render();window.print();
+ }catch(e){alert('تعذرت الطباعة أو صلاحية الطباعة: '+(e.message||e))}
+}
+async function iasglt004Action(a){
+ try{
+  if(a==='new'){if(!await iasglt004Allowed('add'))return alert('لا توجد صلاحية إضافة.');return iasglt004StartNew()}
+  if(a==='edit')return await iasglt004StartEdit();
+  if(a==='save')return await iasglt004Save();
+  if(a==='delete')return await iasglt004Delete();
+  if(a==='find')return await iasglt004Find();
+  if(a==='print')return await iasglt004Print();
+  if(a==='first'||a==='last'||a==='prev'||a==='next')return await iasglt004Move(a);
+  if(a==='undo')return iasglt004Undo();
+  if(a==='calc'){const v=prompt('أدخل مبلغاً رقمياً للحاسبة:','0');if(v!==null&&Number.isFinite(Number(v)))alert(iasglt004Money(Number(v)));else if(v!==null)alert('القيمة غير رقمية.');return}
+  if(a==='attach')return alert('ربط المرفقات بجدول التخزين وسجل المستند سيُنفذ في دفعة مستقلة.');
+  if(a==='post'||a==='unpost')return alert('الترحيل وإلغاء الترحيل غير مفعّلين قبل استكمال دورة القيد المحاسبي.');
+  if(a==='close'){document.getElementById('iasglt004Overlay')?.classList.remove('show');return}
+ }catch(e){alert('تعذر تنفيذ العملية: '+(e.message||e))}
+}
+
+function showPage(p){if(p==='receiptVoucher'){iasglt004Open();return}const required=PAGE_PERMISSION[p];if(required&&!hasPermission(required)){alert('ليس لديك صلاحية الوصول إلى هذه الوحدة. راجع مدير النظام.');return}if(p==='inventoryIssue'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));inventoryIssuePage();return}if(p==='glSetup'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));glSetupPage();window.currentPage=p;return}if(p==='stores'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));document.getElementById('pageTitle').textContent='إدارة المخازن';storesPage();window.currentPage=p;return}if(p==='users'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));document.getElementById('pageTitle').textContent='المستخدمون والصلاحيات';usersPage();window.currentPage=p;return}if(['settings','hr','assets','purchases','sales','projects','manufacturing'].includes(p)){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));operationalModulePage(p);window.currentPage=p;return}document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));const titles={home:'لوحة التحكم الرئيسية',accounts:'الدليل المحاسبي',cheques:'أوراق القبض والدفع والشيكات',banks:'الصناديق والبنوك',opening:'الأرصدة الافتتاحية',journal:'القيود اليومية',receipts:'سندات القبض',payments:'سندات الصرف',ledger:'الأستاذ وكشف الحساب',reports:'التقارير المالية',audit:'مراجعة وتدقيق البيانات',backup:'النسخ الاحتياطي والاستعادة'};document.getElementById('pageTitle').textContent=titles[p];({home:home,accounts:accountsPage,banks:banksPage,opening:openingPage,journal:journalPage,receipts:()=>cashPage('receipt'),payments:()=>cashPage('payment'),cheques:chequePage,ledger:ledgerPage,reports:reportsPage,audit:auditPage,backup:backupPage}[p]||home)();window.currentPage=p}
 document.getElementById('nav').addEventListener('click',e=>{let b=e.target.closest('button[data-page]');if(b){if(b.dataset.setupList)showSetupList(b.dataset.setupList);else showPage(b.dataset.page)}});
 function home(){if(!isAdmin()){const metrics=[['فواتير المبيعات',hasPermission('sales')?(db.salesInvoices||[]).length:'—'],['فواتير المشتريات',hasPermission('purchases')?(db.purchaseInvoices||[]).length:'—'],['أصناف المخزون',hasPermission('stores')?(db.inventoryItems||[]).length:'—'],['المشاريع',hasPermission('projects')?(db.projects||[]).length:'—']];const links=[['sales','المبيعات'],['purchases','المشتريات'],['stores','المخازن'],['projects','المشاريع'],['hr','الموارد البشرية'],['assets','الأصول'],['manufacturing','المعامل والورش']].filter(([key])=>hasPermission(key)).map(([key,label])=>'<button onclick="showPage(\''+key+'\')">'+label+'</button>').join(' ');document.getElementById('view').innerHTML='<div class="cards">'+metrics.map(([label,value])=>'<div class="metric"><small>'+label+'</small><strong>'+value+'</strong></div>').join('')+'</div><div class="panel"><div class="panel-title">لوحة المتابعة التشغيلية</div><div class="panel-body"><p>تعرض هذه اللوحة بيانات الوحدات الممنوحة لهذا المستخدم فقط، ولا تعرض أرصدة أو قيوداً محاسبية غير متاحة له.</p><div class="actions">'+(links||'<span class="muted">لم تُمنح لك صلاحيات تشغيلية بعد.</span>')+'</div></div></div><div class="notice">بيانات الأستاذ العام والتقارير والتدقيق المالي محجوبة عن المستخدمين مؤقتاً حتى اكتمال فصل الصناديق وصلاحياتها.</div>';return}let dr=0,cr=0;db.journals.filter(j=>j.posted).forEach(j=>j.lines.forEach(l=>{dr+=+l.dr;cr+=+l.cr}));document.getElementById('view').innerHTML=`<div class="cards"><div class="metric"><small>عدد الحسابات</small><strong>${db.accounts.length}</strong></div><div class="metric"><small>القيود المرحلة</small><strong>${db.journals.filter(j=>j.posted).length}</strong></div><div class="metric"><small>إجمالي المدين المرحل</small><strong>${money(dr)}</strong></div><div class="metric"><small>إجمالي الدائن المرحل</small><strong>${money(cr)}</strong></div></div><div class="panel"><div class="panel-title">مركز المتابعة السريع</div><div class="panel-body split"><div><h3>العمليات المالية</h3><p>إدخال قيود اليومية وترحيلها، وإصدار سندات القبض والصرف وربطها بحسابات الصناديق والبنوك.</p><button class="primary" onclick="showPage('journal')">فتح القيود اليومية</button> <button onclick="showPage('receipts')">سند قبض</button> <button onclick="showPage('payments')">سند صرف</button></div><div><h3>التقارير والرقابة</h3><p>عرض ميزان المراجعة وكشف حساب الأستاذ، ومراجعة توازن القيود قبل الترحيل.</p><button onclick="showPage('reports')">عرض التقارير</button> <button onclick="showPage('accounts')">الدليل المحاسبي</button></div></div></div><div class="notice">تنبيه: تتم مزامنة الوحدات المفعّلة إلى قاعدة المؤسسة عند توفر الاتصال. تحقق من ظهور رسالة نجاح المزامنة قبل إغلاق الصفحة، واحتفظ بنسخة احتياطية مستقلة.</div><div class="panel"><div class="panel-title">آخر القيود</div><div class="tablewrap"><table><thead><tr><th>رقم القيد</th><th>التاريخ</th><th>البيان</th><th>الحالة</th><th>الإجمالي</th></tr></thead><tbody>${db.journals.slice(-6).reverse().map(j=>`<tr><td>${esc(j.no)}</td><td>${esc(j.date)}</td><td>${esc(j.memo)}</td><td><span class="tag ${j.posted?'ok':''}">${j.posted?'مرحّل':'غير مرحّل'}</span></td><td class="num">${money(j.total)}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">لا توجد قيود حتى الآن</td></tr>'}</tbody></table></div></div>`}
 let officialChartCache=null;
