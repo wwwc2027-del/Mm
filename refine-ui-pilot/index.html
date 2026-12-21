@@ -3796,6 +3796,7 @@ async function displayUsersPage(){
 
 
 
+let iasReceiptAnalyticParties=[];
 let iasReceiptLines=[],iasReceiptCurrentId=null,iasReceiptCurrentStatus='draft',iasReceiptEditing=false,iasReceiptBranchId=null,iasReceiptRecords=[],iasReceiptCurrentIndex=-1,iasReceiptCurrentSnapshot=null;
 function iasReceiptCan(action){return currentIsPlatformOwner===true||isAdmin()||hasModuleAction('gl_operations',action)||hasModuleAction('accounting',action)||hasModuleAction('iasglt004',action)}
 function iasReceiptExit(){if(!window.__iasReceiptModalOpen)return;window.__iasReceiptExplicitExit=true;try{closeModal()}finally{window.__iasReceiptModalOpen=false;window.__iasReceiptExplicitExit=false}}
@@ -3804,6 +3805,7 @@ function iasReceiptPage(){
  iasReceiptCurrentId=null;iasReceiptCurrentStatus='draft';iasReceiptEditing=false;iasReceiptCurrentIndex=-1;iasReceiptRecords=[];iasReceiptCurrentSnapshot=null;iasReceiptBranchId=currentAccess?.branch_id||null;
  const m=inventoryIssueMeta(),context={branch:currentAccess?.branch_name||m.branch||'غير مرتبط بفرع',year:val('loginYear')||m.year||new Date().getFullYear(),date:m.date||new Date().toLocaleDateString('ar'),user:inventoryIssueUser()};
  iasReceiptLines=[{},{}];
+ iasReceiptLoadAnalyticParties();
  const field=(label,id,extra='')=>'<label><span>'+label+'</span><input id="'+id+'" '+extra+'></label>';
  const combo=(label,id,extra='')=>'<label><span>'+label+'</span><div class="ir-combo"><input id="'+id+'" '+extra+'><button type="button" title="اختيار" disabled>⌄</button></div></label>';
  const content='<div class="ir-toolbar"><div class="ir-method"><label><input type="radio" name="irMethod" value="cash" checked> نقداً</label><label><input type="radio" name="irMethod" value="cheque"> شيك</label></div><label>إنزال البيانات من <select id="irImportFrom"><option value="">— اختر —</option><option>سند سابق</option><option>سند صرف</option></select></label><label>الرقم <input id="irImportNo" style="width:110px"></label><label><input id="irTransferred" type="checkbox"> تحويل</label><label><input id="irReviewed" type="checkbox"> روجِع</label><label><input id="irPosted" type="checkbox" disabled> مرحل</label></div>'+
@@ -3891,16 +3893,45 @@ function iasReceiptBindAccountSearch(input,nameInput){
   if(found&&nameInput){nameInput.value=found.name;nameInput.dispatchEvent(new Event('input',{bubbles:true}))}
  });
 }
+let iasReceiptAnalyticParties=[];
+async function iasReceiptLoadAnalyticParties(){
+ const ws=currentAccess?.workspace_id;if(!ws)return;
+ const {data,error}=await sb.from('erp_module_data').select('module_key,payload').eq('workspace_id',ws).in('module_key',['sales','purchases']);
+ if(error){console.warn('IASGLT004 analytic lists:',error.message);return}
+ iasReceiptAnalyticParties=[];
+ (data||[]).forEach(row=>{
+  const key=row.module_key==='sales'?'customers':'suppliers';
+  (row.payload?.[key]||[]).forEach(x=>iasReceiptAnalyticParties.push({code:String(x.code||x.id||''),name:String(x.name||''),kind:row.module_key==='sales'?'عميل':'مورد'}));
+ });
+}
+async function iasReceiptPrepareAnalytic(tr){
+ const code=tr.querySelector('.ir-code')?.value.trim(),input=tr.querySelector('.ir-analytic'),name=tr.querySelector('.ir-analytic-name'),list=tr.querySelector('.ir-analytic-options');
+ if(!code||!input||!list)return;
+ const ws=currentAccess?.workspace_id;if(!ws)return;
+ try{
+  const {data,error}=await sb.from('chart_of_accounts').select('account_code,account_name,account_type,parent_code,is_active,is_postable').eq('workspace_id',ws).eq('parent_code',code).eq('is_active',true).eq('is_postable',true).order('account_code');
+  if(error)throw error;
+  const opts=[...(data||[]).map(x=>({code:x.account_code,name:x.account_name,kind:'حساب مساعد'})),...iasReceiptAnalyticParties];
+  list.innerHTML=opts.map(x=>'<option value="'+esc(x.code)+'" label="'+esc(x.name+' — '+x.kind)+'"></option>').join('');
+  const current=opts.find(x=>x.code===input.value.trim());
+  if(!input.value.trim()&&(data||[]).length===1){input.value=data[0].account_code;if(name)name.textContent=data[0].account_name}
+  else if(current&&name)name.textContent=current.name;
+ }catch(e){console.warn('IASGLT004 analytic options failed:',e.message||e)}
+}
 function iasReceiptRenderLines(){
  const body=document.getElementById('irLines');if(!body)return;
- body.innerHTML=iasReceiptLines.map((l,i)=>'<tr><td>'+(i+1)+'</td><td><input class="ir-code" value="'+esc(l.code||'')+'" aria-label="رقم الحساب" placeholder="ابحث برقم الحساب أو اسمه"><datalist id="irAccountOptions'+i+'"></datalist></td><td><input class="ir-name" value="'+esc(l.name||'')+'" aria-label="الاسم"></td><td><input class="ir-analytic" value="'+esc(l.analytic||'')+'" aria-label="الحساب التحليلي"></td><td><input class="ir-memo" value="'+esc(l.memo||'')+'" aria-label="البيان"></td><td><input class="ir-credit" type="number" min="0" step=".01" value="'+Number(l.credit||0)+'" aria-label="دائن"></td><td><input class="ir-center" value="'+esc(l.center||'')+'" aria-label="رقم المركز"></td></tr>').join('');
+ body.innerHTML=iasReceiptLines.map((l,i)=>'<tr><td>'+(i+1)+'</td><td><input class="ir-code" value="'+esc(l.code||'')+'" aria-label="رقم الحساب" placeholder="ابحث برقم الحساب أو اسمه"><datalist id="irAccountOptions'+i+'"></datalist></td><td><input class="ir-name" value="'+esc(l.name||'')+'" aria-label="الاسم"></td><td><input class="ir-analytic" list="irAnalyticOptions'+i+'" value="'+esc(l.analytic||'')+'" aria-label="الحساب التحليلي" placeholder="اختياري: ابحث بالرقم أو الاسم"><datalist class="ir-analytic-options" id="irAnalyticOptions'+i+'"></datalist><small class="ir-analytic-name" style="display:block;color:#38617d;min-height:14px"></small></td><td><input class="ir-memo" value="'+esc(l.memo||'')+'" aria-label="البيان"></td><td><input class="ir-credit" type="number" min="0" step=".01" value="'+Number(l.credit||0)+'" aria-label="دائن"></td><td><input class="ir-center" value="'+esc(l.center||'')+'" aria-label="رقم المركز"></td></tr>').join('');
  body.querySelectorAll('tr').forEach(tr=>{
-  const code=tr.querySelector('.ir-code'),name=tr.querySelector('.ir-name');
+  const code=tr.querySelector('.ir-code'),name=tr.querySelector('.ir-name'),analytic=tr.querySelector('.ir-analytic'),analyticName=tr.querySelector('.ir-analytic-name');
   iasReceiptBindAccountSearch(code,name);
+  code.addEventListener('change',()=>iasReceiptPrepareAnalytic(tr));
+  analytic.addEventListener('input',()=>{const opts=[...tr.querySelectorAll('.ir-analytic-options option')],found=opts.find(o=>o.value===analytic.value.trim());if(analyticName)analyticName.textContent=found?.label||''});
+  iasReceiptPrepareAnalytic(tr);
  });
  body.querySelectorAll('input').forEach(x=>x.addEventListener('input',()=>{iasReceiptTotals();iasReceiptLines=[...body.querySelectorAll('tr')].map(tr=>({code:tr.querySelector('.ir-code').value,name:tr.querySelector('.ir-name').value,analytic:tr.querySelector('.ir-analytic').value,memo:tr.querySelector('.ir-memo').value,credit:Number(tr.querySelector('.ir-credit').value)||0,center:tr.querySelector('.ir-center').value}))}));
  iasReceiptTotals();
 }
+
 function iasReceiptTotals(){const total=[...document.querySelectorAll('#irLines .ir-credit')].reduce((n,x)=>n+(Number(x.value)||0),0);const amount=Number(document.getElementById('irAmount')?.value)||0;const a=document.getElementById('irTotal'),b=document.getElementById('irDifference');if(a)a.value=total.toFixed(2);if(b)b.value=(amount-total).toFixed(2)}
 async function iasReceiptNew(){
  if(!iasReceiptCan('create'))return alert('لا تملك صلاحية إضافة سند قبض.');
