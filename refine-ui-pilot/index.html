@@ -142,6 +142,7 @@ nav details button:before{color:#168ba2}
 #view .ias-receipt-screen .ir-analytic-option b{direction:ltr;text-align:right;color:#145a80}
 #view .ias-receipt-screen .ir-analytic-option small{grid-column:2;color:#65788a}
 #view .ias-receipt-screen .ir-analytic-empty{padding:8px;color:#7b4a20}
+.ias-receipt-screen .ir-action-add.ir-action-add-pending{opacity:.48!important;filter:saturate(.55)!important;box-shadow:inset 0 0 0 2px rgba(255,255,255,.22)!important}.ias-receipt-screen .ir-action-add.ir-action-add-pending small{font-weight:700!important}.ias-receipt-screen .ir-action-add{transition:opacity .15s ease,filter .15s ease}
 </style><meta name="theme-color" content="#172231">
 <meta name="description" content="أفق ERP - نظام إدارة الموارد والمؤسسة">
 <link rel="manifest" href="./manifest.webmanifest">
@@ -3871,7 +3872,7 @@ function iasReceiptPage(){
  const footer='<div><span>مدخل السجل: '+esc(context.user)+'</span><span>معدل السجل: —</span></div><div><span>تاريخ الإدخال: —</span><span>تاريخ آخر تعديل: —</span></div><div><span>IASGLT004</span><span>الإصدار: 1.0</span></div>';
  const screen=openVoucherModal({title:'نظام إدارة الحسابات / سند القبض',moduleTitle:'نظام إدارة الحسابات',documentTitle:'سند القبض',context,content,actions,footer,screenClass:'ias-receipt-screen',modal:true,compactHeader:true});
  if(!screen)return;
- (async()=>{let receiptBranchId=iasReceiptBranchId||null;try{if(!receiptBranchId){const {data:{user}}=await sb.auth.getUser();if(user?.id){const {data:session,error:sessionError}=await sb.from('erp_user_sessions').select('branch_id').eq('user_id',user.id).eq('workspace_id',currentAccess?.workspace_id).is('logout_at',null).order('login_at',{ascending:false}).limit(1).maybeSingle();if(sessionError)throw sessionError;receiptBranchId=session?.branch_id||null;}}iasReceiptBranchId=receiptBranchId;if(receiptBranchId&&currentAccess?.workspace_id){const {data,error}=await sb.from('erp_branches').select('branch_name').eq('id',receiptBranchId).eq('workspace_id',currentAccess.workspace_id).eq('is_active',true).maybeSingle();if(error)throw error;const receiptBranchElement=screen.querySelector('.ii-head-right span:first-child');if(receiptBranchElement&&data?.branch_name)receiptBranchElement.textContent='الفرع: '+data.branch_name;await iasReceiptLoadRecords();if(iasReceiptRecords.length)await iasReceiptSelectRecord(0);}else{const status=screen.querySelector('.ir-toolbar');if(status){const warning=document.createElement('div');warning.className='notice';warning.textContent='لا يوجد فرع نشط مرتبط بجلسة المستخدم؛ لا يمكن حفظ سند قبض دون branch_id صالح.';status.insertAdjacentElement('afterend',warning);}}}catch(error){console.error('[IASGLT004] branch/receipt load failed',error);const status=screen.querySelector('.ir-toolbar');if(status){const warning=document.createElement('div');warning.className='notice';warning.textContent='تعذر تحميل بيانات الفرع أو السندات: '+(error.message||error);status.insertAdjacentElement('afterend',warning);}}})();
+ (async()=>{let receiptBranchId=iasReceiptBranchId||null;try{if(!receiptBranchId){const {data:{user}}=await sb.auth.getUser();if(user?.id){const {data:session,error:sessionError}=await sb.from('erp_user_sessions').select('branch_id').eq('user_id',user.id).eq('workspace_id',currentAccess?.workspace_id).is('logout_at',null).order('login_at',{ascending:false}).limit(1).maybeSingle();if(sessionError)throw sessionError;receiptBranchId=session?.branch_id||null;}}iasReceiptBranchId=receiptBranchId;if(receiptBranchId&&currentAccess?.workspace_id){const {data,error}=await sb.from('erp_branches').select('branch_name').eq('id',receiptBranchId).eq('workspace_id',currentAccess.workspace_id).eq('is_active',true).maybeSingle();if(error)throw error;const receiptBranchElement=screen.querySelector('.ii-head-right span:first-child');if(receiptBranchElement&&data?.branch_name)receiptBranchElement.textContent='الفرع: '+data.branch_name;await iasReceiptLoadRecords();iasReceiptShowBlank();}else{const status=screen.querySelector('.ir-toolbar');if(status){const warning=document.createElement('div');warning.className='notice';warning.textContent='لا يوجد فرع نشط مرتبط بجلسة المستخدم؛ لا يمكن حفظ سند قبض دون branch_id صالح.';status.insertAdjacentElement('afterend',warning);}}}catch(error){console.error('[IASGLT004] branch/receipt load failed',error);const status=screen.querySelector('.ir-toolbar');if(status){const warning=document.createElement('div');warning.className='notice';warning.textContent='تعذر تحميل بيانات الفرع أو السندات: '+(error.message||error);status.insertAdjacentElement('afterend',warning);}}})();
  iasReceiptRenderLines();
  iasReceiptLoadAnalyticParties();
  iasReceiptWireForm();
@@ -3897,6 +3898,16 @@ function iasReceiptWireForm(){
   currency.dataset.currencyCode=selected.code;list.hidden=true;
  });
  document.addEventListener('click',e=>{if(!e.target.closest('.ir-currency-field'))list.hidden=true});
+}
+function iasReceiptShowBlank(){
+ iasReceiptCurrentId=null;iasReceiptCurrentStatus='draft';iasReceiptEditing=false;iasReceiptCurrentIndex=-1;iasReceiptCurrentSnapshot=null;iasReceiptLines=[{},{}];
+ const screen=document.querySelector('.ias-receipt-screen');
+ if(screen)screen.querySelectorAll('input,textarea,select').forEach(e=>{if(e.type==='checkbox'||e.type==='radio')e.checked=false;else e.value='';});
+ const date=document.getElementById('irDate');if(date)date.value='';
+ const commission=document.getElementById('irCommission');if(commission)commission.value='0';
+ const editCount=document.getElementById('irEditCount'),printCount=document.getElementById('irPrintCount');if(editCount)editCount.value='0';if(printCount)printCount.value='0';
+ iasReceiptRenderLines();iasReceiptTotals();
+ document.querySelector('.ias-receipt-screen .ir-action-add')?.classList.remove('ir-action-add-pending');
 }
 async function iasReceiptLoadRecords(){
  if(!currentAccess?.workspace_id||!iasReceiptBranchId)return [];
@@ -4017,6 +4028,7 @@ function iasReceiptRenderLines(){
 function iasReceiptTotals(){const total=[...document.querySelectorAll('#irLines .ir-credit')].reduce((n,x)=>n+(Number(x.value)||0),0);const amount=Number(document.getElementById('irAmount')?.value)||0;const a=document.getElementById('irTotal'),b=document.getElementById('irDifference');if(a)a.value=total.toFixed(2);if(b)b.value=(amount-total).toFixed(2)}
 async function iasReceiptNew(){
  if(!iasReceiptCan('create'))return alert('لا تملك صلاحية إضافة سند قبض.');
+ document.querySelector('.ias-receipt-screen .ir-action-add')?.classList.add('ir-action-add-pending');
  iasReceiptCurrentId=null;iasReceiptCurrentStatus='draft';iasReceiptEditing=false;iasReceiptCurrentIndex=-1;iasReceiptCurrentSnapshot=null;iasReceiptLines=[{},{}];iasReceiptRenderLines();
  ['irCashboxNo','irCashboxName','irReceiptNo','irAmount','irReferenceNo','irCollectorNo','irCostCenter','irProject','irActivity','irLocalAmount','irExtraAmount','irReferenceName','irVoucherType','irExchangeRate','irCashboxMemo','irCommission','irAttachments','irCurrency','irCurrencyName','irPostingMethod'].forEach(id=>{const e=document.getElementById(id);if(e)e.value=''});
  const cashboxNo=document.getElementById('irCashboxNo'),cashboxName=document.getElementById('irCashboxName');if(cashboxNo)cashboxNo.value='1';if(cashboxName)cashboxName.value='صندوق المكتب';
@@ -4061,6 +4073,7 @@ async function iasReceiptRpc(action,payload={},lines=[]){
  return data;
 }
 function iasReceiptApplyRecord(r,lines){
+ document.querySelector('.ias-receipt-screen .ir-action-add')?.classList.remove('ir-action-add-pending');
  iasReceiptCurrentSnapshot={record:JSON.parse(JSON.stringify(r)),lines:JSON.parse(JSON.stringify(lines||[]))};
  const h=r.header_data||{},set=(id,v)=>{const e=document.getElementById(id);if(e)e.value=v??''};
  iasReceiptCurrentId=r.id;iasReceiptCurrentStatus=r.status;iasReceiptEditing=false;
@@ -4098,7 +4111,7 @@ async function iasReceiptSave(){
   const result=await iasReceiptRpc('save',payload,lines);iasReceiptCurrentId=result.id;
   const {data:r,error}=await sb.from('iasglt004_receipts').select('*').eq('id',result.id).single();if(error)throw error;
   const {data:l,error:le}=await sb.from('iasglt004_receipt_lines').select('*').eq('receipt_id',result.id).eq('workspace_id',r.workspace_id).eq('branch_id',r.branch_id).eq('fiscal_year',r.fiscal_year).order('line_no');if(le)throw le;
-  iasReceiptApplyRecord(r,l);await iasReceiptLoadRecords();iasReceiptCurrentIndex=iasReceiptRecords.findIndex(x=>x.id===result.id);alert('تم حفظ سند القبض في Supabase وتسجيل العملية في سجل التدقيق.');
+  iasReceiptApplyRecord(r,l);document.querySelector('.ias-receipt-screen .ir-action-add')?.classList.remove('ir-action-add-pending');await iasReceiptLoadRecords();iasReceiptCurrentIndex=iasReceiptRecords.findIndex(x=>x.id===result.id);alert('تم حفظ سند القبض في Supabase وتسجيل العملية في سجل التدقيق.');
  }catch(e){
   const message=String(e?.message||e);
   if(message.includes('RECEIPT_SEQUENCE_GAP')){
