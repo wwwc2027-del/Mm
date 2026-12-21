@@ -2154,7 +2154,13 @@ async function inventoryIssueSave(){
    inventoryIssueRenderEditor('تم الحفظ؛ تعذرت إعادة تحميل السجل');
    alert('تم حفظ أمر الصرف في قاعدة البيانات بنجاح، لكن تعذر تحديث قائمة السندات. لا تعِد الحفظ؛ استخدم تحديث السجل للتحقق.');
   }
- }catch(e){inventoryIssueError('فشل حفظ أمر الصرف في Supabase. لم يتم إعلان نجاح العملية.',e)}
+ }catch(e){
+  const message=String(e?.message||e);
+  if(message.includes('STOCK_ISSUE_SEQUENCE_GAP')){
+   try{await inventoryIssueLoad();const expected=inventoryIssueNextNumber();d.issueNo=expected;const field=document.getElementById('iiNo');if(field)field.value=expected;alert('منعت قاعدة البيانات تجاوز مسلسل أوامر الصرف. الرقم المتوقع الآن '+expected+'؛ تم تحديث الرقم دون فقد بيانات الإدخال. اضغط حفظ مرة أخرى.');}
+   catch(refreshError){inventoryIssueError('منعت قاعدة البيانات حفظ رقم غير متسلسل، وتعذر تحديث الرقم المتوقع.',refreshError)}
+  }else inventoryIssueError('فشل حفظ أمر الصرف في Supabase. لم يتم إعلان نجاح العملية.',e);
+ }
  finally{
   inventoryIssueSaving=false;
   inventoryIssueSetBusyUi(false);
@@ -3969,7 +3975,13 @@ async function iasReceiptSave(){
   const {data:r,error}=await sb.from('iasglt004_receipts').select('*').eq('id',result.id).single();if(error)throw error;
   const {data:l,error:le}=await sb.from('iasglt004_receipt_lines').select('*').eq('receipt_id',result.id).eq('workspace_id',r.workspace_id).eq('branch_id',r.branch_id).eq('fiscal_year',r.fiscal_year).order('line_no');if(le)throw le;
   iasReceiptApplyRecord(r,l);await iasReceiptLoadRecords();iasReceiptCurrentIndex=iasReceiptRecords.findIndex(x=>x.id===result.id);alert('تم حفظ سند القبض في Supabase وتسجيل العملية في سجل التدقيق.');
- }catch(e){alert('تعذر حفظ سند القبض: '+(e.message||e))}
+ }catch(e){
+  const message=String(e?.message||e);
+  if(message.includes('RECEIPT_SEQUENCE_GAP')){
+   try{const {data,error}=await sb.rpc('iasglt004_next_receipt_no',{p_workspace_id:currentAccess.workspace_id,p_branch_id:iasReceiptBranchId||currentAccess.branch_id,p_fiscal_year:String(currentAccess?.fiscal_year??currentAccess?.fiscalYear??currentAccess?.year??window.currentFiscalYear??document.getElementById('loginYear')?.value??new Date().getFullYear())});if(error)throw error;const field=document.getElementById('irReceiptNo');if(field&&data)field.value=String(data);alert('منعت قاعدة البيانات تجاوز مسلسل سند القبض. تم تحديث الرقم المتوقع إلى '+String(data||'')+'؛ راجع السند ثم اضغط حفظ مرة أخرى.');}
+   catch(refreshError){alert('منعت قاعدة البيانات حفظ رقم غير متسلسل. حدّث الشاشة وأعد المحاولة: '+(refreshError?.message||refreshError))}
+  }else alert('تعذر حفظ سند القبض: '+message);
+ }
 }
 function iasReceiptEdit(){if(!iasReceiptCurrentId)return alert('ابحث عن السند أولاً ثم اختر تعديل.');if(iasReceiptCurrentStatus!=='draft')return alert('لا يمكن تعديل سند مرحّل.');if(!iasReceiptCan('edit'))return alert('لا تملك صلاحية تعديل سند القبض.');iasReceiptEditing=true;alert('وضع التعديل مفعل. احفظ بعد إجراء التغييرات.')}
 async function iasReceiptDelete(){if(!iasReceiptCurrentId)return alert('ابحث عن السند المطلوب حذفه أولاً.');if(!confirm('تأكيد حذف مسودة سند القبض؟'))return;try{await iasReceiptRpc('delete',{id:iasReceiptCurrentId});await iasReceiptLoadRecords();iasReceiptNew();alert('تم حذف المسودة وتسجيل العملية في سجل التدقيق.')}catch(e){alert('تعذر حذف السند: '+(e.message||e))}}
