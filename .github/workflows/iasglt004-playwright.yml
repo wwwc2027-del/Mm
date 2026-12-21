@@ -1,0 +1,45 @@
+name: IASGLT004 Browser Measurements
+
+on:
+  push:
+    branches: [playwright-setup]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: refine-ui-pilot/e2e
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: refine-ui-pilot/e2e/package-lock.json
+      - name: Install test dependencies
+        run: npm install
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run IASGLT004 browser measurements
+        env:
+          ERP_BASE_URL: https://ofuq-erp.onrender.com
+          ERP_TEST_USER: ${{ secrets.ERP_TEST_USER }}
+          ERP_TEST_PASSWORD: ${{ secrets.ERP_TEST_PASSWORD }}
+        run: npx playwright test
+      - name: Upload screenshots, traces and measurements
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: iasglt004-playwright-results
+          path: |
+            refine-ui-pilot/e2e/test-results/
+            refine-ui-pilot/e2e/playwright-report/
+          retention-days: 14
