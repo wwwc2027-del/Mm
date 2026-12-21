@@ -908,7 +908,28 @@ nav details button:before{color:#168ba2}
  .ias-receipt-screen .ir-column{grid-template-columns:100px minmax(0,1fr)!important}
 }
 </style>
-</head>
+<style id="iasglt004-command-grid">
+/* IASGLT004 responsive command grid and form completion */
+.ias-receipt-screen .ir-actions{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:7px!important;padding:9px!important;margin:0 0 10px!important;background:#e7edf3!important;border:1px solid #aab8c5!important}
+.ias-receipt-screen .ir-actions>button{display:flex!important;align-items:center!important;justify-content:center!important;gap:7px!important;min-width:0!important;min-height:44px!important;height:auto!important;padding:7px 5px!important;border:1px solid #8fa2b3!important;border-radius:3px!important;background:linear-gradient(#fff,#dce6ee)!important;color:#20384d!important;font:700 12px Tahoma,Arial,sans-serif!important;white-space:normal!important}
+.ias-receipt-screen .ir-actions>button b{font-size:15px!important;flex:0 0 auto!important}
+.ias-receipt-screen .ir-actions>button span{display:block!important;line-height:1.35!important;text-align:center!important}
+.ias-receipt-screen .ir-actions>button:disabled{opacity:.58!important;filter:grayscale(.2)!important;cursor:not-allowed!important}
+.ias-receipt-screen .ir-actions>button.primary{background:linear-gradient(#2e91bf,#17628f)!important;color:#fff!important}
+.ias-receipt-screen .ir-actions>button.success{background:linear-gradient(#e8f6ed,#c7e7d3)!important}
+.ias-receipt-screen .ir-actions>button.danger{background:linear-gradient(#f8e8e8,#e9caca)!important}
+.ias-receipt-screen .ir-grid-wrap{overflow:auto!important;max-width:100%!important}
+.ias-receipt-screen .ir-grid{min-width:900px!important}
+.ias-receipt-screen .ir-grid th,.ias-receipt-screen .ir-grid td{white-space:nowrap!important}
+.ias-receipt-screen .ir-foot-fields{display:grid!important;grid-template-columns:repeat(4,minmax(135px,1fr))!important;gap:7px!important;clear:both!important;position:relative!important;z-index:1!important;margin:10px 0 4px!important;padding:9px!important;background:#edf3f7!important;border:1px solid #aab8c5!important}
+.ias-receipt-screen .ir-foot-fields label{display:flex!important;align-items:center!important;gap:5px!important;min-width:0!important;font-weight:700!important}
+.ias-receipt-screen .ir-foot-fields input{width:100%!important;min-width:0!important}
+.ias-receipt-screen .ir-calc{display:flex!important;justify-content:flex-start!important;margin:7px 0!important}
+.ias-receipt-screen .ir-calc button{min-width:42px!important;min-height:38px!important;font-size:18px!important}
+.ias-receipt-screen .gl-classic-foot{position:relative!important;z-index:2!important;display:flex!important;flex-wrap:wrap!important;gap:8px 16px!important;padding:8px 12px!important;margin-top:auto!important;clear:both!important}
+.ias-receipt-screen .gl-classic-foot>div{display:flex!important;flex-wrap:wrap!important;gap:6px 14px!important}
+@media(max-width:650px){.ias-receipt-screen .ir-actions{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:5px!important;padding:6px!important}.ias-receipt-screen .ir-actions>button{min-height:48px!important;padding:5px 3px!important;font-size:10px!important;flex-direction:column!important;gap:2px!important}.ias-receipt-screen .ir-foot-fields{grid-template-columns:repeat(2,minmax(0,1fr))!important}.ias-receipt-screen .ir-grid{min-width:860px!important}}
+</style></head>
 <body class="logged-out"><section class="login-screen" id="loginScreen"><div class="login-card"><div class="login-top"><h2>مركز أفق — نظام أونكس برو ERP</h2><small>نظام الإدارة المالية والإدارية المتكامل</small></div><div class="login-content"><div class="login-brand"><div><strong>ONYX Pro</strong><br><span>ERP Solutions</span><p>حلول إدارة وتنظيم الموارد</p></div></div><form id="loginForm" autocomplete="on" novalidate onsubmit="event.preventDefault();if(typeof window.login==='function'){window.login()}else{document.getElementById('loginError').textContent='تعذر تشغيل خدمة الدخول: '+((window.__ofuqStartupErrors||[]).join(' | ')||'لم يتم تحميل مكوّن الدخول الأساسي')}return false"><div class="login-fields"><div class="field"><label for="loginYear">السنة</label><select id="loginYear"></select></div><div class="field"><label for="loginLang">اللغة</label><select id="loginLang"><option value="ar">1 — عربي</option><option value="en">2 — English</option></select></div><div class="field"><label for="loginCompany">الوحدة المحاسبية</label><select id="loginCompany"><option value="1">1 — مركز أفق</option></select></div><div class="field"><label for="loginUser">رقم المستخدم</label><input id="loginUser" name="username" type="text" inputmode="numeric" pattern="[0-9]*" dir="ltr" placeholder="أدخل رقم المستخدم" autocomplete="username"></div><div class="field"><label for="loginBranch">رقم الفرع</label><select id="loginBranch"><option value="1">1 — الفرع الرئيسي</option></select></div><div class="field"><label for="loginCompanyName">الشركة</label><select id="loginCompanyName"><option value="1">1 — مركز أفق للاستشارات والإدارة</option></select></div><div class="field"><label for="loginPassword">كلمة المرور</label><input id="loginPassword" name="password" type="password" placeholder="أدخل كلمة المرور" autocomplete="current-password"></div></div><div class="login-error" id="loginError"></div><div class="login-actions"><button type="submit" id="loginSubmit" class="primary">موافق</button><button type="button" onclick="document.getElementById('loginPassword').value='';document.getElementById('loginUser').value=''">مسح</button></div><div style="text-align:center;margin-top:10px"><button type="button" id="ownerRecoveryOpen">نسيت كلمة مرور المالك؟ استعادة الدخول</button></div><p class="muted" style="text-align:center">تسجيل دخول آمن عبر حساب المؤسسة</p></div></div></div></section>
 <script>
 window.__ofuqStartupErrors=window.__ofuqStartupErrors||[];
@@ -1756,7 +1777,7 @@ function VoucherShell(cfg){
  const closeAction=cfg.screenClass==='ias-journal-screen'?'iasJournalExit()':cfg.screenClass==='ias-receipt-screen'?'iasReceiptExit()':'closeModal()';
  return '<section class="gl-classic-screen gl-voucher-shell '+(cfg.screenClass||'')+'">'+
  '<header class="gl-classic-head"><div class="gl-classic-head-meta ii-head-right">'+context+'</div><div class="gl-classic-head-title">'+esc(cfg.moduleTitle||title)+'<br><b>'+esc(cfg.documentTitle||'')+'</b></div>'+(cfg.compactHeader?'':'<div class="gl-classic-head-meta ii-head-left">'+esc(title)+'</div>')+'</header>'+
-  (cfg.modal?'<div class="voucher-window-controls"><strong>'+esc(title)+'</strong><div><button type="button" onclick="'+closeAction+'">رجوع</button><button type="button" aria-label="إغلاق" onclick="'+closeAction+'">×</button></div></div>':'')+
+  (cfg.modal&&cfg.screenClass!=='ias-receipt-screen'?'<div class="voucher-window-controls"><strong>'+esc(title)+'</strong><div><button type="button" onclick="'+closeAction+'">رجوع</button><button type="button" aria-label="إغلاق" onclick="'+closeAction+'">×</button></div></div>':'')+
  '<div class="gl-classic-work">'+(cfg.screenClass==='ias-receipt-screen'?'<main class="gl-classic-content"><div class="ir-actions" aria-label="عمليات سند القبض">'+(cfg.actions||'')+'</div>'+(cfg.content||'')+'</main>':'<main class="gl-classic-content">'+(cfg.content||'')+'</main><aside class="gl-classic-side" aria-label="عمليات السند">'+(cfg.actions||'')+'</aside>')+'</div>'+
  '<footer class="gl-classic-foot">'+(cfg.footer||'')+'</footer></section>';
 }
@@ -3783,13 +3804,13 @@ function iasReceiptPage(){
  action('▤','طباعة / معاينة','iasReceiptPrint()','print',true)+
  action('⇧','ترحيل','iasReceiptPost()','post',true)+
  action('↶','إلغاء الترحيل','iasReceiptUnpost()','unpost',true)+
+ action('↶','تراجع / إلغاء الأمر','iasReceiptUndo()','view',true)+
  action('⇤','الأول','iasReceiptMove(\'first\')','view',true)+
  action('◀','السابق','iasReceiptMove(\'prev\')','view',true)+
  action('▶','التالي','iasReceiptMove(\'next\')','view',true)+
  action('⇥','الأخير','iasReceiptMove(\'last\')','view',true)+
- action('↶','تراجع / إلغاء الأمر','iasReceiptUndo()','view',true)+
- action('📎','مرفقات','iasReceiptAttachments()','view',true)+
  action('▦','آلة حاسبة','iasReceiptCalculator()','view')+
+ action('📎','مرفقات','iasReceiptAttachments()','view',true)+
  action('↩','رجوع / إغلاق','iasReceiptExit()','view');
  const footer='<div><span>مدخل السجل: '+esc(context.user)+'</span><span>معدل السجل: —</span></div><div><span>تاريخ الإدخال: —</span><span>تاريخ آخر تعديل: —</span></div><div><span>IASGLT004</span><span>الإصدار: 1.0</span></div>';
  const screen=openVoucherModal({title:'نظام إدارة الحسابات / سند القبض',moduleTitle:'نظام إدارة الحسابات',documentTitle:'سند القبض',context,content,actions,footer,screenClass:'ias-receipt-screen',modal:true,compactHeader:true});
