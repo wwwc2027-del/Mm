@@ -136,6 +136,12 @@ nav details button:before{color:#168ba2}
 #view .coa-screen .coa-cycle{padding:8px;color:#a22;background:#fff0f0}
 #view .coa-screen .coa-node[hidden],#view .coa-screen .coa-missing-branch[hidden]{display:none!important}
 @media(max-width:850px){#view .coa-screen .coa-node>summary{grid-template-columns:1fr auto;gap:4px}#view .coa-screen .coa-code{grid-column:1}#view .coa-screen .coa-name{grid-column:1}#view .coa-screen .coa-level,#view .coa-screen .coa-kind,#view .coa-screen .coa-report{display:inline-block}#view .coa-screen .coa-actions{grid-column:1/-1;flex-wrap:wrap}#view .coa-screen .coa-tree{max-height:none}}
+#view .ias-receipt-screen .ir-analytic-options{position:absolute;z-index:30;max-height:220px;overflow:auto;min-width:240px;background:#fff;border:1px solid #8296a8;box-shadow:0 5px 14px #0003;padding:3px}
+#view .ias-receipt-screen .ir-analytic-option{display:grid;grid-template-columns:85px 1fr;gap:4px;width:100%;text-align:right;border:0;border-bottom:1px solid #e2e8ed;border-radius:0;padding:6px;background:#fff}
+#view .ias-receipt-screen .ir-analytic-option:hover{background:#e7f2fb}
+#view .ias-receipt-screen .ir-analytic-option b{direction:ltr;text-align:right;color:#145a80}
+#view .ias-receipt-screen .ir-analytic-option small{grid-column:2;color:#65788a}
+#view .ias-receipt-screen .ir-analytic-empty{padding:8px;color:#7b4a20}
 </style><meta name="theme-color" content="#172231">
 <meta name="description" content="أفق ERP - نظام إدارة الموارد والمؤسسة">
 <link rel="manifest" href="./manifest.webmanifest">
@@ -3894,14 +3900,22 @@ function iasReceiptBindAccountSearch(input,nameInput){
  });
 }
 
+function iasReceiptNormalizeList(value){
+ if(Array.isArray(value))return value;
+ if(typeof value==='string'){try{const parsed=JSON.parse(value);return Array.isArray(parsed)?parsed:[]}catch(_){return []}}
+ return [];
+}
 async function iasReceiptLoadAnalyticParties(){
  const ws=currentAccess?.workspace_id;if(!ws)return;
  const {data,error}=await sb.from('erp_module_data').select('module_key,payload').eq('workspace_id',ws).in('module_key',['sales','purchases']);
- if(error){console.warn('IASGLT004 analytic lists:',error.message);return}
+ if(error){console.error('[IASGLT004] تعذر تحميل العملاء والموردين للتحليل:',error.message);return}
  iasReceiptAnalyticParties=[];
  (data||[]).forEach(row=>{
   const key=row.module_key==='sales'?'customers':'suppliers';
-  (row.payload?.[key]||[]).forEach(x=>iasReceiptAnalyticParties.push({code:String(x.code||x.id||''),name:String(x.name||''),kind:row.module_key==='sales'?'عميل':'مورد'}));
+  iasReceiptNormalizeList(row.payload?.[key]).forEach(x=>{
+   const code=String(x.code||x.account_code||x.id||'').trim(),name=String(x.name||x.account_name||'').trim();
+   if(code&&name)iasReceiptAnalyticParties.push({code,name,kind:row.module_key==='sales'?'عميل':'مورد'});
+  });
  });
  document.querySelectorAll('#irLines tr').forEach(tr=>iasReceiptPrepareAnalytic(tr));
 }
@@ -3912,21 +3926,34 @@ async function iasReceiptPrepareAnalytic(tr){
  try{
   const {data,error}=await sb.from('chart_of_accounts').select('account_code,account_name,account_type,parent_code,is_active,is_postable').eq('workspace_id',ws).eq('parent_code',code).eq('is_active',true).eq('is_postable',true).order('account_code');
   if(error)throw error;
-  const opts=[...(data||[]).map(x=>({code:x.account_code,name:x.account_name,kind:'حساب مساعد'})),...iasReceiptAnalyticParties];
-  list.innerHTML=opts.map(x=>'<option value="'+esc(x.code)+'" label="'+esc(x.name+' — '+x.kind)+'"></option>').join('');
-  const current=opts.find(x=>x.code===input.value.trim());
-  if(!input.value.trim()&&(data||[]).length===1){input.value=data[0].account_code;if(name)name.textContent=data[0].account_name}
-  else if(current&&name)name.textContent=current.name;
- }catch(e){console.warn('IASGLT004 analytic options failed:',e.message||e)}
+  const children=(data||[]).map(x=>({code:String(x.account_code),name:String(x.account_name),kind:'حساب فرعي'}));
+  const opts=[...children,...iasReceiptAnalyticParties];
+  tr.__iasAnalyticOptions=opts;
+  if(!input.value.trim()&&children.length===1){input.value=children[0].code;if(name)name.textContent=children[0].name}
+  else {const selected=opts.find(x=>x.code===input.value.trim());if(selected&&name)name.textContent=selected.name}
+ }catch(e){console.warn('[IASGLT004] فشل تجهيز الحساب التحليلي:',e.message||e)}
 }
+function iasReceiptShowAnalyticOptions(tr,query){
+ const input=tr.querySelector('.ir-analytic'),list=tr.querySelector('.ir-analytic-options'),name=tr.querySelector('.ir-analytic-name');
+ if(!input||!list)return;
+ const q=String(query||'').trim().toLocaleLowerCase();
+ const opts=tr.__iasAnalyticOptions||iasReceiptAnalyticParties;
+ const matches=opts.filter(x=>!q||x.code.toLocaleLowerCase().includes(q)||x.name.toLocaleLowerCase().includes(q)||x.kind.toLocaleLowerCase().includes(q)).slice(0,30);
+ list.innerHTML=matches.length?matches.map((x,i)=>'<button type="button" class="ir-analytic-option" data-index="'+i+'"><b>'+esc(x.code)+'</b><span>'+esc(x.name)+'</span><small>'+esc(x.kind)+'</small></button>').join(''):'<div class="ir-analytic-empty">لا توجد نتائج مطابقة</div>';
+ list.__matches=matches;list.hidden=false;
+}
+
 function iasReceiptRenderLines(){
  const body=document.getElementById('irLines');if(!body)return;
- body.innerHTML=iasReceiptLines.map((l,i)=>'<tr><td>'+(i+1)+'</td><td><input class="ir-code" value="'+esc(l.code||'')+'" aria-label="رقم الحساب" placeholder="ابحث برقم الحساب أو اسمه"><datalist id="irAccountOptions'+i+'"></datalist></td><td><input class="ir-name" value="'+esc(l.name||'')+'" aria-label="الاسم"></td><td><input class="ir-analytic" list="irAnalyticOptions'+i+'" value="'+esc(l.analytic||'')+'" aria-label="الحساب التحليلي" placeholder="اختياري: ابحث بالرقم أو الاسم"><datalist class="ir-analytic-options" id="irAnalyticOptions'+i+'"></datalist><small class="ir-analytic-name" style="display:block;color:#38617d;min-height:14px"></small></td><td><input class="ir-memo" value="'+esc(l.memo||'')+'" aria-label="البيان"></td><td><input class="ir-credit" type="number" min="0" step=".01" value="'+Number(l.credit||0)+'" aria-label="دائن"></td><td><input class="ir-center" value="'+esc(l.center||'')+'" aria-label="رقم المركز"></td></tr>').join('');
+ body.innerHTML=iasReceiptLines.map((l,i)=>'<tr><td>'+(i+1)+'</td><td><input class="ir-code" value="'+esc(l.code||'')+'" aria-label="رقم الحساب" placeholder="ابحث برقم الحساب أو اسمه"><datalist id="irAccountOptions'+i+'"></datalist></td><td><input class="ir-name" value="'+esc(l.name||'')+'" aria-label="الاسم"></td><td><input class="ir-analytic" value="'+esc(l.analytic||'')+'" aria-label="الحساب التحليلي" placeholder="اختياري: ابحث بالرقم أو الاسم" autocomplete="off"><div class="ir-analytic-options" id="irAnalyticOptions'+i+'" hidden></div><small class="ir-analytic-name" style="display:block;color:#38617d;min-height:14px"></small></td><td><input class="ir-memo" value="'+esc(l.memo||'')+'" aria-label="البيان"></td><td><input class="ir-credit" type="number" min="0" step=".01" value="'+Number(l.credit||0)+'" aria-label="دائن"></td><td><input class="ir-center" value="'+esc(l.center||'')+'" aria-label="رقم المركز"></td></tr>').join('');
  body.querySelectorAll('tr').forEach(tr=>{
-  const code=tr.querySelector('.ir-code'),name=tr.querySelector('.ir-name'),analytic=tr.querySelector('.ir-analytic'),analyticName=tr.querySelector('.ir-analytic-name');
+  const code=tr.querySelector('.ir-code'),name=tr.querySelector('.ir-name'),analytic=tr.querySelector('.ir-analytic'),analyticName=tr.querySelector('.ir-analytic-name'),options=tr.querySelector('.ir-analytic-options');
   iasReceiptBindAccountSearch(code,name);
   code.addEventListener('change',()=>iasReceiptPrepareAnalytic(tr));
-  analytic.addEventListener('input',()=>{const opts=[...tr.querySelectorAll('.ir-analytic-options option')],found=opts.find(o=>o.value===analytic.value.trim());if(analyticName)analyticName.textContent=found?.label||''});
+  analytic.addEventListener('focus',()=>iasReceiptShowAnalyticOptions(tr,analytic.value));
+  analytic.addEventListener('input',()=>{iasReceiptShowAnalyticOptions(tr,analytic.value);const found=(tr.__iasAnalyticOptions||[]).find(x=>x.code===analytic.value.trim());if(analyticName)analyticName.textContent=found?.name||'';});
+  options.addEventListener('click',ev=>{const btn=ev.target.closest('.ir-analytic-option');if(!btn)return;const item=options.__matches?.[Number(btn.dataset.index)];if(!item)return;analytic.value=item.code;if(analyticName)analyticName.textContent=item.name;options.hidden=true;analytic.dispatchEvent(new Event('input',{bubbles:true}));});
+  document.addEventListener('click',ev=>{if(!tr.contains(ev.target))options.hidden=true;});
   iasReceiptPrepareAnalytic(tr);
  });
  body.querySelectorAll('input').forEach(x=>x.addEventListener('input',()=>{iasReceiptTotals();iasReceiptLines=[...body.querySelectorAll('tr')].map(tr=>({code:tr.querySelector('.ir-code').value,name:tr.querySelector('.ir-name').value,analytic:tr.querySelector('.ir-analytic').value,memo:tr.querySelector('.ir-memo').value,credit:Number(tr.querySelector('.ir-credit').value)||0,center:tr.querySelector('.ir-center').value}))}));
@@ -4025,7 +4052,7 @@ async function iasReceiptPost(){
   const {data:l,error:le}=await sb.from('iasglt004_receipt_lines').select('*').eq('receipt_id',r.id).eq('workspace_id',r.workspace_id).eq('branch_id',r.branch_id).eq('fiscal_year',r.fiscal_year).order('line_no');if(le)throw le;
   iasReceiptApplyRecord(r,l||[]);
   alert('تم ترحيل السند ذرياً وإنشاء القيد المحاسبي. رقم القيد: '+(result.journal_id||'تم التحقق'));
- }catch(e){alert('تعذر ترحيل سند القبض: '+(e.message||e))}
+ }catch(e){const message=String(e?.message||e);if(message.includes('RECEIPT_ANALYTIC_REQUIRED'))alert('لا يمكن ترحيل سند القبض. يجب تحديد الحساب التحليلي في '+(message.split(':').slice(1).join(':').trim()||'السطر المحدد')+'.');else alert('تعذر ترحيل سند القبض: '+message)}
 }
 async function iasReceiptUnpost(){
  if(!iasReceiptCurrentId)return alert('احفظ السند أو ابحث عنه أولاً.');
