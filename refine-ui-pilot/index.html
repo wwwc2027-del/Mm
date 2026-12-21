@@ -3790,11 +3790,12 @@ async function displayUsersPage(){
 
 
 
-let iasReceiptLines=[],iasReceiptCurrentId=null,iasReceiptCurrentStatus='draft',iasReceiptEditing=false;
+let iasReceiptLines=[],iasReceiptCurrentId=null,iasReceiptCurrentStatus='draft',iasReceiptEditing=false,iasReceiptBranchId=null;
 function iasReceiptCan(action){return currentIsPlatformOwner===true||isAdmin()||hasModuleAction('gl_operations',action)||hasModuleAction('accounting',action)||hasModuleAction('iasglt004',action)}
 function iasReceiptExit(){if(!window.__iasReceiptModalOpen)return;window.__iasReceiptExplicitExit=true;try{closeModal()}finally{window.__iasReceiptModalOpen=false;window.__iasReceiptExplicitExit=false}}
 function iasReceiptPage(){
  if(!iasReceiptCan('view')){alert('لا تملك صلاحية عرض سند القبض IASGLT004.');return}
+ iasReceiptCurrentId=null;iasReceiptCurrentStatus='draft';iasReceiptEditing=false;iasReceiptBranchId=currentAccess?.branch_id||null;
  const m=inventoryIssueMeta(),context={branch:currentAccess?.branch_name||m.branch||'غير مرتبط بفرع',year:m.year||new Date().getFullYear(),date:m.date||new Date().toLocaleDateString('ar'),user:inventoryIssueUser()};
  iasReceiptLines=[{},{}];
  const field=(label,id,extra='')=>'<label><span>'+label+'</span><input id="'+id+'" '+extra+'></label>';
@@ -3813,7 +3814,7 @@ function iasReceiptPage(){
  action('＋','إضافة','iasReceiptNew()','create')+
  action('✎','تعديل','iasReceiptEdit()','edit')+
  action('✕','حذف','iasReceiptDelete()','delete')+
- action('▣','حفظ','iasReceiptSave()','create')+
+ action('▣','حفظ','iasReceiptSave()','create',!iasReceiptCan('create')&&!iasReceiptCan('edit'))+
  action('⌕','بحث / استعلام','iasReceiptSearch()','view')+
  action('▤','طباعة / معاينة','iasReceiptPrint()','print')+
  action('⇧','ترحيل','iasReceiptPost()','post')+
@@ -3828,7 +3829,7 @@ function iasReceiptPage(){
  const footer='<div><span>مدخل السجل: '+esc(context.user)+'</span><span>معدل السجل: —</span></div><div><span>تاريخ الإدخال: —</span><span>تاريخ آخر تعديل: —</span></div><div><span>IASGLT004</span><span>الإصدار: 1.0</span></div>';
  const screen=openVoucherModal({title:'نظام إدارة الحسابات / سند القبض',moduleTitle:'نظام إدارة الحسابات',documentTitle:'سند القبض',context,content,actions,footer,screenClass:'ias-receipt-screen',modal:true,compactHeader:true});
  if(!screen)return;
- (async()=>{let receiptBranchId=currentAccess?.branch_id||null;try{if(!receiptBranchId){const {data:{user}}=await sb.auth.getUser();if(user?.id){const {data:session}=await sb.from('erp_user_sessions').select('branch_id').eq('user_id',user.id).eq('workspace_id',currentAccess?.workspace_id).is('logout_at',null).order('login_at',{ascending:false}).limit(1).maybeSingle();receiptBranchId=session?.branch_id||null;}}if(receiptBranchId&&currentAccess?.workspace_id){const {data,error}=await sb.from('erp_branches').select('branch_name').eq('id',receiptBranchId).eq('workspace_id',currentAccess.workspace_id).maybeSingle();if(error)throw error;const receiptBranchElement=screen.querySelector('.ii-head-right span:first-child');if(receiptBranchElement&&data?.branch_name)receiptBranchElement.textContent='الفرع: '+data.branch_name;}}catch(error){console.warn('[IASGLT004] branch session lookup failed',error)}})();
+ (async()=>{let receiptBranchId=iasReceiptBranchId||null;try{if(!receiptBranchId){const {data:{user}}=await sb.auth.getUser();if(user?.id){const {data:session}=await sb.from('erp_user_sessions').select('branch_id').eq('user_id',user.id).eq('workspace_id',currentAccess?.workspace_id).is('logout_at',null).order('login_at',{ascending:false}).limit(1).maybeSingle();receiptBranchId=session?.branch_id||null;}}iasReceiptBranchId=receiptBranchId;if(receiptBranchId&&currentAccess?.workspace_id){const {data,error}=await sb.from('erp_branches').select('branch_name').eq('id',receiptBranchId).eq('workspace_id',currentAccess.workspace_id).maybeSingle();if(error)throw error;const receiptBranchElement=screen.querySelector('.ii-head-right span:first-child');if(receiptBranchElement&&data?.branch_name)receiptBranchElement.textContent='الفرع: '+data.branch_name;}}catch(error){console.warn('[IASGLT004] branch session lookup failed',error)}})();
  iasReceiptRenderLines();
  window.currentPage='receipts';
 }
@@ -3857,7 +3858,7 @@ function iasReceiptReadPayload(){
  const method=document.querySelector('input[name="irMethod"]:checked')?.value||'cash';
  const header_data={cashbox_no:value('irCashboxNo').trim(),cashbox_name:value('irCashboxName').trim(),currency:value('irCurrency'),currency_name:value('irCurrencyName'),cost_center:value('irCostCenter'),project:value('irProject'),activity:value('irActivity'),local_amount:value('irLocalAmount'),extra_amount:value('irExtraAmount'),reference_name:value('irReferenceName'),exchange_rate:value('irExchangeRate'),cashbox_memo:value('irCashboxMemo'),commission:value('irCommission'),attachments:value('irAttachments'),reference_no:value('irReferenceNo'),collector_no:value('irCollectorNo'),posting_method:value('irPostingMethod'),transferred:!!document.getElementById('irTransferred')?.checked,reviewed:!!document.getElementById('irReviewed')?.checked};
  const lines=[...document.querySelectorAll('#irLines tr')].map((tr,i)=>({line_no:i+1,account_code:tr.querySelector('.ir-code')?.value.trim()||'',account_name:tr.querySelector('.ir-name')?.value.trim()||'',analytic_account:tr.querySelector('.ir-analytic')?.value.trim()||'',memo:tr.querySelector('.ir-memo')?.value.trim()||'',credit:Number(tr.querySelector('.ir-credit')?.value)||0,cost_center_code:tr.querySelector('.ir-center')?.value.trim()||''})).filter(x=>x.account_code||x.credit||x.memo);
- return {id:iasReceiptCurrentId,workspace_id:currentAccess?.workspace_id,branch_id:currentAccess?.branch_id,fiscal_year:String(currentAccess?.fiscal_year??currentAccess?.fiscalYear??currentAccess?.year??window.currentFiscalYear??document.getElementById('loginYear')?.value??new Date().getFullYear()),receipt_no:value('irReceiptNo').trim(),receipt_date:value('irDate'),amount:Number(value('irAmount'))||0,voucher_type:value('irVoucherType').trim(),payment_method:method,header_data},lines;
+ return {id:iasReceiptCurrentId,workspace_id:currentAccess?.workspace_id,branch_id:iasReceiptBranchId||currentAccess?.branch_id,fiscal_year:String(currentAccess?.fiscal_year??currentAccess?.fiscalYear??currentAccess?.year??window.currentFiscalYear??document.getElementById('loginYear')?.value??new Date().getFullYear()),receipt_no:value('irReceiptNo').trim(),receipt_date:value('irDate'),amount:Number(value('irAmount'))||0,voucher_type:value('irVoucherType').trim(),payment_method:method,header_data},lines;
 }
 async function iasReceiptRpc(action,payload={},lines=[]){
  const {data,error}=await sb.rpc('iasglt004_receipt_action',{p_action:action,p_payload:payload,p_lines:lines});
@@ -3888,7 +3889,7 @@ async function iasReceiptSave(){
 }
 function iasReceiptEdit(){if(!iasReceiptCurrentId)return alert('ابحث عن السند أولاً ثم اختر تعديل.');if(iasReceiptCurrentStatus!=='draft')return alert('لا يمكن تعديل سند مرحّل.');if(!iasReceiptCan('edit'))return alert('لا تملك صلاحية تعديل سند القبض.');iasReceiptEditing=true;alert('وضع التعديل مفعل. احفظ بعد إجراء التغييرات.')}
 async function iasReceiptDelete(){if(!iasReceiptCurrentId)return alert('ابحث عن السند المطلوب حذفه أولاً.');if(!confirm('تأكيد حذف مسودة سند القبض؟'))return;try{await iasReceiptRpc('delete',{id:iasReceiptCurrentId});iasReceiptNew();alert('تم حذف المسودة وتسجيل العملية في سجل التدقيق.')}catch(e){alert('تعذر حذف السند: '+(e.message||e))}}
-async function iasReceiptSearch(){const no=prompt('أدخل رقم سند القبض للبحث:');if(no===null||!no.trim())return;try{const ws=currentAccess?.workspace_id,br=currentAccess?.branch_id,fy=String(currentAccess?.fiscal_year??currentAccess?.fiscalYear??currentAccess?.year??window.currentFiscalYear??document.getElementById('loginYear')?.value??new Date().getFullYear());const {data:r,error}=await sb.from('iasglt004_receipts').select('*').eq('workspace_id',ws).eq('branch_id',br).eq('fiscal_year',fy).eq('receipt_no',no.trim()).maybeSingle();if(error)throw error;if(!r)return alert('لم يتم العثور على السند ضمن الفرع والسنة الحاليين.');const {data:l,error:le}=await sb.from('iasglt004_receipt_lines').select('*').eq('receipt_id',r.id).order('line_no');if(le)throw le;iasReceiptApplyRecord(r,l)}catch(e){alert('تعذر البحث عن السند: '+(e.message||e))}}
+async function iasReceiptSearch(){const no=prompt('أدخل رقم سند القبض للبحث:');if(no===null||!no.trim())return;try{const ws=currentAccess?.workspace_id,br=iasReceiptBranchId||currentAccess?.branch_id,fy=String(currentAccess?.fiscal_year??currentAccess?.fiscalYear??currentAccess?.year??window.currentFiscalYear??document.getElementById('loginYear')?.value??new Date().getFullYear());const {data:r,error}=await sb.from('iasglt004_receipts').select('*').eq('workspace_id',ws).eq('branch_id',br).eq('fiscal_year',fy).eq('receipt_no',no.trim()).maybeSingle();if(error)throw error;if(!r)return alert('لم يتم العثور على السند ضمن الفرع والسنة الحاليين.');const {data:l,error:le}=await sb.from('iasglt004_receipt_lines').select('*').eq('receipt_id',r.id).order('line_no');if(le)throw le;iasReceiptApplyRecord(r,l)}catch(e){alert('تعذر البحث عن السند: '+(e.message||e))}}
 async function iasReceiptPrint(){if(!iasReceiptCurrentId)return alert('احفظ السند أو ابحث عنه قبل الطباعة.');try{await iasReceiptRpc('print',{id:iasReceiptCurrentId});window.print()}catch(e){alert('تعذر تسجيل الطباعة: '+(e.message||e))}}
 async function iasReceiptPost(){if(!iasReceiptCurrentId)return alert('احفظ السند أو ابحث عنه قبل التحقق من الترحيل.');try{const result=await iasReceiptRpc('validate_posting',{id:iasReceiptCurrentId});if(!result.ready)alert(result.message+'\\n'+(result.missing||[]).join('، '));else alert(result.message)}catch(e){alert('تعذر التحقق من إعدادات الترحيل: '+(e.message||e))}}
 function iasReceiptUnpost(){alert('إلغاء الترحيل غير متاح قبل تفعيل محرك الترحيل المحاسبي وعكس القيد.')}
