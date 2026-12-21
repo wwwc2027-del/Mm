@@ -3816,28 +3816,23 @@ function iasReceiptPage(){
  '<div class="ir-foot-fields"><label>المجموع <input id="irTotal" readonly value="0.00"></label><label>الفارق <input id="irDifference" readonly value="0.00"></label><label>مدخل السجل <input id="irCreatedBy" readonly value="'+esc(context.user)+'"></label><label>معدل السجل <input id="irUpdatedBy" readonly></label><label>مرات التعديل <input id="irEditCount" readonly value="0"></label><label>مرات الطباعة <input id="irPrintCount" readonly value="0"></label><label>تاريخ الإدخال <input id="irCreatedAt" readonly></label><label>تاريخ آخر تعديل <input id="irUpdatedAt" readonly></label></div>';
  const action=(symbol,label,fn,perm,disabled=false)=>'<button type="button" title="'+label+'" '+(!iasReceiptCan(perm)||disabled?'disabled ':'')+'onclick="'+fn+'"><b>'+symbol+'</b><span>'+label+'</span></button>';
  const actions=
- '<div class="ir-action-row ir-test-actions">'+
- action('💾','حفظ مسودة للاختبار','iasReceiptSave()','view',!iasReceiptCan('create')&&!iasReceiptCan('edit'))+
- action('⇧','ترحيل السند','iasReceiptPost()','post')+
- action('↶','إلغاء الترحيل','iasReceiptUnpost()','unpost')+
- '</div>'+
  '<div class="ir-action-row ir-action-row-4">'+
  action('＋','إضافة','iasReceiptNew()','create')+
  action('✎','تعديل','iasReceiptEdit()','edit')+
- action('▣','حفظ','iasReceiptSave()','view',!iasReceiptCan('create')&&!iasReceiptCan('edit'))+
  action('✕','حذف','iasReceiptDelete()','delete')+
+ action('▣','حفظ','iasReceiptSave()','view',!iasReceiptCan('create')&&!iasReceiptCan('edit'))+
+ action('⇤','الأول','iasReceiptMove(\\'first\\')','view')+
+ action('◀','السابق','iasReceiptMove(\\'prev\\')','view')+
+ action('▶','التالي','iasReceiptMove(\\'next\\')','view')+
+ action('⇥','الأخير','iasReceiptMove(\\'last\\')','view')+
  action('⌕','بحث / استعلام','iasReceiptSearch()','view')+
- action('▤','طباعة / معاينة','iasReceiptPrint()','print')+
  action('⇧','ترحيل','iasReceiptPost()','post')+
  action('↶','إلغاء الترحيل','iasReceiptUnpost()','unpost')+
- action('⇤','الأول','iasReceiptMove(\'first\')','view')+
- action('◀','السابق','iasReceiptMove(\'prev\')','view')+
- action('▶','التالي','iasReceiptMove(\'next\')','view')+
- action('⇥','الأخير','iasReceiptMove(\'last\')','view')+
+ action('▤','طباعة / معاينة','iasReceiptPrint()','print')+
  action('↩','تراجع / إلغاء الأمر','iasReceiptUndo()','view')+
  action('📎','مرفقات','iasReceiptAttachments()','view',true)+
  action('▦','آلة حاسبة','iasReceiptCalculator()','view')+
- action('⤴','رجوع / إغلاق','iasReceiptExit()','view')+'</div>'
+ action('⤴','رجوع / إغلاق','iasReceiptExit()','view')+'</div>';
  const footer='<div><span>مدخل السجل: '+esc(context.user)+'</span><span>معدل السجل: —</span></div><div><span>تاريخ الإدخال: —</span><span>تاريخ آخر تعديل: —</span></div><div><span>IASGLT004</span><span>الإصدار: 1.0</span></div>';
  const screen=openVoucherModal({title:'نظام إدارة الحسابات / سند القبض',moduleTitle:'نظام إدارة الحسابات',documentTitle:'سند القبض',context,content,actions,footer,screenClass:'ias-receipt-screen',modal:true,compactHeader:true});
  if(!screen)return;
