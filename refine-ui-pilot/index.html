@@ -7220,3 +7220,87 @@ body.iasadm005-route #view .iasadm005-context button:hover{background:#e5f0f8}
   }
 }
 </style>
+
+
+<style id="iasglt004-remove-dead-space-and-size-toolbar-to-content">
+/* IASGLT004: natural content height controls the work row; toolbar occupies that exact row. */
+#view .ias-receipt-screen{
+  display:flex!important;
+  flex-direction:column!important;
+  height:100dvh!important;
+  min-height:0!important;
+  max-height:100dvh!important;
+  overflow:hidden!important;
+}
+#view .ias-receipt-screen .gl-classic-work{
+  position:relative!important;
+  display:grid!important;
+  grid-template-columns:96px minmax(0,1fr)!important;
+  grid-template-rows:auto!important;
+  flex:0 0 auto!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  align-items:stretch!important;
+  overflow:visible!important;
+  padding:0!important;
+  box-sizing:border-box!important;
+}
+#view .ias-receipt-screen .gl-classic-content{
+  grid-column:2!important;
+  grid-row:1!important;
+  display:block!important;
+  width:auto!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  overflow:visible!important;
+  box-sizing:border-box!important;
+  padding:7px 9px 0!important;
+  margin:0!important;
+}
+#view .ias-receipt-screen .gl-classic-side{
+  position:relative!important;
+  grid-column:1!important;
+  grid-row:1!important;
+  inset:auto!important;
+  align-self:stretch!important;
+  width:96px!important;
+  min-width:96px!important;
+  max-width:96px!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  box-sizing:border-box!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  justify-content:flex-start!important;
+  gap:3px!important;
+  padding:4px!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain!important;
+  scrollbar-width:thin!important;
+}
+#view .ias-receipt-screen .gl-classic-side button{
+  flex:0 0 43px!important;
+  height:43px!important;
+  min-height:43px!important;
+  max-height:43px!important;
+  width:100%!important;
+  margin:0!important;
+  box-sizing:border-box!important;
+}
+#view .ias-receipt-screen .gl-classic-foot{
+  position:static!important;
+  flex:0 0 auto!important;
+  margin-top:0!important;
+  box-shadow:none!important;
+}
+#view .ias-receipt-screen .ir-foot-fields{margin-bottom:0!important}
+@media(max-width:700px){
+  #view .ias-receipt-screen .gl-classic-work{grid-template-columns:94px minmax(0,1fr)!important}
+  #view .ias-receipt-screen .gl-classic-side{width:94px!important;min-width:94px!important;max-width:94px!important}
+}
+</style>
