@@ -3783,7 +3783,7 @@ function iasReceiptCan(action){return currentIsPlatformOwner===true||isAdmin()||
 function iasReceiptExit(){if(!window.__iasReceiptModalOpen)return;window.__iasReceiptExplicitExit=true;try{closeModal()}finally{window.__iasReceiptModalOpen=false;window.__iasReceiptExplicitExit=false}}
 function iasReceiptPage(){
  if(!iasReceiptCan('view')){alert('لا تملك صلاحية عرض سند القبض IASGLT004.');return}
- const m=inventoryIssueMeta(),context={branch:m.branch||'غير محدد',year:m.year||new Date().getFullYear(),date:m.date||new Date().toLocaleDateString('ar'),user:inventoryIssueUser()};
+ const m=inventoryIssueMeta(),context={branch:currentAccess?.branch_name||m.branch||'غير مرتبط بفرع',year:m.year||new Date().getFullYear(),date:m.date||new Date().toLocaleDateString('ar'),user:inventoryIssueUser()};
  iasReceiptLines=[{},{}];
  const field=(label,id,extra='')=>'<label><span>'+label+'</span><input id="'+id+'" '+extra+'></label>';
  const combo=(label,id,extra='')=>'<label><span>'+label+'</span><div class="ir-combo"><input id="'+id+'" '+extra+'><button type="button" title="اختيار" disabled>⌄</button></div></label>';
@@ -3815,6 +3815,13 @@ function iasReceiptPage(){
  const footer='<div><span>مدخل السجل: '+esc(context.user)+'</span><span>معدل السجل: —</span></div><div><span>تاريخ الإدخال: —</span><span>تاريخ آخر تعديل: —</span></div><div><span>IASGLT004</span><span>الإصدار: 1.0</span></div>';
  const screen=openVoucherModal({title:'نظام إدارة الحسابات / سند القبض',moduleTitle:'نظام إدارة الحسابات',documentTitle:'سند القبض',context,content,actions,footer,screenClass:'ias-receipt-screen',modal:true,compactHeader:true});
  if(!screen)return;
+ if(currentAccess?.branch_id&&currentAccess?.workspace_id){
+  sb.from('erp_branches').select('branch_name').eq('id',currentAccess.branch_id).eq('workspace_id',currentAccess.workspace_id).maybeSingle().then(({data,error})=>{
+   if(error){console.warn('[IASGLT004] branch name lookup failed',error);return}
+   const branch=screen.querySelector('.ii-head-right span:first-child');
+   if(branch&&data?.branch_name)branch.textContent='الفرع: '+data.branch_name;
+  }).catch(error=>console.warn('[IASGLT004] branch name lookup failed',error));
+ }
  iasReceiptRenderLines();
  window.currentPage='receipts';
 }
