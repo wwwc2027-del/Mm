@@ -3832,11 +3832,7 @@ function iasReceiptPage(){
  const footer='<div><span>مدخل السجل: '+esc(context.user)+'</span><span>معدل السجل: —</span></div><div><span>تاريخ الإدخال: —</span><span>تاريخ آخر تعديل: —</span></div><div><span>IASGLT004</span><span>الإصدار: 1.0</span></div>';
  const screen=openVoucherModal({title:'نظام إدارة الحسابات / سند القبض',moduleTitle:'نظام إدارة الحسابات',documentTitle:'سند القبض',context,content,actions,footer,screenClass:'ias-receipt-screen',modal:true,compactHeader:true});
  if(!screen)return;
- (async()=>{let branchId=currentAccess?.branch_id||null;try{if(!branchId){const {data:{user}}=await sb.auth.getUser();if(user?.id){const {data:session}=await sb.from('erp_user_sessions').select('branch_id').eq('user_id',user.id).eq('workspace_id',currentAccess?.workspace_id).is('logout_at',null).order('login_at',{ascending:false}).limit(1).maybeSingle();branchId=session?.branch_id||null;}}if(branchId&&currentAccess?.workspace_id){const {data,error}=await sb.from('erp_branches').select('branch_name').eq('id',branchId).eq('workspace_id',currentAccess.workspace_id).maybeSingle();
-   if(error){console.warn('[IASGLT004] branch name lookup failed',error);return}
-   const branch=screen.querySelector('.ii-head-right span:first-child');
-   if(branch&&data?.branch_name)branch.textContent='الفرع: '+data.branch_name;
-  if(error)throw error;const branch=screen.querySelector('.ii-head-right span:first-child');if(branch&&data?.branch_name)branch.textContent='الفرع: '+data.branch_name;}}catch(error){console.warn('[IASGLT004] branch session lookup failed',error)}})();
+ (async()=>{let receiptBranchId=currentAccess?.branch_id||null;try{if(!receiptBranchId){const {data:{user}}=await sb.auth.getUser();if(user?.id){const {data:session}=await sb.from('erp_user_sessions').select('branch_id').eq('user_id',user.id).eq('workspace_id',currentAccess?.workspace_id).is('logout_at',null).order('login_at',{ascending:false}).limit(1).maybeSingle();receiptBranchId=session?.branch_id||null;}}if(receiptBranchId&&currentAccess?.workspace_id){const {data,error}=await sb.from('erp_branches').select('branch_name').eq('id',receiptBranchId).eq('workspace_id',currentAccess.workspace_id).maybeSingle();if(error)throw error;const receiptBranchElement=screen.querySelector('.ii-head-right span:first-child');if(receiptBranchElement&&data?.branch_name)receiptBranchElement.textContent='الفرع: '+data.branch_name;}}catch(error){console.warn('[IASGLT004] branch session lookup failed',error)}})();
  iasReceiptRenderLines();
  window.currentPage='receipts';
 }
