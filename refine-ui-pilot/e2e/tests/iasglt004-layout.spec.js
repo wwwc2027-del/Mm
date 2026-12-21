@@ -108,9 +108,25 @@ test('IASGLT004 toolbar and voucher geometry are measurable after login', async 
   await receiptNav.click();
   await expect(page.locator('.ias-receipt-screen')).toBeVisible({ timeout: 30000 });
 
-  const metrics = await saveMeasurements(page, testInfo, 'iasglt004-layout.json');
-  expect(metrics.buttons.length, 'IASGLT004 toolbar should expose its action buttons').toBeGreaterThan(0);
-  expect(metrics.side, 'IASGLT004 toolbar should exist').not.toBeNull();
-  expect(metrics.content, 'IASGLT004 voucher content should exist').not.toBeNull();
-  expect(metrics.buttons.every(b => b.height > 0 && b.width > 0 && b.display !== 'none' && b.visibility !== 'hidden'), 'Toolbar buttons should be visible and have measurable dimensions').toBeTruthy();
+  const baseline = await saveMeasurements(page, testInfo, 'iasglt004-before-preview.json');
+  expect(baseline.buttons.length, 'IASGLT004 toolbar should expose its action buttons').toBeGreaterThan(0);
+  expect(baseline.side, 'IASGLT004 toolbar should exist').not.toBeNull();
+  expect(baseline.content, 'IASGLT004 voucher content should exist').not.toBeNull();
+  expect(baseline.buttons.every(b => b.height > 0 && b.width > 0 && b.display !== 'none' && b.visibility !== 'hidden'), 'Toolbar buttons should be visible and have measurable dimensions').toBeTruthy();
+
+  // Preview a narrowly scoped flex fix in-browser only; this does not alter the live ERP.
+  await page.addStyleTag({ content: `
+    #view .ias-receipt-screen .gl-classic-side {
+      display:flex!important; flex-direction:column!important; align-items:stretch!important;
+    }
+    #view .ias-receipt-screen .gl-classic-side button {
+      flex:1 1 43px!important; height:auto!important; min-height:43px!important;
+      max-height:none!important; width:100%!important; margin:0!important;
+    }
+  `});
+  const preview = await saveMeasurements(page, testInfo, 'iasglt004-flex-preview.json');
+  expect(preview.buttons.every(b => b.height >= 43 && !b.clipped), 'Preview buttons must retain readable minimum height without clipping').toBeTruthy();
+  const lastButton = preview.buttons[preview.buttons.length - 1];
+  const sideBottom = preview.side.y + preview.side.height;
+  expect(Math.abs(sideBottom - lastButton.bottom), 'Preview should distribute buttons down to the toolbar bottom').toBeLessThanOrEqual(20);
 });
