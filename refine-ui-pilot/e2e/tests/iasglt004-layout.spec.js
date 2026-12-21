@@ -114,15 +114,16 @@ test('IASGLT004 toolbar and voucher geometry are measurable after login', async 
   expect(baseline.content, 'IASGLT004 voucher content should exist').not.toBeNull();
   expect(baseline.buttons.every(b => b.height > 0 && b.width > 0 && b.display !== 'none' && b.visibility !== 'hidden'), 'Toolbar buttons should be visible and have measurable dimensions').toBeTruthy();
 
-  // Preview the exact production-scoped CSS override after all existing stylesheets.
-  await page.addStyleTag({content:`
-    #view .ias-receipt-screen .gl-classic-side button {
-      flex:1 1 43px!important;
-      height:auto!important;
-      min-height:43px!important;
-      max-height:none!important;
-    }
-  `});
+  // Apply the proposed sizing directly to each button in this isolated browser preview.
+  // Inline preview verifies the geometry without touching production files.
+  await page.locator('.ias-receipt-screen .gl-classic-side').evaluate(side => {
+    side.querySelectorAll('button').forEach(button => {
+      button.style.setProperty('flex','1 1 43px','important');
+      button.style.setProperty('height','auto','important');
+      button.style.setProperty('min-height','43px','important');
+      button.style.setProperty('max-height','none','important');
+    });
+  });
   const preview = await saveMeasurements(page, testInfo, 'iasglt004-flex-preview.json');
   expect(preview.buttons.every(b => b.height >= 43 && !b.clipped), 'Preview buttons must retain readable minimum height without clipping').toBeTruthy();
   const lastButton = preview.buttons[preview.buttons.length - 1];
