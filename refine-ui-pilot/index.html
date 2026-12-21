@@ -3807,24 +3807,24 @@ function iasReceiptPage(){
  '<div class="ir-grid-wrap"><table class="ir-grid"><thead><tr><th style="width:38px">م</th><th style="width:130px">رقم الحساب</th><th style="width:170px">الاسم</th><th style="width:145px">الحساب التحليلي</th><th>البيان</th><th style="width:120px">دائن</th><th style="width:120px">رقم المركز</th></tr></thead><tbody id="irLines"></tbody></table></div>'+
  '<div class="ir-foot-fields"><label>المجموع <input id="irTotal" readonly value="0.00"></label><label>الفارق <input id="irDifference" readonly value="0.00"></label><label>مدخل السجل <input id="irCreatedBy" readonly value="'+esc(context.user)+'"></label><label>معدل السجل <input id="irUpdatedBy" readonly></label><label>مرات التعديل <input id="irEditCount" readonly value="0"></label><label>مرات الطباعة <input id="irPrintCount" readonly value="0"></label><label>تاريخ الإدخال <input id="irCreatedAt" readonly></label><label>تاريخ آخر تعديل <input id="irUpdatedAt" readonly></label></div>';
  const action=(symbol,label,fn,perm,disabled=false)=>'<button type="button" title="'+label+'" '+(!iasReceiptCan(perm)||disabled?'disabled ':'')+'onclick="'+fn+'"><b>'+symbol+'</b><span>'+label+'</span></button>';
- const actions='<div class="ir-action-row ir-action-row-3">'+
+ const actions='<div class="ir-action-row ir-action-row-3" style="display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;direction:rtl!important;gap:6px!important;width:100%!important;">'+
  action('＋','إضافة','iasReceiptNew()','create')+
  action('▣','حفظ','iasReceiptSave()','create',true)+
  action('✎','تعديل','iasReceiptEdit()','edit',true)+'</div>'+
- '<div class="ir-action-row ir-action-row-3">'+
+ '<div class="ir-action-row ir-action-row-3" style="display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;direction:rtl!important;gap:6px!important;width:100%!important;">'+
  action('✕','حذف','iasReceiptDelete()','delete',true)+
  action('⌕','بحث / استعلام','iasReceiptSearch()','view',true)+
  action('▤','طباعة / معاينة','iasReceiptPrint()','print',true)+'</div>'+
- '<div class="ir-action-row ir-action-row-3">'+
+ '<div class="ir-action-row ir-action-row-3" style="display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;direction:rtl!important;gap:6px!important;width:100%!important;">'+
  action('⇧','ترحيل','iasReceiptPost()','post',true)+
  action('↶','إلغاء الترحيل','iasReceiptUnpost()','unpost',true)+
  action('↶','تراجع / إلغاء الأمر','iasReceiptUndo()','view',true)+'</div>'+
- '<div class="ir-action-row ir-action-row-4">'+
+ '<div class="ir-action-row ir-action-row-4" style="display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;direction:rtl!important;gap:6px!important;width:100%!important;">'+
  action('⇤','الأول','iasReceiptMove(\'first\')','view',true)+
  action('◀','السابق','iasReceiptMove(\'prev\')','view',true)+
  action('▶','التالي','iasReceiptMove(\'next\')','view',true)+
  action('⇥','الأخير','iasReceiptMove(\'last\')','view',true)+'</div>'+
- '<div class="ir-action-row ir-action-row-3">'+
+ '<div class="ir-action-row ir-action-row-3" style="display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;direction:rtl!important;gap:6px!important;width:100%!important;">'+
  action('▦','آلة حاسبة','iasReceiptCalculator()','view')+
  action('📎','مرفقات','iasReceiptAttachments()','view',true)+
  action('↩','رجوع / إغلاق','iasReceiptExit()','view')+'</div>'
