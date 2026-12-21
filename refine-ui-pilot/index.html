@@ -3893,7 +3893,7 @@ function iasReceiptBindAccountSearch(input,nameInput){
   if(found&&nameInput){nameInput.value=found.name;nameInput.dispatchEvent(new Event('input',{bubbles:true}))}
  });
 }
-let iasReceiptAnalyticParties=[];
+
 async function iasReceiptLoadAnalyticParties(){
  const ws=currentAccess?.workspace_id;if(!ws)return;
  const {data,error}=await sb.from('erp_module_data').select('module_key,payload').eq('workspace_id',ws).in('module_key',['sales','purchases']);
