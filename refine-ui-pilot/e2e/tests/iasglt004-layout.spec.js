@@ -44,16 +44,23 @@ async function saveMeasurements(page, testInfo, phase) {
   return data;
 }
 
-test('open ERP and collect baseline; measure IASGLT004 when test credentials are configured', async ({ page }, testInfo) => {
+test('public ERP landing page loads in Chromium', async ({ page }, testInfo) => {
   const response = await page.goto('/', { waitUntil: 'domcontentloaded' });
   expect(response, 'ERP should return an HTTP response').not.toBeNull();
   expect(response.status(), 'ERP landing page should be reachable').toBeLessThan(500);
   await expect(page.locator('#loginScreen')).toBeVisible({ timeout: 30000 });
   await saveMeasurements(page, testInfo, 'login-baseline.json');
+});
 
+test('IASGLT004 toolbar and voucher geometry are measurable after login', async ({ page }, testInfo) => {
   const username = process.env.ERP_TEST_USER;
   const password = process.env.ERP_TEST_PASSWORD;
   test.skip(!username || !password, 'Protected IASGLT004 measurements require GitHub Actions secrets ERP_TEST_USER and ERP_TEST_PASSWORD.');
+
+  const response = await page.goto('/', { waitUntil: 'domcontentloaded' });
+  expect(response).not.toBeNull();
+  expect(response.status()).toBeLessThan(500);
+  await expect(page.locator('#loginScreen')).toBeVisible({ timeout: 30000 });
 
   await page.locator('#loginUser').fill(username);
   await page.locator('#loginPassword').fill(password);
