@@ -31,7 +31,7 @@ async function saveMeasurements(page, testInfo, phase) {
       content: rect('.ias-receipt-screen .gl-classic-content'),
       buttons: screen ? [...screen.querySelectorAll('.gl-classic-side button')].map(b => {
         const r=b.getBoundingClientRect(); const s=getComputedStyle(b);
-        return { text:(b.innerText||b.getAttribute('aria-label')||'').trim(), y:Math.round(r.y*10)/10, bottom:Math.round(r.bottom*10)/10, height:Math.round(r.height*10)/10, width:Math.round(r.width*10)/10, clipped:b.scrollHeight>b.clientHeight+1, display:s.display, visibility:s.visibility };
+        const p=b.parentElement; const ps=p?getComputedStyle(p):null; return { text:(b.innerText||b.getAttribute('aria-label')||'').trim(), y:Math.round(r.y*10)/10, bottom:Math.round(r.bottom*10)/10, height:Math.round(r.height*10)/10, width:Math.round(r.width*10)/10, clipped:b.scrollHeight>b.clientHeight+1, display:s.display, visibility:s.visibility, flex:s.flex, flexGrow:s.flexGrow, flexBasis:s.flexBasis, minHeight:s.minHeight, margin:s.margin, parentTag:p?.tagName||null, parentClass:typeof p?.className==='string'?p.className:'', parentDisplay:ps?.display||null, parentFlex:ps?.flex||null, parentHeight:p?Math.round(p.getBoundingClientRect().height*10)/10:null };
       }) : [],
       totalsCandidates: candidates
     };
