@@ -93,7 +93,17 @@ test('IASGLT004 toolbar and voucher geometry are measurable after login', async 
       (browserErrors.length ? ' | Browser errors: ' + browserErrors.join(' | ') : ''));
   }
 
-  const receiptNav = page.locator('#nav button[data-page="receipts"]:visible').filter({ hasText: 'سند القبض' }).first();
+  // The ERP menu nests the receipt entry inside collapsed <details> groups.
+  // Open only the ancestor groups of the exact IASGLT004 entry before clicking it.
+  const receiptNav = page.locator('#nav button[data-page="receipts"]').filter({ hasText: 'IASGLT004' }).first();
+  await expect(receiptNav).toHaveCount(1, { timeout: 30000 });
+  await receiptNav.evaluate(button => {
+    let parent = button.parentElement;
+    while (parent) {
+      if (parent instanceof HTMLDetailsElement) parent.open = true;
+      parent = parent.parentElement;
+    }
+  });
   await expect(receiptNav).toBeVisible({ timeout: 30000 });
   await receiptNav.click();
   await expect(page.locator('.ias-receipt-screen')).toBeVisible({ timeout: 30000 });
