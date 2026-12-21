@@ -3903,6 +3903,7 @@ async function iasReceiptLoadAnalyticParties(){
   const key=row.module_key==='sales'?'customers':'suppliers';
   (row.payload?.[key]||[]).forEach(x=>iasReceiptAnalyticParties.push({code:String(x.code||x.id||''),name:String(x.name||''),kind:row.module_key==='sales'?'عميل':'مورد'}));
  });
+ document.querySelectorAll('#irLines tr').forEach(tr=>iasReceiptPrepareAnalytic(tr));
 }
 async function iasReceiptPrepareAnalytic(tr){
  const code=tr.querySelector('.ir-code')?.value.trim(),input=tr.querySelector('.ir-analytic'),name=tr.querySelector('.ir-analytic-name'),list=tr.querySelector('.ir-analytic-options');
