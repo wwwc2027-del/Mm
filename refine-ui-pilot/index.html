@@ -3821,10 +3821,10 @@ function iasReceiptPage(){
  action('✎','تعديل','iasReceiptEdit()','edit')+
  action('✕','حذف','iasReceiptDelete()','delete')+
  action('▣','حفظ','iasReceiptSave()','view',!iasReceiptCan('create')&&!iasReceiptCan('edit'))+
- action('⇤','الأول','iasReceiptMove(\\'first\\')','view')+
- action('◀','السابق','iasReceiptMove(\\'prev\\')','view')+
- action('▶','التالي','iasReceiptMove(\\'next\\')','view')+
- action('⇥','الأخير','iasReceiptMove(\\'last\\')','view')+
+ action('⇤','الأول','iasReceiptMove("first")','view')+
+ action('◀','السابق','iasReceiptMove("prev")','view')+
+ action('▶','التالي','iasReceiptMove("next")','view')+
+ action('⇥','الأخير','iasReceiptMove("last")','view')+
  action('⌕','بحث / استعلام','iasReceiptSearch()','view')+
  action('⇧','ترحيل','iasReceiptPost()','post')+
  action('↶','إلغاء الترحيل','iasReceiptUnpost()','unpost')+
