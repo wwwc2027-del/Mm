@@ -64,8 +64,34 @@ test('IASGLT004 toolbar and voucher geometry are measurable after login', async 
 
   await page.locator('#loginUser').fill(username);
   await page.locator('#loginPassword').fill(password);
+  const browserErrors = [];
+  page.on('pageerror', error => browserErrors.push(error.message));
   await page.locator('#loginSubmit').click();
-  await expect(page.locator('body')).toHaveClass(/authenticated/, { timeout: 45000 });
+
+  // Wait for either a successful authenticated state or the ERP's own login error.
+  await page.waitForFunction(() => {
+    const body = document.body;
+    const message = document.querySelector('#loginError')?.textContent?.trim() || '';
+    return body.classList.contains('authenticated') || message.length > 0;
+  }, { timeout: 45000 }).catch(() => {});
+
+  const loginState = await page.evaluate(() => ({
+    bodyClass: document.body.className,
+    loginError: document.querySelector('#loginError')?.textContent?.trim() || '',
+    startupErrors: window.__ofuqStartupErrors || [],
+    loginScreenVisible: !!document.querySelector('#loginScreen') &&
+      getComputedStyle(document.querySelector('#loginScreen')).display !== 'none'
+  }));
+  await testInfo.attach('login-diagnostics.json', {
+    body: JSON.stringify({ ...loginState, browserErrors }, null, 2),
+    contentType: 'application/json'
+  });
+  if (!loginState.bodyClass.split(/\\s+/).includes('authenticated')) {
+    throw new Error('ERP login did not authenticate. ERP message: ' +
+      (loginState.loginError || 'No login error was displayed') +
+      (loginState.startupErrors.length ? ' | Startup errors: ' + loginState.startupErrors.join(' | ') : '') +
+      (browserErrors.length ? ' | Browser errors: ' + browserErrors.join(' | ') : ''));
+  }
 
   const receiptNav = page.locator('#nav button[data-page="receipts"]:visible').filter({ hasText: 'سند القبض' }).first();
   await expect(receiptNav).toBeVisible({ timeout: 30000 });
