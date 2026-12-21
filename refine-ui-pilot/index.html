@@ -3924,13 +3924,19 @@ async function iasReceiptPrepareAnalytic(tr){
  if(!code||!input||!list)return;
  const ws=currentAccess?.workspace_id;if(!ws)return;
  try{
-  const {data,error}=await sb.from('chart_of_accounts').select('account_code,account_name,account_type,parent_code,is_active,is_postable').eq('workspace_id',ws).eq('parent_code',code).eq('is_active',true).eq('is_postable',true).order('account_code');
-  if(error)throw error;
-  const children=(data||[]).map(x=>({code:String(x.account_code),name:String(x.account_name),kind:'حساب فرعي'}));
+  const [accountResult,childrenResult]=await Promise.all([
+   sb.from('chart_of_accounts').select('account_code,account_name,account_type,requires_analysis,source_data').eq('workspace_id',ws).eq('account_code',code).maybeSingle(),
+   sb.from('chart_of_accounts').select('account_code,account_name,account_type,parent_code,is_active,is_postable').eq('workspace_id',ws).eq('parent_code',code).eq('is_active',true).eq('is_postable',true).order('account_code')
+  ]);
+  if(accountResult.error)throw accountResult.error;if(childrenResult.error)throw childrenResult.error;
+  const account=accountResult.data,source=account?.source_data||{};
+  tr.__iasRequiresAnalysis=!!(account?.requires_analysis||source.requires_analysis===true||source.requiresAnalysis===true||['تحليلي','يتطلب تحليل'].includes(account?.account_type));
+  const children=(childrenResult.data||[]).map(x=>({code:String(x.account_code),name:String(x.account_name),kind:'حساب فرعي'}));
   const opts=[...children,...iasReceiptAnalyticParties];
   tr.__iasAnalyticOptions=opts;
-  if(!input.value.trim()&&children.length===1){input.value=children[0].code;if(name)name.textContent=children[0].name}
-  else {const selected=opts.find(x=>x.code===input.value.trim());if(selected&&name)name.textContent=selected.name}
+  if(!input.value.trim()&&children.length===1){input.value=children[0].code;if(name)name.textContent=children[0].name+(tr.__iasRequiresAnalysis?' — مطلوب':'')}
+  else {const selected=opts.find(x=>x.code===input.value.trim());if(selected&&name)name.textContent=selected.name+(tr.__iasRequiresAnalysis?' — مطلوب':'')}
+  if(name&&!input.value.trim()&&tr.__iasRequiresAnalysis)name.textContent='مطلوب حسب الدليل المحاسبي';
  }catch(e){console.warn('[IASGLT004] فشل تجهيز الحساب التحليلي:',e.message||e)}
 }
 function iasReceiptShowAnalyticOptions(tr,query){
