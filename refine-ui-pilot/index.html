@@ -932,6 +932,14 @@ nav details button:before{color:#168ba2}
 .ias-receipt-screen .gl-classic-foot{position:relative!important;z-index:2!important;display:flex!important;flex-wrap:wrap!important;gap:8px 16px!important;padding:8px 12px!important;margin-top:auto!important;clear:both!important}
 .ias-receipt-screen .gl-classic-foot>div{display:flex!important;flex-wrap:wrap!important;gap:6px 14px!important}
 @media(max-width:650px){.ias-receipt-screen .ir-actions{direction:rtl!important;grid-template-columns:repeat(12,minmax(0,1fr))!important;grid-auto-rows:minmax(52px,auto)!important;gap:5px!important;padding:6px!important}.ias-receipt-screen .ir-actions>button{min-height:48px!important;padding:5px 3px!important;font-size:10px!important;flex-direction:column!important;gap:2px!important}.ias-receipt-screen .ir-foot-fields{grid-template-columns:repeat(2,minmax(0,1fr))!important}.ias-receipt-screen .ir-grid{min-width:860px!important}.ias-receipt-screen .gl-classic-content{min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain!important}.ias-receipt-screen .gl-classic-work{min-height:0!important;overflow:hidden!important}.ias-receipt-screen .gl-classic-foot{flex-shrink:0!important;max-height:120px!important;overflow-y:auto!important}}
+</style><style id="iasglt004-explicit-rows">
+/* Explicit row wrappers: never let the mobile grid auto-wrap navigation controls */
+.ias-receipt-screen .ir-actions{display:flex!important;flex-direction:column!important;direction:rtl!important;gap:6px!important}
+.ias-receipt-screen .ir-actions .ir-action-row{display:grid!important;direction:rtl!important;gap:6px!important;width:100%!important;grid-auto-flow:row!important}
+.ias-receipt-screen .ir-actions .ir-action-row-3{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+.ias-receipt-screen .ir-actions .ir-action-row-4{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+.ias-receipt-screen .ir-actions .ir-action-row>button{width:100%!important;min-width:0!important;min-height:50px!important;height:100%!important;margin:0!important;box-sizing:border-box!important}
+@media(max-width:650px){.ias-receipt-screen .ir-actions{gap:5px!important}.ias-receipt-screen .ir-actions .ir-action-row{gap:5px!important}.ias-receipt-screen .ir-actions .ir-action-row>button{min-height:54px!important;font-size:10px!important;padding:4px 2px!important}}
 </style></head>
 <body class="logged-out"><section class="login-screen" id="loginScreen"><div class="login-card"><div class="login-top"><h2>مركز أفق — نظام أونكس برو ERP</h2><small>نظام الإدارة المالية والإدارية المتكامل</small></div><div class="login-content"><div class="login-brand"><div><strong>ONYX Pro</strong><br><span>ERP Solutions</span><p>حلول إدارة وتنظيم الموارد</p></div></div><form id="loginForm" autocomplete="on" novalidate onsubmit="event.preventDefault();if(typeof window.login==='function'){window.login()}else{document.getElementById('loginError').textContent='تعذر تشغيل خدمة الدخول: '+((window.__ofuqStartupErrors||[]).join(' | ')||'لم يتم تحميل مكوّن الدخول الأساسي')}return false"><div class="login-fields"><div class="field"><label for="loginYear">السنة</label><select id="loginYear"></select></div><div class="field"><label for="loginLang">اللغة</label><select id="loginLang"><option value="ar">1 — عربي</option><option value="en">2 — English</option></select></div><div class="field"><label for="loginCompany">الوحدة المحاسبية</label><select id="loginCompany"><option value="1">1 — مركز أفق</option></select></div><div class="field"><label for="loginUser">رقم المستخدم</label><input id="loginUser" name="username" type="text" inputmode="numeric" pattern="[0-9]*" dir="ltr" placeholder="أدخل رقم المستخدم" autocomplete="username"></div><div class="field"><label for="loginBranch">رقم الفرع</label><select id="loginBranch"><option value="1">1 — الفرع الرئيسي</option></select></div><div class="field"><label for="loginCompanyName">الشركة</label><select id="loginCompanyName"><option value="1">1 — مركز أفق للاستشارات والإدارة</option></select></div><div class="field"><label for="loginPassword">كلمة المرور</label><input id="loginPassword" name="password" type="password" placeholder="أدخل كلمة المرور" autocomplete="current-password"></div></div><div class="login-error" id="loginError"></div><div class="login-actions"><button type="submit" id="loginSubmit" class="primary">موافق</button><button type="button" onclick="document.getElementById('loginPassword').value='';document.getElementById('loginUser').value=''">مسح</button></div><div style="text-align:center;margin-top:10px"><button type="button" id="ownerRecoveryOpen">نسيت كلمة مرور المالك؟ استعادة الدخول</button></div><p class="muted" style="text-align:center">تسجيل دخول آمن عبر حساب المؤسسة</p></div></div></div></section>
 <script>
@@ -3799,22 +3807,27 @@ function iasReceiptPage(){
  '<div class="ir-grid-wrap"><table class="ir-grid"><thead><tr><th style="width:38px">م</th><th style="width:130px">رقم الحساب</th><th style="width:170px">الاسم</th><th style="width:145px">الحساب التحليلي</th><th>البيان</th><th style="width:120px">دائن</th><th style="width:120px">رقم المركز</th></tr></thead><tbody id="irLines"></tbody></table></div>'+
  '<div class="ir-foot-fields"><label>المجموع <input id="irTotal" readonly value="0.00"></label><label>الفارق <input id="irDifference" readonly value="0.00"></label><label>مدخل السجل <input id="irCreatedBy" readonly value="'+esc(context.user)+'"></label><label>معدل السجل <input id="irUpdatedBy" readonly></label><label>مرات التعديل <input id="irEditCount" readonly value="0"></label><label>مرات الطباعة <input id="irPrintCount" readonly value="0"></label><label>تاريخ الإدخال <input id="irCreatedAt" readonly></label><label>تاريخ آخر تعديل <input id="irUpdatedAt" readonly></label></div>';
  const action=(symbol,label,fn,perm,disabled=false)=>'<button type="button" title="'+label+'" '+(!iasReceiptCan(perm)||disabled?'disabled ':'')+'onclick="'+fn+'"><b>'+symbol+'</b><span>'+label+'</span></button>';
- const actions=action('＋','إضافة','iasReceiptNew()','create')+
+ const actions='<div class="ir-action-row ir-action-row-3">'+
+ action('＋','إضافة','iasReceiptNew()','create')+
  action('▣','حفظ','iasReceiptSave()','create',true)+
- action('✎','تعديل','iasReceiptEdit()','edit',true)+
+ action('✎','تعديل','iasReceiptEdit()','edit',true)+'</div>'+
+ '<div class="ir-action-row ir-action-row-3">'+
  action('✕','حذف','iasReceiptDelete()','delete',true)+
  action('⌕','بحث / استعلام','iasReceiptSearch()','view',true)+
- action('▤','طباعة / معاينة','iasReceiptPrint()','print',true)+
+ action('▤','طباعة / معاينة','iasReceiptPrint()','print',true)+'</div>'+
+ '<div class="ir-action-row ir-action-row-3">'+
  action('⇧','ترحيل','iasReceiptPost()','post',true)+
  action('↶','إلغاء الترحيل','iasReceiptUnpost()','unpost',true)+
- action('↶','تراجع / إلغاء الأمر','iasReceiptUndo()','view',true)+
- action('⇤','الأول','iasReceiptMove(\'first\')','view',true)+
- action('◀','السابق','iasReceiptMove(\'prev\')','view',true)+
- action('▶','التالي','iasReceiptMove(\'next\')','view',true)+
- action('⇥','الأخير','iasReceiptMove(\'last\')','view',true)+
+ action('↶','تراجع / إلغاء الأمر','iasReceiptUndo()','view',true)+'</div>'+
+ '<div class="ir-action-row ir-action-row-4">'+
+ action('⇤','الأول','iasReceiptMove(\\'first\\')','view',true)+
+ action('◀','السابق','iasReceiptMove(\\'prev\\')','view',true)+
+ action('▶','التالي','iasReceiptMove(\\'next\\')','view',true)+
+ action('⇥','الأخير','iasReceiptMove(\\'last\\')','view',true)+'</div>'+
+ '<div class="ir-action-row ir-action-row-3">'+
  action('▦','آلة حاسبة','iasReceiptCalculator()','view')+
  action('📎','مرفقات','iasReceiptAttachments()','view',true)+
- action('↩','رجوع / إغلاق','iasReceiptExit()','view');
+ action('↩','رجوع / إغلاق','iasReceiptExit()','view')+'</div>'
  const footer='<div><span>مدخل السجل: '+esc(context.user)+'</span><span>معدل السجل: —</span></div><div><span>تاريخ الإدخال: —</span><span>تاريخ آخر تعديل: —</span></div><div><span>IASGLT004</span><span>الإصدار: 1.0</span></div>';
  const screen=openVoucherModal({title:'نظام إدارة الحسابات / سند القبض',moduleTitle:'نظام إدارة الحسابات',documentTitle:'سند القبض',context,content,actions,footer,screenClass:'ias-receipt-screen',modal:true,compactHeader:true});
  if(!screen)return;
