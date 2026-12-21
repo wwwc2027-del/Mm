@@ -4153,7 +4153,10 @@ async function iasReceiptSearch(){
      try{
       const {data:lines,error:lineError}=await sb.from('iasglt004_receipt_lines').select('*').eq('receipt_id',row.id).eq('workspace_id',row.workspace_id).eq('branch_id',row.branch_id).eq('fiscal_year',row.fiscal_year).order('line_no');
       if(lineError)throw lineError;
-      const idx=iasReceiptRecords.findIndex(x=>x.id===row.id);iasReceiptCurrentIndex=idx;
+      await iasReceiptLoadRecords();
+      let idx=iasReceiptRecords.findIndex(x=>x.id===row.id);
+      if(idx<0){iasReceiptRecords.unshift(row);idx=0}
+      iasReceiptCurrentIndex=idx;
       iasReceiptApplyRecord(row,lines||[]);overlay.remove();document.removeEventListener('keydown',onKey);
      }catch(err){item.disabled=false;status.textContent='تعذر تحميل السند: '+(err.message||err)}
     });
@@ -4194,7 +4197,23 @@ async function iasReceiptUnpost(){
   alert('تم إلغاء الترحيل وإنشاء القيد العكسي، وعاد السند إلى مسودة. رقم القيد العكسي: '+(result.reversal_journal_id||'تم'));
  }catch(e){alert('تعذر إلغاء ترحيل سند القبض: '+(e.message||e))}
 }
-async function iasReceiptMove(direction){try{if(!iasReceiptRecords.length)await iasReceiptLoadRecords();if(!iasReceiptRecords.length)return alert('لا توجد سندات قبض للتنقل ضمن الفرع والسنة الحاليين.');let index=direction==='first'?0:direction==='last'?iasReceiptRecords.length-1:iasReceiptCurrentIndex+(direction==='prev'?-1:1);if(index<0||index>=iasReceiptRecords.length)return;iasReceiptEditing=false;await iasReceiptSelectRecord(index)}catch(e){alert('تعذر التنقل بين السندات: '+(e.message||e))}}
+async function iasReceiptMove(direction){
+ try{
+  if(iasReceiptEditing)return alert('يوجد سند في وضع التعديل. احفظ التغييرات أو اضغط تراجع قبل التنقل.');
+  await iasReceiptLoadRecords();
+  if(!iasReceiptRecords.length)return alert('لا توجد سندات قبض للتنقل ضمن الفرع والسنة الحاليين.');
+  const currentIndex=iasReceiptCurrentId?iasReceiptRecords.findIndex(x=>x.id===iasReceiptCurrentId):-1;
+  let index;
+  if(direction==='first')index=0;
+  else if(direction==='last')index=iasReceiptRecords.length-1;
+  else if(direction==='prev')index=currentIndex<0?0:currentIndex-1;
+  else if(direction==='next')index=currentIndex<0?0:currentIndex+1;
+  else return;
+  if(index<0)return alert('أنت بالفعل عند أول سند.');
+  if(index>=iasReceiptRecords.length)return alert('أنت بالفعل عند آخر سند.');
+  await iasReceiptSelectRecord(index);
+ }catch(e){console.error('[IASGLT004] record navigation failed',direction,e);alert('تعذر التنقل بين السندات: '+(e.message||e))}
+}
 
 function showPage(p){if(window.__iasReceiptModalOpen&&p!=='receipts'&&!window.__iasReceiptExplicitExit){console.error('[IASGLT004 BLOCKED NAVIGATION]',{function:'showPage',file:'refine-ui-pilot/index.html',reason:'attempted navigation while receipt modal is open',target:p,stack:new Error('IASGLT004 navigation guard').stack});return}if(window.__iasJournalModalOpen&&p!=='journal'&&!window.__iasJournalExplicitExit){console.error('[IASBLT001 BLOCKED NAVIGATION]',{function:'showPage',file:'refine-ui-pilot/index.html',line:3701,reason:'attempted navigation while journal modal is open',target:p,stack:new Error('IASBLT001 navigation guard').stack});return}if(p==='journal'){window.currentPage='journal';document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));journalPage().catch(err=>{const d=iasJournalDiagnostic(err,'showPage(journal):3701');iasJournalOpenError(err?.message||String(err),d);});return}const required=PAGE_PERMISSION[p];if(required&&(!(currentIsPlatformOwner||hasPermission(required))||(!currentIsPlatformOwner&&['sales','purchases','stores','hr','assets','projects','manufacturing','backup','settings','accounting','reports'].includes(required)&&!hasModuleAction(required,'view')))){alert('ليس لديك صلاحية عرض هذه الوحدة. راجع مدير النظام.');return}if(p==='displayUsers'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));displayUsersPage();window.currentPage=p;return}if(p==='inventoryIssue'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));inventoryIssuePage();return}if(p==='glSetup'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));glSetupPage();window.currentPage=p;return}if(p==='stores'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));document.getElementById('pageTitle').textContent='إدارة المخازن';storesPage();window.currentPage=p;return}if(p==='users'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));document.getElementById('pageTitle').textContent='المستخدمون والصلاحيات';usersPage();window.currentPage=p;return}if(['settings','hr','assets','purchases','sales','projects','manufacturing'].includes(p)){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));operationalModulePage(p);window.currentPage=p;return}document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));const titles={home:'لوحة التحكم الرئيسية',accounts:'الدليل المحاسبي',cheques:'أوراق القبض والدفع والشيكات',banks:'الصناديق والبنوك',opening:'الأرصدة الافتتاحية',journal:'القيود اليومية',receipts:'سندات القبض',payments:'سندات الصرف',ledger:'الأستاذ وكشف الحساب',reports:'التقارير المالية',audit:'مراجعة وتدقيق البيانات',backup:'النسخ الاحتياطي والاستعادة'};document.getElementById('pageTitle').textContent=titles[p];({home:home,accounts:accountsPage,banks:banksPage,opening:openingPage,journal:journalPage,receipts:()=>iasReceiptPage(),payments:()=>cashPage('payment'),cheques:chequePage,ledger:ledgerPage,reports:reportsPage,audit:auditPage,backup:backupPage}[p]||home)();window.currentPage=p}
 
