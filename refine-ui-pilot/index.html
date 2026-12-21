@@ -6983,3 +6983,97 @@ body.iasadm005-route #view .iasadm005-context button:hover{background:#e5f0f8}
   }
 }
 </style>
+
+
+<style id="iasglt004-sidebar-exact-height-v3">
+/* IASGLT004 only: one shared work-row height; 16 equal command slots; scroll stays inside the toolbar when space is tight. */
+#view .ias-receipt-screen .gl-classic-work{
+  display:grid!important;
+  grid-template-columns:66px minmax(0,1fr)!important;
+  grid-template-rows:minmax(0,1fr)!important;
+  align-items:stretch!important;
+  flex:1 1 0!important;
+  min-height:0!important;
+  max-height:100%!important;
+  overflow:hidden!important;
+}
+#view .ias-receipt-screen .gl-classic-content{
+  grid-column:2!important;
+  grid-row:1!important;
+  align-self:stretch!important;
+  height:100%!important;
+  min-height:0!important;
+  max-height:100%!important;
+  box-sizing:border-box!important;
+  overflow:auto!important;
+}
+#view .ias-receipt-screen .gl-classic-side{
+  grid-column:1!important;
+  grid-row:1!important;
+  align-self:stretch!important;
+  height:100%!important;
+  min-height:0!important;
+  max-height:100%!important;
+  box-sizing:border-box!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  justify-content:flex-start!important;
+  gap:3px!important;
+  padding:4px 3px!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain!important;
+  scrollbar-width:thin!important;
+}
+#view .ias-receipt-screen .gl-classic-side .ir-action-row{display:contents!important}
+#view .ias-receipt-screen .gl-classic-side button{
+  flex:1 0 30px!important;
+  width:54px!important;
+  min-width:0!important;
+  max-width:100%!important;
+  height:auto!important;
+  min-height:30px!important;
+  max-height:none!important;
+  margin:0 auto!important;
+  box-sizing:border-box!important;
+  padding:0 1px 10px!important;
+  overflow:hidden!important;
+}
+#view .ias-receipt-screen .gl-classic-side button:before{
+  top:0!important;
+  height:19px!important;
+  line-height:19px!important;
+  font-size:15px!important;
+}
+#view .ias-receipt-screen .gl-classic-side button small{
+  position:absolute!important;
+  left:1px!important;
+  right:1px!important;
+  bottom:1px!important;
+  display:flex!important;
+  min-height:9px!important;
+  align-items:center!important;
+  justify-content:center!important;
+  font-size:7px!important;
+  line-height:8px!important;
+  white-space:normal!important;
+  overflow:hidden!important;
+  overflow-wrap:anywhere!important;
+}
+@media(max-width:700px){
+  #view .ias-receipt-screen .gl-classic-work{grid-template-columns:58px minmax(0,1fr)!important}
+  #view .ias-receipt-screen .gl-classic-side{
+    width:58px!important;min-width:58px!important;max-width:58px!important;
+    gap:2px!important;padding:3px 2px!important;
+  }
+  #view .ias-receipt-screen .gl-classic-side button{
+    width:52px!important;min-height:30px!important;flex-basis:30px!important;
+    padding-bottom:10px!important;
+  }
+  #view .ias-receipt-screen .gl-classic-side button:before{
+    height:18px!important;line-height:18px!important;font-size:14px!important;
+  }
+  #view .ias-receipt-screen .gl-classic-side button small{font-size:6.5px!important;line-height:7px!important}
+}
+</style>
