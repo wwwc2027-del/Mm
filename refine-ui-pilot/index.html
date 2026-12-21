@@ -4193,7 +4193,7 @@ function voucherNumberPreview(v){const d=glSetupData();const n=v.sequenceMode===
 function syncJournalNumber(){const sel=document.getElementById('jVoucherType');const no=document.getElementById('jNo');if(!sel||!no)return;const v=glSetupData().voucherTypes.find(x=>x.code===sel.value);no.value=v?voucherNumberPreview(v):'';}
 
 function iasJournalDiagnostic(err,source='journalPage'){
- const e=err||{},message=String(e.message||e.error_description||e.details||e.hint||e||'Unknown error'),code=String(e.code||e.status||e.statusCode||'NO_ERROR_CODE'),stack=String(e.stack||new Error(source).stack||''),frame=(stack.split('\\n').find(x=>/index\\.html|journalPage|iasJournal/i.test(x))||'refine-ui-pilot/index.html:unknown').trim();
+ const e=err||{},message=String(e.message||e.error_description||e.details||e.hint||e||'Unknown error'),code=String(e.code||e.status||e.statusCode||'NO_ERROR_CODE'),stack=String(e.stack||new Error(source).stack||''),frame=(stack.split('\n').find(x=>/index\.html|journalPage|iasJournal/i.test(x))||'refine-ui-project/index.html:unknown').trim();
  const detail={function:source,file:'refine-ui-pilot/index.html',frame,code,message,stack,currentPage:window.currentPage||null,hasSession:!!window.__ofuqLastAuthSession};
  console.error('[IASBLT001 FAILURE BEFORE EXIT]',detail);return detail;
 }
