@@ -1085,10 +1085,19 @@ async function saveOwnerRecoveryPassword(){
 }
 let ownerRecoveryEventSeen=false,ownerRecoveryCodeExchangeStarted=false;
 sb.auth.onAuthStateChange((event,session)=>{
+ if(event==='SIGNED_OUT'||window.currentPage==='journal'){
+  console.error('[OFUQ AUTH EVENT TRACE]',{event,hasSession:!!session,userId:session?.user?.id||null,currentPage:window.currentPage||null,file:'refine-ui-pilot/index.html',line:1087,stack:new Error('Auth state event').stack});
+ }
  if((event==='PASSWORD_RECOVERY'||(ownerRecoveryCodeExchangeStarted&&event==='SIGNED_IN'))&&session?.user){
   ownerRecoveryEventSeen=true;
   if(new URLSearchParams(location.search).has('owner-recovery'))showOwnerRecoveryPanel();
  }
+});
+window.addEventListener('error',event=>{
+ if(window.currentPage==='journal')console.error('[IASBLT001 WINDOW ERROR]',{file:event.filename||'unknown',line:event.lineno||0,column:event.colno||0,message:event.message||'unknown',stack:event.error?.stack||null});
+});
+window.addEventListener('unhandledrejection',event=>{
+ if(window.currentPage==='journal')console.error('[IASBLT001 UNHANDLED REJECTION]',{file:'refine-ui-pilot/index.html',line:3692,reason:event.reason?.message||String(event.reason),stack:event.reason?.stack||null});
 });
 let currentUser=null,currentAccess=null,currentIsPlatformOwner=false,currentLicenseStatus=null,currentAdminWorkspaceId=null;
 const PAGE_PERMISSION={home:"dashboard",accounts:"accounting",banks:"accounting",opening:"accounting",journal:"accounting",receipts:"accounting",payments:"accounting",ledger:"accounting",reports:"accounting",audit:"accounting",backup:"backup",users:"users",settings:"settings",glSetup:"accounting",hr:"hr",assets:"assets",stores:"stores",purchases:"purchases",sales:"sales",projects:"projects",manufacturing:"manufacturing",cheques:"accounting",displayUsers:"display_users",inventoryIssue:null};
@@ -4827,7 +4836,7 @@ async function login(){
  }catch(e){currentUser=null;currentAccess=null;currentIsPlatformOwner=false;currentLicenseStatus=null;error.textContent=e.message||'تعذر تسجيل الدخول. تحقق من الاتصال.';error.setAttribute('role','alert');console.error('[ERP LOGIN/ACCESS ERROR] login() failed; authentication session is preserved unless the user explicitly logs out:',e)}
  finally{btn.disabled=false;btn.textContent='موافق'}
 }
-async function logout(){
+async function logout(){console.error('[OFUQ EXPLICIT LOGOUT TRACE]',{file:'refine-ui-pilot/index.html',line:4830,currentPage:window.currentPage||null,stack:new Error('logout() invoked').stack});
  await ofuqEndUserSession();
  cloudReady=false;clearTimeout(cloudSyncTimer);await cloudSyncChain.catch(()=>{});await sb.auth.signOut();currentUser=null;currentAccess=null;
  document.body.classList.remove('authenticated');document.body.classList.add('logged-out');
