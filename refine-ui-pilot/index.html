@@ -892,6 +892,20 @@ nav details button:before{color:#168ba2}
 .ias-receipt-screen .gl-classic-foot span{padding:6px 8px!important;color:#1d4164!important}
 @media(max-width:900px){.ias-receipt-screen .gl-classic-head{grid-template-columns:1fr 1fr!important}.ias-receipt-screen .gl-classic-head-title{grid-column:2!important}.ias-receipt-screen .gl-classic-head-meta.ii-head-left{grid-column:1/-1!important;grid-row:2!important}.ias-receipt-screen .ir-fields{grid-template-columns:1fr 1fr}}
 @media(max-width:620px){.ias-receipt-screen .gl-classic-head{grid-template-columns:1fr!important;min-height:0!important;padding:5px!important}.ias-receipt-screen .gl-classic-head-title,.ias-receipt-screen .gl-classic-head-meta.ii-head-right,.ias-receipt-screen .gl-classic-head-meta.ii-head-left{grid-column:1!important;grid-row:auto!important}.ias-receipt-screen .gl-classic-work{grid-template-columns:54px minmax(0,1fr)!important}.ias-receipt-screen .gl-classic-side{width:54px!important;min-width:54px!important;padding:4px 2px!important}.ias-receipt-screen .gl-classic-side button{width:48px!important;min-height:35px!important}.ias-receipt-screen .ir-fields{grid-template-columns:1fr}.ias-receipt-screen .ir-column{grid-template-columns:95px minmax(0,1fr)}.ias-receipt-screen .ir-foot-fields{grid-template-columns:1fr}}
+
+.ias-receipt-screen .voucher-window-controls>strong{display:none!important}
+.ias-receipt-screen .voucher-window-controls{justify-content:flex-start!important}
+.ias-receipt-screen .gl-classic-side{width:76px!important;min-width:76px!important}
+.ias-receipt-screen .gl-classic-side button{width:66px!important;min-height:39px!important;padding:3px 1px!important}
+.ias-receipt-screen .ir-foot-fields{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+@media(max-width:620px){
+ .ias-receipt-screen .gl-classic-side{width:54px!important;min-width:54px!important}
+ .ias-receipt-screen .gl-classic-side button{width:48px!important;min-height:38px!important;font-size:9px!important}
+ .ias-receipt-screen .ir-foot-fields{grid-template-columns:1fr 1fr!important}
+ .ias-receipt-screen .ir-toolbar{align-items:flex-start!important;gap:5px!important}
+ .ias-receipt-screen .ir-fields{grid-template-columns:1fr!important}
+ .ias-receipt-screen .ir-column{grid-template-columns:100px minmax(0,1fr)!important}
+}
 </style>
 </head>
 <body class="logged-out"><section class="login-screen" id="loginScreen"><div class="login-card"><div class="login-top"><h2>مركز أفق — نظام أونكس برو ERP</h2><small>نظام الإدارة المالية والإدارية المتكامل</small></div><div class="login-content"><div class="login-brand"><div><strong>ONYX Pro</strong><br><span>ERP Solutions</span><p>حلول إدارة وتنظيم الموارد</p></div></div><form id="loginForm" autocomplete="on" novalidate onsubmit="event.preventDefault();if(typeof window.login==='function'){window.login()}else{document.getElementById('loginError').textContent='تعذر تشغيل خدمة الدخول: '+((window.__ofuqStartupErrors||[]).join(' | ')||'لم يتم تحميل مكوّن الدخول الأساسي')}return false"><div class="login-fields"><div class="field"><label for="loginYear">السنة</label><select id="loginYear"></select></div><div class="field"><label for="loginLang">اللغة</label><select id="loginLang"><option value="ar">1 — عربي</option><option value="en">2 — English</option></select></div><div class="field"><label for="loginCompany">الوحدة المحاسبية</label><select id="loginCompany"><option value="1">1 — مركز أفق</option></select></div><div class="field"><label for="loginUser">رقم المستخدم</label><input id="loginUser" name="username" type="text" inputmode="numeric" pattern="[0-9]*" dir="ltr" placeholder="أدخل رقم المستخدم" autocomplete="username"></div><div class="field"><label for="loginBranch">رقم الفرع</label><select id="loginBranch"><option value="1">1 — الفرع الرئيسي</option></select></div><div class="field"><label for="loginCompanyName">الشركة</label><select id="loginCompanyName"><option value="1">1 — مركز أفق للاستشارات والإدارة</option></select></div><div class="field"><label for="loginPassword">كلمة المرور</label><input id="loginPassword" name="password" type="password" placeholder="أدخل كلمة المرور" autocomplete="current-password"></div></div><div class="login-error" id="loginError"></div><div class="login-actions"><button type="submit" id="loginSubmit" class="primary">موافق</button><button type="button" onclick="document.getElementById('loginPassword').value='';document.getElementById('loginUser').value=''">مسح</button></div><div style="text-align:center;margin-top:10px"><button type="button" id="ownerRecoveryOpen">نسيت كلمة مرور المالك؟ استعادة الدخول</button></div><p class="muted" style="text-align:center">تسجيل دخول آمن عبر حساب المؤسسة</p></div></div></div></section>
@@ -3760,9 +3774,24 @@ function iasReceiptPage(){
  '<div class="ir-grid-wrap"><table class="ir-grid"><thead><tr><th style="width:38px">م</th><th style="width:130px">رقم الحساب</th><th style="width:170px">الاسم</th><th style="width:145px">الحساب التحليلي</th><th>البيان</th><th style="width:120px">دائن</th><th style="width:120px">رقم المركز</th></tr></thead><tbody id="irLines"></tbody></table></div>'+
  '<div class="ir-foot-fields"><label>المجموع <input id="irTotal" readonly value="0.00"></label><label>الفارق <input id="irDifference" readonly value="0.00"></label><label>مدخل السجل <input id="irCreatedBy" readonly value="'+esc(context.user)+'"></label><label>معدل السجل <input id="irUpdatedBy" readonly></label><label>مرات التعديل <input id="irEditCount" readonly value="0"></label><label>مرات الطباعة <input id="irPrintCount" readonly value="0"></label><label>تاريخ الإدخال <input id="irCreatedAt" readonly></label><label>تاريخ آخر تعديل <input id="irUpdatedAt" readonly></label></div>';
  const action=(symbol,label,fn,perm,disabled=false)=>'<button type="button" title="'+label+'" '+(!iasReceiptCan(perm)||disabled?'disabled ':'')+'onclick="'+fn+'"><b>'+symbol+'</b><span>'+label+'</span></button>';
- const actions=action('＋','إضافة','iasReceiptNew()','create')+action('▣','حفظ','iasReceiptSave()','create',true)+action('✎','تعديل','iasReceiptEdit()','edit',true)+action('✕','حذف','iasReceiptDelete()','delete',true)+action('⌕','بحث','iasReceiptSearch()','view',true)+action('▤','طباعة','iasReceiptPrint()','print',true)+action('⇧','ترحيل','iasReceiptPost()','post',true)+action('↶','إلغاء الترحيل','iasReceiptUnpost()','unpost',true)+action('⇤','الأول','iasReceiptMove(\'first\')','view',true)+action('◀','السابق','iasReceiptMove(\'prev\')','view',true)+action('▶','التالي','iasReceiptMove(\'next\')','view',true)+action('⇥','الأخير','iasReceiptMove(\'last\')','view',true)+action('↩','خروج','iasReceiptExit()','view');
+ const actions=action('＋','إضافة','iasReceiptNew()','create')+
+ action('▣','حفظ','iasReceiptSave()','create',true)+
+ action('✎','تعديل','iasReceiptEdit()','edit',true)+
+ action('✕','حذف','iasReceiptDelete()','delete',true)+
+ action('⌕','بحث / استعلام','iasReceiptSearch()','view',true)+
+ action('▤','طباعة / معاينة','iasReceiptPrint()','print',true)+
+ action('⇧','ترحيل','iasReceiptPost()','post',true)+
+ action('↶','إلغاء الترحيل','iasReceiptUnpost()','unpost',true)+
+ action('⇤','الأول','iasReceiptMove(\\'first\\')','view',true)+
+ action('◀','السابق','iasReceiptMove(\\'prev\\')','view',true)+
+ action('▶','التالي','iasReceiptMove(\\'next\\')','view',true)+
+ action('⇥','الأخير','iasReceiptMove(\\'last\\')','view',true)+
+ action('↶','تراجع / إلغاء الأمر','iasReceiptUndo()','view',true)+
+ action('📎','مرفقات','iasReceiptAttachments()','view',true)+
+ action('▦','آلة حاسبة','iasReceiptCalculator()','view')+
+ action('↩','رجوع / إغلاق','iasReceiptExit()','view');
  const footer='<div><span>مدخل السجل: '+esc(context.user)+'</span><span>معدل السجل: —</span></div><div><span>تاريخ الإدخال: —</span><span>تاريخ آخر تعديل: —</span></div><div><span>IASGLT004</span><span>الإصدار: 1.0</span></div>';
- const screen=openVoucherModal({title:'نظام إدارة الحسابات / سند القبض',moduleTitle:'نظام إدارة الحسابات',documentTitle:'سند القبض',context,content,actions,footer,screenClass:'ias-receipt-screen',modal:true});
+ const screen=openVoucherModal({title:'نظام إدارة الحسابات / سند القبض',moduleTitle:'نظام إدارة الحسابات',documentTitle:'سند القبض',context,content,actions,footer,screenClass:'ias-receipt-screen',modal:true,compactHeader:true});
  if(!screen)return;
  iasReceiptRenderLines();
  window.currentPage='receipts';
@@ -3775,6 +3804,8 @@ function iasReceiptRenderLines(){
 function iasReceiptTotals(){const total=[...document.querySelectorAll('#irLines .ir-credit')].reduce((n,x)=>n+(Number(x.value)||0),0);const amount=Number(document.getElementById('irAmount')?.value)||0;const a=document.getElementById('irTotal'),b=document.getElementById('irDifference');if(a)a.value=total.toFixed(2);if(b)b.value=(amount-total).toFixed(2)}
 function iasReceiptNew(){if(!iasReceiptCan('create'))return alert('لا تملك صلاحية إضافة سند قبض.');iasReceiptLines=[{},{}];iasReceiptRenderLines();['irCashboxNo','irCashboxName','irReceiptNo','irAmount','irReferenceNo','irCollectorNo','irCostCenter','irProject','irActivity','irLocalAmount','irExtraAmount','irReferenceName','irVoucherType','irExchangeRate','irCashboxMemo','irCommission','irAttachments'].forEach(id=>{const e=document.getElementById(id);if(e)e.value=''});const d=document.getElementById('irDate');if(d)d.value=new Date().toISOString().slice(0,10);iasReceiptTotals()}
 function iasReceiptCalculator(){const raw=prompt('أدخل العملية الحسابية:');if(raw===null)return;if(!/^[0-9+*/().% -]+$/.test(raw))return alert('صيغة غير صالحة.');try{const result=Function('"use strict";return ('+raw+')')();alert('الناتج: '+result)}catch(_){alert('تعذر حساب العملية.')}}
+function iasReceiptUndo(){if(!confirm('إلغاء الأمر الحالي والعودة إلى وضع الإدخال؟'))return;iasReceiptNew();const save=document.querySelector('.ias-receipt-screen .gl-classic-side button[onclick="iasReceiptSave()"]');if(save)save.disabled=true;}
+function iasReceiptAttachments(){alert('المرفقات غير مفعّلة حتى ربط سجل السند وتخزين الملفات بصلاحيات المؤسسة.');}
 function iasReceiptSave(){alert('الحفظ غير مفعّل بعد: يجري تجهيز جداول سند القبض وإجراء الحفظ الآمن في Supabase.');}
 function iasReceiptEdit(){alert('التعديل سيُفعّل بعد ربط سجل سند القبض وصلاحياته.')}
 function iasReceiptDelete(){alert('الحذف سيُفعّل بعد ربط سجل سند القبض وقواعد منع حذف المرحّل.')}
