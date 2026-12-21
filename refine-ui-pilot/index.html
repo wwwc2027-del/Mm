@@ -3860,6 +3860,8 @@ function iasReceiptNew(){
  if(!iasReceiptCan('create'))return alert('لا تملك صلاحية إضافة سند قبض.');
  iasReceiptCurrentId=null;iasReceiptCurrentStatus='draft';iasReceiptEditing=false;iasReceiptCurrentIndex=-1;iasReceiptCurrentSnapshot=null;iasReceiptLines=[{},{}];iasReceiptRenderLines();
  ['irCashboxNo','irCashboxName','irReceiptNo','irAmount','irReferenceNo','irCollectorNo','irCostCenter','irProject','irActivity','irLocalAmount','irExtraAmount','irReferenceName','irVoucherType','irExchangeRate','irCashboxMemo','irCommission','irAttachments','irCurrency','irCurrencyName','irPostingMethod'].forEach(id=>{const e=document.getElementById(id);if(e)e.value=''});
+ const cashboxNo=document.getElementById('irCashboxNo'),cashboxName=document.getElementById('irCashboxName');if(cashboxNo)cashboxNo.value='MAIN';if(cashboxName)cashboxName.value='صندوق المكتب';
+ const commission=document.getElementById('irCommission');if(commission)commission.value='0';
  const d=document.getElementById('irDate');if(d)d.value=new Date().toISOString().slice(0,10);
  ['irTransferred','irReviewed','irPosted'].forEach(id=>{const e=document.getElementById(id);if(e)e.checked=false});
  const created=document.getElementById('irCreatedAt'),updated=document.getElementById('irUpdatedAt');if(created)created.value='';if(updated)updated.value='';
