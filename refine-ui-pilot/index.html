@@ -947,6 +947,16 @@ nav details button:before{color:#168ba2}
 .ias-receipt-screen .ir-actions .ir-action-row-4{grid-template-columns:repeat(4,minmax(0,1fr))!important}
 .ias-receipt-screen .ir-actions .ir-action-row>button{width:100%!important;min-width:0!important;min-height:50px!important;height:100%!important;margin:0!important;box-sizing:border-box!important}
 @media(max-width:650px){.ias-receipt-screen .ir-actions{gap:5px!important}.ias-receipt-screen .ir-actions .ir-action-row{gap:5px!important}.ias-receipt-screen .ir-actions .ir-action-row>button{min-height:54px!important;font-size:10px!important;padding:4px 2px!important}}
+</style><style id="iasglt004-currency-picker">
+.ias-receipt-screen .ir-currency-field{position:relative!important;display:block!important;min-width:0!important}
+.ias-receipt-screen .ir-currency-field>span{display:block!important}
+.ias-receipt-screen .ir-currency-field>input{width:100%!important;cursor:pointer!important;background:#fff!important}
+.ias-receipt-screen .ir-currency-options{position:absolute!important;z-index:80!important;top:100%!important;right:0!important;left:0!important;max-height:250px!important;overflow:auto!important;background:#fff!important;border:1px solid #8296a8!important;box-shadow:0 5px 14px #0004!important;padding:3px!important}
+.ias-receipt-screen .ir-currency-option{display:grid!important;grid-template-columns:75px minmax(0,1fr) auto!important;gap:7px!important;align-items:center!important;width:100%!important;text-align:right!important;border:0!important;border-bottom:1px solid #e2e8ed!important;border-radius:0!important;padding:8px!important;background:#fff!important}
+.ias-receipt-screen .ir-currency-option:hover,.ias-receipt-screen .ir-currency-option:focus{background:#e7f2fb!important}
+.ias-receipt-screen .ir-currency-option b{direction:ltr!important;text-align:right!important;color:#145a80!important}
+.ias-receipt-screen .ir-currency-option small{color:#65788a!important}
+.ias-receipt-screen .ir-currency-empty{padding:9px!important;color:#7b4a20!important}
 </style></head>
 <body class="logged-out"><section class="login-screen" id="loginScreen"><div class="login-card"><div class="login-top"><h2>مركز أفق — نظام أونكس برو ERP</h2><small>نظام الإدارة المالية والإدارية المتكامل</small></div><div class="login-content"><div class="login-brand"><div><strong>ONYX Pro</strong><br><span>ERP Solutions</span><p>حلول إدارة وتنظيم الموارد</p></div></div><form id="loginForm" autocomplete="on" novalidate onsubmit="event.preventDefault();if(typeof window.login==='function'){window.login()}else{document.getElementById('loginError').textContent='تعذر تشغيل خدمة الدخول: '+((window.__ofuqStartupErrors||[]).join(' | ')||'لم يتم تحميل مكوّن الدخول الأساسي')}return false"><div class="login-fields"><div class="field"><label for="loginYear">السنة</label><select id="loginYear"></select></div><div class="field"><label for="loginLang">اللغة</label><select id="loginLang"><option value="ar">1 — عربي</option><option value="en">2 — English</option></select></div><div class="field"><label for="loginCompany">الوحدة المحاسبية</label><select id="loginCompany"><option value="1">1 — مركز أفق</option></select></div><div class="field"><label for="loginUser">رقم المستخدم</label><input id="loginUser" name="username" type="text" inputmode="numeric" pattern="[0-9]*" dir="ltr" placeholder="أدخل رقم المستخدم" autocomplete="username"></div><div class="field"><label for="loginBranch">رقم الفرع</label><select id="loginBranch"><option value="1">1 — الفرع الرئيسي</option></select></div><div class="field"><label for="loginCompanyName">الشركة</label><select id="loginCompanyName"><option value="1">1 — مركز أفق للاستشارات والإدارة</option></select></div><div class="field"><label for="loginPassword">كلمة المرور</label><input id="loginPassword" name="password" type="password" placeholder="أدخل كلمة المرور" autocomplete="current-password"></div></div><div class="login-error" id="loginError"></div><div class="login-actions"><button type="submit" id="loginSubmit" class="primary">موافق</button><button type="button" onclick="document.getElementById('loginPassword').value='';document.getElementById('loginUser').value=''">مسح</button></div><div style="text-align:center;margin-top:10px"><button type="button" id="ownerRecoveryOpen">نسيت كلمة مرور المالك؟ استعادة الدخول</button></div><p class="muted" style="text-align:center">تسجيل دخول آمن عبر حساب المؤسسة</p></div></div></div></section>
 <script>
@@ -3814,7 +3824,7 @@ function iasReceiptPage(){
  const field=(label,id,extra='')=>'<label><span>'+label+'</span><input id="'+id+'" '+extra+'></label>';
  const combo=(label,id,extra='')=>'<label><span>'+label+'</span><div class="ir-combo"><input id="'+id+'" '+extra+'><button type="button" title="اختيار" disabled>⌄</button></div></label>';
  const content='<div class="ir-toolbar"><div class="ir-method"><label><input type="radio" name="irMethod" value="cash" checked> نقداً</label><label><input type="radio" name="irMethod" value="cheque"> شيك</label></div><label>إنزال البيانات من <select id="irImportFrom"><option value="">— اختر —</option><option>سند سابق</option><option>سند صرف</option></select></label><label>الرقم <input id="irImportNo" style="width:110px"></label><label><input id="irTransferred" type="checkbox"> تحويل</label><label><input id="irReviewed" type="checkbox"> روجِع</label><label><input id="irPosted" type="checkbox" disabled> مرحل</label></div>'+
- '<details class="ir-data-panel" open><summary>بيانات الصندوق والسند</summary><div class="ir-fields"><div class="ir-column">'+field('العملة <b class="ir-required">*</b>','irCurrency','list="irCurrencies"')+'<label><span>اسم العملة</span><input id="irCurrencyName" readonly></label>'+field('رقم المركز','irCostCenter')+field('رقم المشروع','irProject')+field('رقم النشاط','irActivity')+field('المبلغ','irLocalAmount','type="number" min="0" step=".01"')+field('الحقل الإضافي','irExtraAmount')+field('اسم المرجع','irReferenceName')+field('نوع السند','irVoucherType')+'</div>'+
+ '<details class="ir-data-panel" open><summary>بيانات الصندوق والسند</summary><div class="ir-fields"><div class="ir-column">'+'<label class="ir-currency-field"><span>العملة <b class="ir-required">*</b></span><input id="irCurrency" autocomplete="off" readonly placeholder="اضغط لاختيار العملة"><div id="irCurrencyOptions" class="ir-currency-options" hidden></div></label><label><span>اسم العملة</span><input id="irCurrencyName" readonly></label>'+field('رقم المركز','irCostCenter')+field('رقم المشروع','irProject')+field('رقم النشاط','irActivity')+field('المبلغ','irLocalAmount','type="number" min="0" step=".01"')+field('الحقل الإضافي','irExtraAmount')+field('اسم المرجع','irReferenceName')+field('نوع السند','irVoucherType')+'</div>'+
  '<div class="ir-column">'+combo('اسم الصندوق <b class="ir-required">*</b>','irCashboxName')+field('التاريخ <b class="ir-required">*</b>','irDate','type="date"')+field('سعر التحويل','irExchangeRate','type="number" min="0" step=".000001"')+field('بيان الصندوق/البنك','irCashboxMemo')+field('نسبة العمولة %','irCommission','type="number" min="0" step=".01"')+field('عدد المرفقات','irAttachments','type="number" min="0" step="1"')+'</div>'+
  '<div class="ir-column">'+field('رقم الصندوق <b class="ir-required">*</b>','irCashboxNo')+field('رقم السند <b class="ir-required">*</b>','irReceiptNo')+field('المبلغ <b class="ir-required">*</b>','irAmount','type="number" min="0" step=".01"')+field('رقم المرجع','irReferenceNo')+field('رقم المحصل','irCollectorNo')+'<label><span>طريقة الترحيل</span><select id="irPostingMethod"><option value="">— اختر —</option><option>آلي</option><option>يدوي</option></select></label></div>'+
  '<datalist id="irCurrencies"></datalist></div></details>'+
@@ -3850,7 +3860,26 @@ function iasReceiptPage(){
  window.currentPage='receipts';
 }
 
-function iasReceiptWireForm(){const amount=document.getElementById('irAmount');if(amount)amount.addEventListener('input',iasReceiptTotals)}
+function iasReceiptWireForm(){
+ const amount=document.getElementById('irAmount');if(amount)amount.addEventListener('input',iasReceiptTotals);
+ const currency=document.getElementById('irCurrency'),list=document.getElementById('irCurrencyOptions'),name=document.getElementById('irCurrencyName'),rate=document.getElementById('irExchangeRate');
+ if(!currency||!list)return;
+ const currencies=()=>((glSetupData().currencies||[]).filter(x=>x&&!x.stopped&&x.code));
+ const render=()=>{
+  const rows=currencies();
+  list.innerHTML=rows.length?rows.map((x,i)=>'<button type="button" class="ir-currency-option" data-index="'+i+'"><b>'+esc(x.code)+'</b><span>'+esc(x.name||'')+'</span><small>'+esc(x.symbol||'')+(x.isLocal?' — العملة المحلية':'')+'</small></button>').join(''):'<div class="ir-currency-empty">لا توجد عملات معرفة في تهيئة الأستاذ العام.</div>';
+  list.__currencies=rows;list.hidden=false;
+ };
+ currency.addEventListener('click',render);currency.addEventListener('focus',render);currency.addEventListener('keydown',e=>{if(e.key==='Escape')list.hidden=true;if(e.key==='ArrowDown'){e.preventDefault();render();list.querySelector('button')?.focus()}});
+ list.addEventListener('click',e=>{
+  const button=e.target.closest('.ir-currency-option');if(!button)return;
+  const selected=list.__currencies?.[Number(button.dataset.index)];if(!selected)return;
+  currency.value=selected.code; if(name)name.value=selected.name||'';
+  if(rate)rate.value=String(Number(selected.rate)>0?selected.rate:1);
+  currency.dataset.currencyCode=selected.code;list.hidden=true;
+ });
+ document.addEventListener('click',e=>{if(!e.target.closest('.ir-currency-field'))list.hidden=true});
+}
 async function iasReceiptLoadRecords(){
  if(!currentAccess?.workspace_id||!iasReceiptBranchId)return [];
  const fy=String(currentAccess?.fiscal_year??currentAccess?.fiscalYear??currentAccess?.year??window.currentFiscalYear??document.getElementById('loginYear')?.value??new Date().getFullYear());
