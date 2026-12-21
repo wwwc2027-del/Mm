@@ -1703,7 +1703,7 @@ function VoucherShell(cfg){
  const context='<span>الفرع: '+esc(m.branch||'—')+'</span><span>السنة: '+esc(m.year||new Date().getFullYear())+'</span><span>التاريخ: '+esc(m.date||'—')+'</span><span>المستخدم: '+esc(m.user||'—')+'</span>';
  return '<section class="gl-classic-screen gl-voucher-shell '+(cfg.screenClass||'')+'">'+
  '<header class="gl-classic-head"><div class="gl-classic-head-meta ii-head-right">'+context+'</div><div class="gl-classic-head-title">'+esc(cfg.moduleTitle||title)+'<br><b>'+esc(cfg.documentTitle||'')+'</b></div>'+(cfg.compactHeader?'':'<div class="gl-classic-head-meta ii-head-left">'+esc(title)+'</div>')+'</header>'+
- (cfg.modal?'<div class="voucher-window-controls"><strong>'+esc(title)+'</strong><div><button type="button" onclick="closeModal()">رجوع</button><button type="button" aria-label="إغلاق" onclick="closeModal()">×</button></div></div>':'')+
+ (cfg.modal?'<div class="voucher-window-controls"><strong>'+esc(title)+'</strong><div><button type="button" onclick="'+(cfg.screenClass==='ias-journal-screen'?'iasJournalExit()':'closeModal()')+'">رجوع</button><button type="button" aria-label="إغلاق" onclick="'+(cfg.screenClass==='ias-journal-screen'?'iasJournalExit()':'closeModal()')+'">×</button></div></div>':'')+
  '<div class="gl-classic-work"><main class="gl-classic-content">'+(cfg.content||'')+'</main><aside class="gl-classic-side" aria-label="عمليات السند">'+(cfg.actions||'')+'</aside></div>'+
  '<footer class="gl-classic-foot">'+(cfg.footer||'')+'</footer></section>';
 }
@@ -4248,7 +4248,7 @@ const screen=openVoucherModal({title:'قيود اليومية (IASBLT001)',modul
  ['＋','جديد',"iasJournalNew()",'create'],['✎','تعديل',"iasJournalEdit()",'edit'],['▣','حفظ',"iasJournalSave()",'save'],['✖','حذف',"iasJournalDelete()",'delete'],
  ['⌕','بحث',"iasJournalSearch()",'view'],['▤','طباعة',"iasJournalPrint()",'print'],['⇧','ترحيل',"iasJournalPost()",'post'],['↶','إلغاء ترحيل',"iasJournalUnpost()",'unpost'],
  ['⇤','أول',"iasJournalMove('first')",'view'],['◀','السابق',"iasJournalMove('prev')",'view'],['▶','التالي',"iasJournalMove('next')",'view'],['⇥','الأخير',"iasJournalMove('last')",'view'],
- ['↩','خروج',"closeModal()",'view'],['▦','حاسبة',"iasJournalCalculator()",'view'],['?','مساعدة',"iasJournalHelp()",'view']
+ ['↩','خروج',"iasJournalExit()",'view'],['▦','حاسبة',"iasJournalCalculator()",'view'],['?','مساعدة',"iasJournalHelp()",'view']
 ].filter(x=>['خروج','حاسبة','مساعدة'].includes(x[1])||iasJournalCan(x[3])).map(x=>'<button type="button" data-ias-action="'+x[3]+'" title="'+x[1]+'" onclick="'+x[2]+'"><b>'+x[0]+'</b><span>'+x[1]+'</span></button>').join('');
  iasJournalNew();
  iasJournalRenderHistory();
@@ -4765,6 +4765,19 @@ function closeModal(){
  entry.screen.remove();entry.saved.forEach(x=>{if(x.el.isConnected)x.el.hidden=x.hidden;});
  if(document.getElementById('pageTitle')&&entry.previousTitle)document.getElementById('pageTitle').textContent=entry.previousTitle;
 }
+/* IASBLT001 lifecycle forensic guard: explicit exit only. */
+window.iasJournalExit=()=>{window.__iasJournalExplicitExit=true;try{closeModal()}finally{window.__iasJournalExplicitExit=false}};
+(function installIASJournalForensics(){
+ const active=()=>window.currentPage==='journal'||!!document.querySelector('.gl-voucher-modal-host .ias-journal-screen');
+ const trace=name=>{const stack=new Error('IASBLT001 '+name).stack||'stack unavailable';const match=stack.match(/index\\.html:(\\d+):\\d+/);console.error('[IASBLT001 LIFECYCLE TRACE]',{function:name,file:'refine-ui-pilot/index.html',line:match?.[1]||'caller stack',reason:'lifecycle event while journal active',stack,explicitExit:!!window.__iasJournalExplicitExit,hostConnected:!!document.querySelector('.gl-voucher-modal-host .ias-journal-screen')})};
+ const wrap=name=>{const original=window[name];if(typeof original!=='function'||original.__iasJournalWrapped)return;const wrapped=function(...args){if(active())trace(name);if(name==='closeModal'&&active()&&!window.__iasJournalExplicitExit){console.error('[IASBLT001 BLOCKED AUTO CLOSE]',{function:name,file:'refine-ui-pilot/index.html',line: 'closeModal wrapper',reason:'implicit close blocked'});return}return original.apply(this,args)};wrapped.__iasJournalWrapped=true;window[name]=wrapped};
+ ['closeModal','closeAllModals','setActiveModal','navigate','renderApp'].forEach(wrap);
+ const observer=new MutationObserver(records=>{if(!active())return;for(const rec of records)for(const node of rec.removedNodes)if(node.nodeType===1&&(node.matches?.('.gl-voucher-modal-host')||node.querySelector?.('.ias-journal-screen')))console.error('[IASBLT001 HOST REMOVED]',{function:'MutationObserver',file:'refine-ui-pilot/index.html',line:'DOM observer',reason:'modal host removed by external DOM mutation',stack:new Error('host removed').stack})});
+ const view=document.getElementById('view');if(view)observer.observe(view,{childList:true,subtree:true});
+ ['popstate','hashchange'].forEach(type=>window.addEventListener(type,()=>{if(active())trace(type+' event')},true));
+ document.addEventListener('keydown',e=>{if(active()&&e.key==='Escape'){trace('keydown Escape');e.preventDefault();e.stopImmediatePropagation();console.error('[IASBLT001 BLOCKED AUTO CLOSE] Escape blocked; use explicit Exit control')}},true);
+ document.addEventListener('click',e=>{if(active()&&e.target===e.target.closest?.('.gl-voucher-modal-host')){trace('backdrop click');e.preventDefault();e.stopImmediatePropagation()}},true);
+})();
 
 async function backupCloud(){
  if(!isAdmin())return alert('هذه العملية للمدير فقط.');
@@ -5245,7 +5258,7 @@ async function userGroupsReload(){await userGroupsPage()}
 function userGroupsBack(){location.hash='';document.body.classList.remove('user-groups-route');showPage('home')}
 </script><script>
 if('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
- window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js?v=10').catch(err => console.warn('PWA offline setup:', err)));
+ window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js?v=11').catch(err => console.warn('PWA offline setup:', err)));
 }
 </script>
 
