@@ -7223,15 +7223,7 @@ body.iasadm005-route #view .iasadm005-context button:hover{background:#e5f0f8}
 
 
 <style id="iasglt004-remove-dead-space-and-size-toolbar-to-content">
-/* IASGLT004: natural content height controls the work row; toolbar occupies that exact row. */
-#view .ias-receipt-screen{
-  display:flex!important;
-  flex-direction:column!important;
-  height:100dvh!important;
-  min-height:0!important;
-  max-height:100dvh!important;
-  overflow:hidden!important;
-}
+/* IASGLT004 only: align toolbar top with the voucher's first data row (7px content inset) and bottom with the totals edge. */
 #view .ias-receipt-screen .gl-classic-work{
   position:relative!important;
   display:grid!important;
@@ -7260,11 +7252,11 @@ body.iasadm005-route #view .iasadm005-context button:hover{background:#e5f0f8}
   margin:0!important;
 }
 #view .ias-receipt-screen .gl-classic-side{
-  position:relative!important;
-  grid-column:1!important;
-  grid-row:1!important;
-  inset:auto!important;
-  align-self:stretch!important;
+  position:absolute!important;
+  inset-block-start:7px!important;
+  inset-block-end:0!important;
+  inset-inline-start:0!important;
+  inset-inline-end:auto!important;
   width:96px!important;
   min-width:96px!important;
   max-width:96px!important;
@@ -7301,7 +7293,11 @@ body.iasadm005-route #view .iasadm005-context button:hover{background:#e5f0f8}
 #view .ias-receipt-screen .ir-foot-fields{margin-bottom:0!important}
 @media(max-width:700px){
   #view .ias-receipt-screen .gl-classic-work{grid-template-columns:94px minmax(0,1fr)!important}
-  #view .ias-receipt-screen .gl-classic-side{width:94px!important;min-width:94px!important;max-width:94px!important}
+  #view .ias-receipt-screen .gl-classic-side{
+    inset-block-start:7px!important;
+    inset-block-end:0!important;
+    width:94px!important;min-width:94px!important;max-width:94px!important;
+  }
 }
 </style>
 
