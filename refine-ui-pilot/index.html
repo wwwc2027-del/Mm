@@ -3814,7 +3814,7 @@ function iasReceiptPage(){
  '<div class="ir-calc"><button type="button" onclick="iasReceiptCalculator()" title="الآلة الحاسبة">▦</button></div>'+
  '<div class="ir-grid-wrap"><table class="ir-grid"><thead><tr><th style="width:38px">م</th><th style="width:130px">رقم الحساب</th><th style="width:170px">الاسم</th><th style="width:145px">الحساب التحليلي</th><th>البيان</th><th style="width:120px">دائن</th><th style="width:120px">رقم المركز</th></tr></thead><tbody id="irLines"></tbody></table></div>'+
  '<div class="ir-foot-fields"><label>المجموع <input id="irTotal" readonly value="0.00"></label><label>الفارق <input id="irDifference" readonly value="0.00"></label><label>مدخل السجل <input id="irCreatedBy" readonly value="'+esc(context.user)+'"></label><label>معدل السجل <input id="irUpdatedBy" readonly></label><label>مرات التعديل <input id="irEditCount" readonly value="0"></label><label>مرات الطباعة <input id="irPrintCount" readonly value="0"></label><label>تاريخ الإدخال <input id="irCreatedAt" readonly></label><label>تاريخ آخر تعديل <input id="irUpdatedAt" readonly></label></div>';
- const action=(symbol,label,fn,perm,disabled=false)=>{const styles={'إضافة':'background:linear-gradient(180deg,#2584e8,#0755ad)!important;border:2px solid #06458d!important;color:#fff!important','تعديل':'background:linear-gradient(180deg,#ffd66b,#d99512)!important;border:2px solid #a86b08!important;color:#382400!important','حذف':'background:linear-gradient(180deg,#f05b5b,#b71c1c)!important;border:2px solid #851515!important;color:#fff!important','حفظ':'background:linear-gradient(180deg,#39b878,#167447)!important;border:2px solid #105d39!important;color:#fff!important','الأول':'background:linear-gradient(180deg,#e6edf5,#aebdce)!important;border:2px solid #788da5!important;color:#18344f!important','السابق':'background:linear-gradient(180deg,#e6edf5,#aebdce)!important;border:2px solid #788da5!important;color:#18344f!important','التالي':'background:linear-gradient(180deg,#e6edf5,#aebdce)!important;border:2px solid #788da5!important;color:#18344f!important','الأخير':'background:linear-gradient(180deg,#e6edf5,#aebdce)!important;border:2px solid #788da5!important;color:#18344f!important','بحث / استعلام':'background:linear-gradient(180deg,#b99ae8,#7650b5)!important;border:2px solid #57368c!important;color:#fff!important','ترحيل':'background:linear-gradient(180deg,#38c5c2,#087e83)!important;border:2px solid #086267!important;color:#fff!important','إلغاء الترحيل':'background:linear-gradient(180deg,#ffc36d,#d97706)!important;border:2px solid #a65305!important;color:#402000!important','طباعة / معاينة':'background:linear-gradient(180deg,#6688b8,#304f7c)!important;border:2px solid #233e64!important;color:#fff!important','تراجع / إلغاء الأمر':'background:linear-gradient(180deg,#aab4c0,#687789)!important;border:2px solid #4f5d6c!important;color:#fff!important','مرفقات':'background:linear-gradient(180deg,#d7e4ee,#91a9bb)!important;border:2px solid #6e879b!important;color:#18344a!important','آلة حاسبة':'background:linear-gradient(180deg,#d7e4ee,#91a9bb)!important;border:2px solid #6e879b!important;color:#18344a!important','رجوع / إغلاق':'background:linear-gradient(180deg,#566575,#293847)!important;border:2px solid #1e2a35!important;color:#fff!important'};const colorClass=({'إضافة':'ir-action-add','تعديل':'ir-action-edit','حذف':'ir-action-delete','حفظ':'ir-action-save','الأول':'ir-action-nav','السابق':'ir-action-nav','التالي':'ir-action-nav','الأخير':'ir-action-nav','بحث / استعلام':'ir-action-search','ترحيل':'ir-action-post','إلغاء الترحيل':'ir-action-unpost','طباعة / معاينة':'ir-action-print','تراجع / إلغاء الأمر':'ir-action-undo','مرفقات':'ir-action-utility','آلة حاسبة':'ir-action-utility','رجوع / إغلاق':'ir-action-exit'})[label]||'ir-action-utility';return '<button type="button" class="'+colorClass+'" style="'+(styles[label]||styles['آلة حاسبة'])+';font-weight:700!important;min-height:42px!important" title="'+label+'" '+(!iasReceiptCan(perm)||disabled?'disabled ':'')+'onclick="'+fn+'"><b style="color:inherit!important">'+symbol+'</b><span style="color:inherit!important">'+label+'</span></button>'};
+ const action=(symbol,label,fn,perm,disabled=false)=>{const styles={'إضافة':'background:linear-gradient(180deg,#2584e8,#0755ad)!important;border:2px solid #06458d!important;color:#fff!important','تعديل':'background:linear-gradient(180deg,#ffd66b,#d99512)!important;border:2px solid #a86b08!important;color:#382400!important','حذف':'background:linear-gradient(180deg,#f05b5b,#b71c1c)!important;border:2px solid #851515!important;color:#fff!important','حفظ':'background:linear-gradient(180deg,#39b878,#167447)!important;border:2px solid #105d39!important;color:#fff!important','الأول':'background:linear-gradient(180deg,#e6edf5,#aebdce)!important;border:2px solid #788da5!important;color:#18344f!important','السابق':'background:linear-gradient(180deg,#e6edf5,#aebdce)!important;border:2px solid #788da5!important;color:#18344f!important','التالي':'background:linear-gradient(180deg,#e6edf5,#aebdce)!important;border:2px solid #788da5!important;color:#18344f!important','الأخير':'background:linear-gradient(180deg,#e6edf5,#aebdce)!important;border:2px solid #788da5!important;color:#18344f!important','بحث / استعلام':'background:linear-gradient(180deg,#b99ae8,#7650b5)!important;border:2px solid #57368c!important;color:#fff!important','ترحيل':'background:linear-gradient(180deg,#38c5c2,#087e83)!important;border:2px solid #086267!important;color:#fff!important','إلغاء الترحيل':'background:linear-gradient(180deg,#ffc36d,#d97706)!important;border:2px solid #a65305!important;color:#402000!important','طباعة / معاينة':'background:linear-gradient(180deg,#6688b8,#304f7c)!important;border:2px solid #233e64!important;color:#fff!important','تراجع / إلغاء الأمر':'background:linear-gradient(180deg,#aab4c0,#687789)!important;border:2px solid #4f5d6c!important;color:#fff!important','مرفقات':'background:linear-gradient(180deg,#d7e4ee,#91a9bb)!important;border:2px solid #6e879b!important;color:#18344a!important','آلة حاسبة':'background:linear-gradient(180deg,#d7e4ee,#91a9bb)!important;border:2px solid #6e879b!important;color:#18344a!important','رجوع / إغلاق':'background:linear-gradient(180deg,#566575,#293847)!important;border:2px solid #1e2a35!important;color:#fff!important'};const colorClass=({'إضافة':'ir-action-add','تعديل':'ir-action-edit','حذف':'ir-action-delete','حفظ':'ir-action-save','الأول':'ir-action-nav','السابق':'ir-action-nav','التالي':'ir-action-nav','الأخير':'ir-action-nav','بحث / استعلام':'ir-action-search','ترحيل':'ir-action-post','إلغاء الترحيل':'ir-action-unpost','طباعة / معاينة':'ir-action-print','تراجع / إلغاء الأمر':'ir-action-undo','مرفقات':'ir-action-utility','آلة حاسبة':'ir-action-utility','رجوع / إغلاق':'ir-action-exit'})[label]||'ir-action-utility';return '<button type="button" class="'+colorClass+'" title="'+label+'" '+(!iasReceiptCan(perm)||disabled?'disabled ':'')+'onclick="'+fn+'">'+symbol+'<small>'+label+'</small></button>'};
  const actions=
  '<div class="ir-action-row ir-action-row-4">'+
  action('＋','إضافة','iasReceiptNew()','create')+
@@ -6551,4 +6551,57 @@ body.iasadm005-route #view .iasadm005-context button:hover{background:#e5f0f8}
 .ias-receipt-screen .gl-classic-side button[class*="ir-action-"] b,.ias-receipt-screen .gl-classic-side button[class*="ir-action-"] span{color:inherit!important;text-shadow:none!important}
 .ias-receipt-screen .gl-classic-side button[class*="ir-action-"]:disabled{filter:grayscale(.65)!important;opacity:.58!important}
 .ias-receipt-screen .gl-classic-side button[class*="ir-action-"]:not(:disabled):active{filter:brightness(.88)!important;transform:translateY(1px)}
+</style>\n
+<style id="iasglt004-match-stock-issue-toolbar">
+/* IASGLT004: match IASINVT003 toolbar appearance only; actions, order and permissions remain unchanged. */
+#view .ias-receipt-screen .gl-classic-side{
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:5px!important;
+ padding:5px 3px!important;overflow-y:auto!important;overflow-x:hidden!important;
+ background:linear-gradient(180deg,#7295d9,#5279c6)!important;border-inline-end:1px solid #8ca8c5!important;
+}
+#view .ias-receipt-screen .gl-classic-side button{
+ position:relative!important;display:flex!important;align-items:flex-start!important;justify-content:center!important;
+ box-sizing:border-box!important;width:54px!important;min-width:54px!important;max-width:54px!important;
+ height:58px!important;min-height:58px!important;max-height:58px!important;flex:0 0 58px!important;
+ margin:0 auto!important;padding:0 1px 20px!important;font-size:0!important;line-height:1!important;
+ color:transparent!important;border:1px solid #8da4bb!important;border-radius:2px!important;
+ background:linear-gradient(#fbfdff,#cbdbea)!important;box-shadow:inset 0 1px #fff!important;
+}
+#view .ias-receipt-screen .gl-classic-side button:before{
+ position:absolute!important;top:2px!important;left:0!important;right:0!important;height:30px!important;
+ line-height:29px!important;font:21px/29px Arial,sans-serif!important;text-align:center!important;color:#244b78!important;
+}
+#view .ias-receipt-screen .gl-classic-side button small{
+ display:flex!important;position:absolute!important;left:1px!important;right:1px!important;bottom:2px!important;
+ min-height:20px!important;align-items:center!important;justify-content:center!important;
+ white-space:normal!important;overflow:visible!important;overflow-wrap:anywhere!important;
+ text-align:center!important;color:#173b60!important;font:8px/9px Tahoma,Arial,sans-serif!important;
+}
+#view .ias-receipt-screen .gl-classic-side button[title="إضافة"]:before{content:"✚"!important;color:#238b48!important}
+#view .ias-receipt-screen .gl-classic-side button[title="تعديل"]:before{content:"✎"!important;color:#285b91!important}
+#view .ias-receipt-screen .gl-classic-side button[title="حذف"]{background:#c62828!important;background-image:linear-gradient(180deg,#ef5350 0%,#c62828 100%)!important;color:#fff!important;border:1px solid #8f1717!important;box-shadow:inset 0 1px rgba(255,255,255,.35),0 1px 2px rgba(80,0,0,.25)!important}
+#view .ias-receipt-screen .gl-classic-side button[title="حذف"]:before{content:"✖"!important;color:#fff!important}
+#view .ias-receipt-screen .gl-classic-side button[title="حذف"] small{color:#fff!important;text-shadow:0 1px 1px rgba(70,0,0,.45)!important}
+#view .ias-receipt-screen .gl-classic-side button[title="حفظ"]{background:linear-gradient(#1caeca,#087d9b)!important;color:#fff!important;border-color:#087d9b!important}
+#view .ias-receipt-screen .gl-classic-side button[title="حفظ"]:before{content:"▣"!important;color:#fff!important}
+#view .ias-receipt-screen .gl-classic-side button[title="الأول"]:before{content:"⇤"!important}
+#view .ias-receipt-screen .gl-classic-side button[title="السابق"]:before{content:"◀"!important}
+#view .ias-receipt-screen .gl-classic-side button[title="التالي"]:before{content:"▶"!important}
+#view .ias-receipt-screen .gl-classic-side button[title="الأخير"]:before{content:"⇥"!important}
+#view .ias-receipt-screen .gl-classic-side button[title="بحث / استعلام"]:before{content:"⌕"!important}
+#view .ias-receipt-screen .gl-classic-side button[title="ترحيل"]{background:linear-gradient(#e3f5ed,#c7e7d3)!important;color:#126b4f!important;border-color:#9bcbb8!important}
+#view .ias-receipt-screen .gl-classic-side button[title="ترحيل"]:before{content:"⇧"!important;color:#28734a!important}
+#view .ias-receipt-screen .gl-classic-side button[title="إلغاء الترحيل"]{background:linear-gradient(#fff4df,#f0d09c)!important;border:2px solid #9a5b19!important;color:#713b08!important}
+#view .ias-receipt-screen .gl-classic-side button[title="إلغاء الترحيل"]:before{content:"↶"!important;color:#8a4b0b!important}
+#view .ias-receipt-screen .gl-classic-side button[title="طباعة / معاينة"]:before{content:"▤"!important}
+#view .ias-receipt-screen .gl-classic-side button[title="تراجع / إلغاء الأمر"]:before{content:"↶"!important}
+#view .ias-receipt-screen .gl-classic-side button[title="مرفقات"]:before{content:"📎"!important}
+#view .ias-receipt-screen .gl-classic-side button[title="آلة حاسبة"]:before{content:"▦"!important}
+#view .ias-receipt-screen .gl-classic-side button[title="رجوع / إغلاق"]:before{content:"↩"!important}
+#view .ias-receipt-screen .gl-classic-side button:disabled{cursor:not-allowed!important;opacity:.58!important}
+#view .ias-receipt-screen .gl-classic-side button:focus-visible{outline:3px solid #ffbf47!important;outline-offset:1px!important;z-index:2!important}
+@media(max-width:700px){
+ #view .ias-receipt-screen .gl-classic-side{gap:5px!important;padding:5px 3px!important;overflow-y:auto!important;overscroll-behavior:contain!important}
+ #view .ias-receipt-screen .gl-classic-side button{width:54px!important;min-width:54px!important;max-width:54px!important;height:58px!important;min-height:58px!important;flex-basis:58px!important}
+}
 </style>
