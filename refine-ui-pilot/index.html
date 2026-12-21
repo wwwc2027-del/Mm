@@ -4134,7 +4134,7 @@ async function iasReceiptSearch(){
   if(!term){status.textContent='اكتب رقم السند أو جزءاً منه لعرض النتائج.';return}
   status.textContent='جارٍ البحث...';
   try{
-   const {data,error}=await sb.from('iasglt004_receipts').select('id,receipt_no,receipt_date,amount,status,cashbox_name')
+   const {data,error}=await sb.from('iasglt004_receipts').select('id,workspace_id,branch_id,fiscal_year,receipt_no,receipt_date,amount,status')
     .eq('workspace_id',currentAccess.workspace_id).eq('branch_id',branch).eq('fiscal_year',year)
     .ilike('receipt_no','%'+term.replace(/[%,()]/g,'')+'%')
     .order('receipt_date',{ascending:false}).order('created_at',{ascending:false}).limit(50);
@@ -4145,7 +4145,7 @@ async function iasReceiptSearch(){
    rows.forEach(row=>{
     const item=document.createElement('button');item.type='button';item.className='ir-search-result';
     const main=document.createElement('strong');main.textContent='سند رقم '+String(row.receipt_no??'');
-    const meta=document.createElement('span');meta.textContent=[row.receipt_date||'',row.cashbox_name||'',Number(row.amount||0).toLocaleString('en-US')].filter(Boolean).join('  •  ');
+    const meta=document.createElement('span');meta.textContent=[row.receipt_date||'',Number(row.amount||0).toLocaleString('en-US')].filter(Boolean).join('  •  ');
     const state=document.createElement('small');state.textContent=row.status==='posted'?'مرحّل':'مسودة';
     item.append(main,meta,state);
     item.addEventListener('click',async()=>{
