@@ -7302,3 +7302,78 @@ body.iasadm005-route #view .iasadm005-context button:hover{background:#e5f0f8}
 </style>
 
 
+
+<style id="iasglt004-final-toolbar-row-alignment-v5">
+/* IASGLT004 only: let the voucher content determine the row height; toolbar stretches from data start to totals. */
+#view .ias-receipt-screen .gl-classic-work{
+  direction:rtl!important;
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:stretch!important;
+  flex:0 0 auto!important;
+  width:100%!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  overflow:visible!important;
+  padding:0!important;
+  box-sizing:border-box!important;
+}
+#view .ias-receipt-screen .gl-classic-content{
+  order:1!important;
+  flex:1 1 0!important;
+  min-width:0!important;
+  min-height:0!important;
+  width:auto!important;
+  height:auto!important;
+  max-height:none!important;
+  overflow:visible!important;
+  padding:7px 9px 0!important;
+  margin:0!important;
+  box-sizing:border-box!important;
+}
+#view .ias-receipt-screen .gl-classic-side{
+  order:0!important;
+  position:static!important;
+  align-self:stretch!important;
+  flex:0 0 96px!important;
+  width:96px!important;
+  min-width:96px!important;
+  max-width:96px!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  margin:7px 0 0!important;
+  padding:4px!important;
+  box-sizing:border-box!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  justify-content:flex-start!important;
+  gap:3px!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain!important;
+  scrollbar-width:thin!important;
+}
+#view .ias-receipt-screen .gl-classic-side .ir-action-row{display:contents!important}
+#view .ias-receipt-screen .gl-classic-side button{
+  flex:0 0 43px!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:none!important;
+  height:43px!important;
+  min-height:43px!important;
+  max-height:43px!important;
+  margin:0!important;
+  box-sizing:border-box!important;
+}
+@media(max-width:700px){
+  #view .ias-receipt-screen .gl-classic-work{display:flex!important;flex-direction:row!important}
+  #view .ias-receipt-screen .gl-classic-side{
+    flex-basis:94px!important;width:94px!important;min-width:94px!important;max-width:94px!important;
+    margin-top:7px!important;padding:4px 3px!important;
+  }
+  #view .ias-receipt-screen .gl-classic-content{padding:7px 7px 0!important}
+}
+</style>
