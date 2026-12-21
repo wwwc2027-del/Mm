@@ -7304,3 +7304,25 @@ body.iasadm005-route #view .iasadm005-context button:hover{background:#e5f0f8}
   #view .ias-receipt-screen .gl-classic-side{width:94px!important;min-width:94px!important;max-width:94px!important}
 }
 </style>
+
+<style id="iasglt004-toolbar-extend-through-totals-v1">
+/* IASGLT004 only: extend the side toolbar from the voucher header through the totals/footer strip. */
+#view .ias-receipt-screen .gl-classic-work{position:relative!important}
+#view .ias-receipt-screen .gl-classic-side{
+  position:absolute!important;
+  inset-block-start:0!important;
+  inset-inline-start:0!important;
+  inset-inline-end:auto!important;
+  height:calc(100% + 64px)!important;
+  min-height:calc(100% + 64px)!important;
+  max-height:none!important;
+  align-self:auto!important;
+  z-index:2!important;
+}
+@media(max-width:700px){
+  #view .ias-receipt-screen .gl-classic-side{
+    height:calc(100% + 64px)!important;
+    min-height:calc(100% + 64px)!important;
+  }
+}
+</style>
