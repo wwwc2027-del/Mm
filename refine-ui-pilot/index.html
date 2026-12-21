@@ -136,7 +136,7 @@ nav details button:before{color:#168ba2}
 #view .coa-screen .coa-cycle{padding:8px;color:#a22;background:#fff0f0}
 #view .coa-screen .coa-node[hidden],#view .coa-screen .coa-missing-branch[hidden]{display:none!important}
 @media(max-width:850px){#view .coa-screen .coa-node>summary{grid-template-columns:1fr auto;gap:4px}#view .coa-screen .coa-code{grid-column:1}#view .coa-screen .coa-name{grid-column:1}#view .coa-screen .coa-level,#view .coa-screen .coa-kind,#view .coa-screen .coa-report{display:inline-block}#view .coa-screen .coa-actions{grid-column:1/-1;flex-wrap:wrap}#view .coa-screen .coa-tree{max-height:none}}
-#view .ias-receipt-screen .ir-analytic-options{position:absolute;z-index:30;max-height:220px;overflow:auto;min-width:240px;background:#fff;border:1px solid #8296a8;box-shadow:0 5px 14px #0003;padding:3px}
+#view .ias-receipt-screen td:nth-child(4){position:relative}#view .ias-receipt-screen .ir-analytic-options{position:absolute;z-index:30;max-height:220px;overflow:auto;min-width:240px;background:#fff;border:1px solid #8296a8;box-shadow:0 5px 14px #0003;padding:3px}
 #view .ias-receipt-screen .ir-analytic-option{display:grid;grid-template-columns:85px 1fr;gap:4px;width:100%;text-align:right;border:0;border-bottom:1px solid #e2e8ed;border-radius:0;padding:6px;background:#fff}
 #view .ias-receipt-screen .ir-analytic-option:hover{background:#e7f2fb}
 #view .ias-receipt-screen .ir-analytic-option b{direction:ltr;text-align:right;color:#145a80}
@@ -3952,7 +3952,7 @@ function iasReceiptRenderLines(){
   code.addEventListener('change',()=>iasReceiptPrepareAnalytic(tr));
   analytic.addEventListener('focus',()=>iasReceiptShowAnalyticOptions(tr,analytic.value));
   analytic.addEventListener('input',()=>{iasReceiptShowAnalyticOptions(tr,analytic.value);const found=(tr.__iasAnalyticOptions||[]).find(x=>x.code===analytic.value.trim());if(analyticName)analyticName.textContent=found?.name||'';});
-  options.addEventListener('click',ev=>{const btn=ev.target.closest('.ir-analytic-option');if(!btn)return;const item=options.__matches?.[Number(btn.dataset.index)];if(!item)return;analytic.value=item.code;if(analyticName)analyticName.textContent=item.name;options.hidden=true;analytic.dispatchEvent(new Event('input',{bubbles:true}));});
+  options.addEventListener('click',ev=>{const btn=ev.target.closest('.ir-analytic-option');if(!btn)return;const item=options.__matches?.[Number(btn.dataset.index)];if(!item)return;analytic.value=item.code;if(analyticName)analyticName.textContent=item.name;analytic.dispatchEvent(new Event('input',{bubbles:true}));options.hidden=true;});
   document.addEventListener('click',ev=>{if(!tr.contains(ev.target))options.hidden=true;});
   iasReceiptPrepareAnalytic(tr);
  });
