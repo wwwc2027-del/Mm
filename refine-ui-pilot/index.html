@@ -3884,7 +3884,28 @@ async function iasReceiptSearchAccounts(input){
   if(list)list.innerHTML=matches.map(x=>'<option value="'+esc(x.code)+'" label="'+esc(x.name)+'"></option>').join('');
  }catch(error){console.warn('IASGLT004 account lookup failed:',error?.message||error)}
 }
-async async function iasReceiptLoadAnalyticParties(){
+async function iasReceiptBindAccountSearch(input,nameInput){
+ if(!input)return;
+ const listId='irAccountOptions'+[...document.querySelectorAll('#irLines .ir-code')].indexOf(input);
+ input.setAttribute('list',listId);
+ let list=document.getElementById(listId);
+ if(!list){list=document.createElement('datalist');list.id=listId;input.insertAdjacentElement('afterend',list)}
+ let searchTimer=null;
+ input.addEventListener('input',()=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>iasReceiptSearchAccounts(input),220)});
+ input.addEventListener('change',async()=>{
+  const code=input.value.trim(),ws=currentAccess?.workspace_id,tr=input.closest('tr');
+  const analytic=tr?.querySelector('.ir-analytic'),analyticName=tr?.querySelector('.ir-analytic-name');
+  if(analytic)analytic.value='';if(analyticName)analyticName.textContent='';if(nameInput)nameInput.value='';
+  if(tr){tr.__iasAnalyticOptions=[];tr.__iasRequiresAnalysis=false;tr.__iasGeneralAccount=null}
+  if(!code||!ws)return;
+  const {data,error}=await sb.from('chart_of_accounts').select('account_code,account_name,account_type,requires_analysis,source_data,is_active,is_postable').eq('workspace_id',ws).eq('account_code',code).maybeSingle();
+  if(error||!data||data.is_active!==true){alert('رقم الحساب غير موجود أو غير نشط في دليل المؤسسة.');input.value='';return}
+  const type=String(data.account_type||'').trim().toLowerCase(),meta=data.source_data||{};
+  if(['تحليلي','analytic','analytical'].includes(type)||meta.is_analytic===true||meta.isAnalytic===true){alert('اختر حساباً عاماً/فئوياً؛ الحساب التحليلي يُختار في العمود المخصص.');input.value='';return}
+  if(tr){tr.__iasGeneralAccount=data;await iasReceiptPrepareAnalytic(tr)}
+ });
+}
+async function iasReceiptLoadAnalyticParties(){
  await Promise.all([...document.querySelectorAll('#irLines tr')].map(tr=>iasReceiptPrepareAnalytic(tr)));
 }
 async function iasReceiptPrepareAnalytic(tr){
