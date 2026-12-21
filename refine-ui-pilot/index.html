@@ -1738,9 +1738,9 @@ function VoucherShell(cfg){
  const m=cfg.context||inventoryIssueMeta();
  const title=cfg.title||((cfg.moduleTitle||'')+' / '+(cfg.documentTitle||''));
  const context='<span>الفرع: '+esc(m.branch||'—')+'</span><span>السنة: '+esc(m.year||new Date().getFullYear())+'</span><span>التاريخ: '+esc(m.date||'—')+'</span><span>المستخدم: '+esc(m.user||'—')+'</span>';
+ const closeAction=cfg.screenClass==='ias-journal-screen'?'iasJournalExit()':cfg.screenClass==='ias-receipt-screen'?'iasReceiptExit()':'closeModal()';
  return '<section class="gl-classic-screen gl-voucher-shell '+(cfg.screenClass||'')+'">'+
  '<header class="gl-classic-head"><div class="gl-classic-head-meta ii-head-right">'+context+'</div><div class="gl-classic-head-title">'+esc(cfg.moduleTitle||title)+'<br><b>'+esc(cfg.documentTitle||'')+'</b></div>'+(cfg.compactHeader?'':'<div class="gl-classic-head-meta ii-head-left">'+esc(title)+'</div>')+'</header>'+
-  const closeAction=cfg.screenClass==='ias-journal-screen'?'iasJournalExit()':cfg.screenClass==='ias-receipt-screen'?'iasReceiptExit()':'closeModal()';
   (cfg.modal?'<div class="voucher-window-controls"><strong>'+esc(title)+'</strong><div><button type="button" onclick="'+closeAction+'">رجوع</button><button type="button" aria-label="إغلاق" onclick="'+closeAction+'">×</button></div></div>':'')+
  '<div class="gl-classic-work"><main class="gl-classic-content">'+(cfg.content||'')+'</main><aside class="gl-classic-side" aria-label="عمليات السند">'+(cfg.actions||'')+'</aside></div>'+
  '<footer class="gl-classic-foot">'+(cfg.footer||'')+'</footer></section>';
