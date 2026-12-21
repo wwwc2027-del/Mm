@@ -3810,6 +3810,11 @@ function iasReceiptPage(){
  '<div class="ir-foot-fields"><label>المجموع <input id="irTotal" readonly value="0.00"></label><label>الفارق <input id="irDifference" readonly value="0.00"></label><label>مدخل السجل <input id="irCreatedBy" readonly value="'+esc(context.user)+'"></label><label>معدل السجل <input id="irUpdatedBy" readonly></label><label>مرات التعديل <input id="irEditCount" readonly value="0"></label><label>مرات الطباعة <input id="irPrintCount" readonly value="0"></label><label>تاريخ الإدخال <input id="irCreatedAt" readonly></label><label>تاريخ آخر تعديل <input id="irUpdatedAt" readonly></label></div>';
  const action=(symbol,label,fn,perm,disabled=false)=>'<button type="button" title="'+label+'" '+(!iasReceiptCan(perm)||disabled?'disabled ':'')+'onclick="'+fn+'"><b>'+symbol+'</b><span>'+label+'</span></button>';
  const actions=
+ '<div class="ir-action-row ir-test-actions">'+
+ action('💾','حفظ مسودة للاختبار','iasReceiptSave()','view',!iasReceiptCan('create')&&!iasReceiptCan('edit'))+
+ action('⇧','ترحيل السند','iasReceiptPost()','post')+
+ action('↶','إلغاء الترحيل','iasReceiptUnpost()','unpost')+
+ '</div>'+
  '<div class="ir-action-row ir-action-row-4">'+
  action('＋','إضافة','iasReceiptNew()','create')+
  action('✎','تعديل','iasReceiptEdit()','edit')+
@@ -6434,3 +6439,11 @@ body.iasadm005-route #view .iasadm005-context button:hover{background:#e5f0f8}
 </script>
 
 </body></html>
+<style id="iasglt004-test-action-buttons">
+.ias-receipt-screen .ir-actions .ir-test-actions{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:7px!important;padding:7px!important;margin:0 0 5px!important;border:1px solid #8da4b8!important;background:#eaf1f6!important;border-radius:4px!important}
+.ias-receipt-screen .ir-actions .ir-test-actions>button{min-height:54px!important;font-weight:700!important;border:2px solid #55758e!important;background:linear-gradient(#fff,#d9e6ef)!important}
+.ias-receipt-screen .ir-actions .ir-test-actions>button:nth-child(2){border-color:#28734a!important;background:linear-gradient(#e8f7ed,#bfe1ca)!important;color:#174f2c!important}
+.ias-receipt-screen .ir-actions .ir-test-actions>button:nth-child(3){border-color:#9a5b19!important;background:linear-gradient(#fff4df,#f0d09c)!important;color:#713b08!important}
+.ias-receipt-screen .ir-actions .ir-test-actions>button:disabled{opacity:.55!important}
+@media(max-width:650px){.ias-receipt-screen .ir-actions .ir-test-actions{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:4px!important;padding:5px!important}.ias-receipt-screen .ir-actions .ir-test-actions>button{min-height:58px!important;font-size:10px!important;padding:4px 2px!important}}
+</style>
