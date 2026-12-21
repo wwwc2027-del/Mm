@@ -3950,6 +3950,7 @@ async function iasReceiptLoadAnalyticParties(){
  });
  document.querySelectorAll('#irLines tr').forEach(tr=>iasReceiptPrepareAnalytic(tr));
 }
+async function iasReceiptLoadAnalyticParties(){ await Promise.all([...document.querySelectorAll('#irLines tr')].map(tr=>iasReceiptPrepareAnalytic(tr))); }
 async function iasReceiptPrepareAnalytic(tr){
  const code=tr.querySelector('.ir-code')?.value.trim(),input=tr.querySelector('.ir-analytic'),name=tr.querySelector('.ir-analytic-name'),list=tr.querySelector('.ir-analytic-options');
  if(!code||!input||!list)return;
@@ -3988,7 +3989,6 @@ function iasReceiptRenderLines(){
   iasReceiptBindAccountSearch(code,name);
   analytic.disabled=true;
   code.addEventListener('input',()=>{analytic.value='';if(analyticName)analyticName.textContent='';if(name)name.value='';tr.__iasAnalyticOptions=[];tr.__iasGeneralAccount=null;tr.__iasRequiresAnalysis=false;analytic.disabled=!code.value.trim();});
-  code.addEventListener('change',()=>{});
 
   analytic.addEventListener('focus',()=>iasReceiptShowAnalyticOptions(tr,analytic.value));
   analytic.addEventListener('input',()=>iasReceiptShowAnalyticOptions(tr,analytic.value));
