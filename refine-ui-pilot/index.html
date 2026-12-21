@@ -3854,9 +3854,49 @@ async function iasReceiptSelectRecord(index){
  if(error)throw error;iasReceiptCurrentIndex=index;iasReceiptApplyRecord(row,lines||[]);
 }
 
+async function iasReceiptSearchAccounts(input){
+ const term=String(input?.value||'').trim();
+ if(!input||term.length<2||!currentAccess?.workspace_id)return;
+ const seq=Number(input.dataset.searchSeq||0)+1;input.dataset.searchSeq=String(seq);
+ try{
+  const {data,error}=await sb.from('chart_of_accounts')
+   .select('account_code,account_name,is_active,is_postable')
+   .eq('workspace_id',currentAccess.workspace_id)
+   .eq('is_active',true).eq('is_postable',true)
+   .or('account_code.ilike.%'+term+'%,account_name.ilike.%'+term+'%')
+   .order('account_code').limit(25);
+  if(error)throw error;
+  if(input.dataset.searchSeq!==String(seq))return;
+  const matches=(data||[]).map(x=>({code:String(x.account_code),name:String(x.account_name||'')}));
+  input.dataset.accountMatches=JSON.stringify(matches);
+  const list=document.getElementById(input.getAttribute('list'));
+  if(list)list.innerHTML=matches.map(x=>'<option value="'+esc(x.code)+'" label="'+esc(x.name)+'"></option>').join('');
+ }catch(error){console.warn('IASGLT004 account lookup failed:',error?.message||error)}
+}
+function iasReceiptBindAccountSearch(input,nameInput){
+ if(!input)return;
+ const listId='irAccountOptions'+[...document.querySelectorAll('#irLines .ir-code')].indexOf(input);
+ input.setAttribute('list',listId);
+ let list=document.getElementById(listId);
+ if(!list){list=document.createElement('datalist');list.id=listId;input.insertAdjacentElement('afterend',list)}
+ let searchTimer=null;
+ input.addEventListener('input',()=>{
+  clearTimeout(searchTimer);
+  searchTimer=setTimeout(()=>iasReceiptSearchAccounts(input),220);
+ });
+ input.addEventListener('change',()=>{
+  let matches=[];try{matches=JSON.parse(input.dataset.accountMatches||'[]')}catch(_){}
+  const found=matches.find(x=>x.code===input.value.trim());
+  if(found&&nameInput){nameInput.value=found.name;nameInput.dispatchEvent(new Event('input',{bubbles:true}))}
+ });
+}
 function iasReceiptRenderLines(){
  const body=document.getElementById('irLines');if(!body)return;
- body.innerHTML=iasReceiptLines.map((l,i)=>'<tr><td>'+(i+1)+'</td><td><input class="ir-code" value="'+esc(l.code||'')+'" aria-label="رقم الحساب"></td><td><input class="ir-name" value="'+esc(l.name||'')+'" aria-label="الاسم"></td><td><input class="ir-analytic" value="'+esc(l.analytic||'')+'" aria-label="الحساب التحليلي"></td><td><input class="ir-memo" value="'+esc(l.memo||'')+'" aria-label="البيان"></td><td><input class="ir-credit" type="number" min="0" step=".01" value="'+Number(l.credit||0)+'" aria-label="دائن"></td><td><input class="ir-center" value="'+esc(l.center||'')+'" aria-label="رقم المركز"></td></tr>').join('');
+ body.innerHTML=iasReceiptLines.map((l,i)=>'<tr><td>'+(i+1)+'</td><td><input class="ir-code" value="'+esc(l.code||'')+'" aria-label="رقم الحساب" placeholder="ابحث برقم الحساب أو اسمه"><datalist id="irAccountOptions'+i+'"></datalist></td><td><input class="ir-name" value="'+esc(l.name||'')+'" aria-label="الاسم"></td><td><input class="ir-analytic" value="'+esc(l.analytic||'')+'" aria-label="الحساب التحليلي"></td><td><input class="ir-memo" value="'+esc(l.memo||'')+'" aria-label="البيان"></td><td><input class="ir-credit" type="number" min="0" step=".01" value="'+Number(l.credit||0)+'" aria-label="دائن"></td><td><input class="ir-center" value="'+esc(l.center||'')+'" aria-label="رقم المركز"></td></tr>').join('');
+ body.querySelectorAll('tr').forEach(tr=>{
+  const code=tr.querySelector('.ir-code'),name=tr.querySelector('.ir-name');
+  iasReceiptBindAccountSearch(code,name);
+ });
  body.querySelectorAll('input').forEach(x=>x.addEventListener('input',()=>{iasReceiptTotals();iasReceiptLines=[...body.querySelectorAll('tr')].map(tr=>({code:tr.querySelector('.ir-code').value,name:tr.querySelector('.ir-name').value,analytic:tr.querySelector('.ir-analytic').value,memo:tr.querySelector('.ir-memo').value,credit:Number(tr.querySelector('.ir-credit').value)||0,center:tr.querySelector('.ir-center').value}))}));
  iasReceiptTotals();
 }
