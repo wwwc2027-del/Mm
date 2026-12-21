@@ -3869,18 +3869,49 @@ async function iasReceiptSearchAccounts(input){
  const seq=Number(input.dataset.searchSeq||0)+1;input.dataset.searchSeq=String(seq);
  try{
   const {data,error}=await sb.from('chart_of_accounts')
-   .select('account_code,account_name,is_active,is_postable')
-   .eq('workspace_id',currentAccess.workspace_id)
-   .eq('is_active',true).eq('is_postable',true)
+   .select('account_code,account_name,account_type,is_active,is_postable,source_data')
+   .eq('workspace_id',currentAccess.workspace_id).eq('is_active',true)
    .or('account_code.ilike.%'+term+'%,account_name.ilike.%'+term+'%')
-   .order('account_code').limit(25);
+   .order('account_code').limit(40);
   if(error)throw error;
   if(input.dataset.searchSeq!==String(seq))return;
-  const matches=(data||[]).map(x=>({code:String(x.account_code),name:String(x.account_name||'')}));
+  const matches=(data||[]).filter(x=>{
+   const t=String(x.account_type||'').trim().toLowerCase(),m=x.source_data||{};
+   return !['تحليلي','analytic','analytical'].includes(t)&&m.is_analytic!==true&&m.isAnalytic!==true;
+  }).map(x=>({code:String(x.account_code),name:String(x.account_name||'')}));
   input.dataset.accountMatches=JSON.stringify(matches);
   const list=document.getElementById(input.getAttribute('list'));
   if(list)list.innerHTML=matches.map(x=>'<option value="'+esc(x.code)+'" label="'+esc(x.name)+'"></option>').join('');
  }catch(error){console.warn('IASGLT004 account lookup failed:',error?.message||error)}
+}
+async function iasReceiptBindAccountSearch(input,nameInput){
+ if(!input)return;
+ const listId='irAccountOptions'+[...document.querySelectorAll('#irLines .ir-code')].indexOf(input);
+ input.setAttribute('list',listId);
+ let list=document.getElementById(listId);
+ if(!list){list=document.createElement('datalist');list.id=listId;input.insertAdjacentElement('afterend',list)}
+ let searchTimer=null;
+ input.addEventListener('input',()=>{
+  clearTimeout(searchTimer);
+  searchTimer=setTimeout(()=>iasReceiptSearchAccounts(input),220);
+ });
+ input.addEventListener('change',async()=>{
+  const code=input.value.trim(),ws=currentAccess?.workspace_id;
+  const analytic=input.closest('tr')?.querySelector('.ir-analytic'),analyticName=input.closest('tr')?.querySelector('.ir-analytic-name');
+  if(analytic)analytic.value='';if(analyticName)analyticName.textContent='';
+  if(nameInput)nameInput.value='';
+  const tr=input.closest('tr');if(tr){tr.__iasAnalyticOptions=[];tr.__iasRequiresAnalysis=false;tr.__iasGeneralAccount=null}
+  if(!code||!ws)return;
+  const {data,error}=await sb.from('chart_of_accounts').select('account_code,account_name,account_type,requires_analysis,source_data,is_active,is_postable').eq('workspace_id',ws).eq('account_code',code).maybeSingle();
+  if(error||!data||data.is_active!==true){
+   alert('رقم الحساب غير موجود أو غير نشط في دليل المؤسسة.');input.value='';return;
+  }
+  const t=String(data.account_type||'').trim().toLowerCase(),meta=data.source_data||{};
+  if(['تحليلي','analytic','analytical'].includes(t)||meta.is_analytic===true||meta.isAnalytic===true){
+   alert('اختر حساباً عاماً/فئوياً؛ الحساب التحليلي يُختار في العمود المخصص.');input.value='';return;
+  }
+  if(tr){tr.__iasGeneralAccount=data;await iasReceiptPrepareAnalytic(tr)}
+ });
 }
 function iasReceiptBindAccountSearch(input,nameInput){
  if(!input)return;
@@ -3951,16 +3982,20 @@ function iasReceiptShowAnalyticOptions(tr,query){
 
 function iasReceiptRenderLines(){
  const body=document.getElementById('irLines');if(!body)return;
- body.innerHTML=iasReceiptLines.map((l,i)=>'<tr><td>'+(i+1)+'</td><td><input class="ir-code" value="'+esc(l.code||'')+'" aria-label="رقم الحساب" placeholder="ابحث برقم الحساب أو اسمه"><datalist id="irAccountOptions'+i+'"></datalist></td><td><input class="ir-name" value="'+esc(l.name||'')+'" aria-label="الاسم"></td><td><input class="ir-analytic" value="'+esc(l.analytic||'')+'" aria-label="الحساب التحليلي" placeholder="اختياري: ابحث بالرقم أو الاسم" autocomplete="off"><div class="ir-analytic-options" id="irAnalyticOptions'+i+'" hidden></div><small class="ir-analytic-name" style="display:block;color:#38617d;min-height:14px"></small></td><td><input class="ir-memo" value="'+esc(l.memo||'')+'" aria-label="البيان"></td><td><input class="ir-credit" type="number" min="0" step=".01" value="'+Number(l.credit||0)+'" aria-label="دائن"></td><td><input class="ir-center" value="'+esc(l.center||'')+'" aria-label="رقم المركز"></td></tr>').join('');
+ body.innerHTML=iasReceiptLines.map((l,i)=>'<tr><td>'+(i+1)+'</td><td><input class="ir-code" value="'+esc(l.code||'')+'" aria-label="رقم الحساب" placeholder="ابحث برقم الحساب أو اسمه"><datalist id="irAccountOptions'+i+'"></datalist></td><td><input class="ir-name" value="'+esc(l.name||'')+'" aria-label="الاسم" readonly tabindex="-1"></td><td><input class="ir-analytic" value="'+esc(l.analytic||'')+'" aria-label="الحساب التحليلي" placeholder="اختر حساباً تابعاً بعد تحديد رقم الحساب" autocomplete="off"><div class="ir-analytic-options" id="irAnalyticOptions'+i+'" hidden></div><small class="ir-analytic-name" style="display:block;color:#38617d;min-height:14px"></small></td><td><input class="ir-memo" value="'+esc(l.memo||'')+'" aria-label="البيان"></td><td><input class="ir-credit" type="number" min="0" step=".01" value="'+Number(l.credit||0)+'" aria-label="دائن"></td><td><input class="ir-center" value="'+esc(l.center||'')+'" aria-label="رقم المركز"></td></tr>').join('');
  body.querySelectorAll('tr').forEach(tr=>{
   const code=tr.querySelector('.ir-code'),name=tr.querySelector('.ir-name'),analytic=tr.querySelector('.ir-analytic'),analyticName=tr.querySelector('.ir-analytic-name'),options=tr.querySelector('.ir-analytic-options');
   iasReceiptBindAccountSearch(code,name);
-  code.addEventListener('change',()=>iasReceiptPrepareAnalytic(tr));
+  analytic.disabled=true;
+  code.addEventListener('input',()=>{analytic.value='';if(analyticName)analyticName.textContent='';if(name)name.value='';tr.__iasAnalyticOptions=[];tr.__iasGeneralAccount=null;tr.__iasRequiresAnalysis=false;analytic.disabled=!code.value.trim();});
+  code.addEventListener('change',()=>{});
+
   analytic.addEventListener('focus',()=>iasReceiptShowAnalyticOptions(tr,analytic.value));
-  analytic.addEventListener('input',()=>{iasReceiptShowAnalyticOptions(tr,analytic.value);const found=(tr.__iasAnalyticOptions||[]).find(x=>x.code===analytic.value.trim());if(analyticName)analyticName.textContent=found?.name||'';});
-  options.addEventListener('click',ev=>{const btn=ev.target.closest('.ir-analytic-option');if(!btn)return;const item=options.__matches?.[Number(btn.dataset.index)];if(!item)return;analytic.value=item.code;if(analyticName)analyticName.textContent=item.name;analytic.dispatchEvent(new Event('input',{bubbles:true}));options.hidden=true;});
+  analytic.addEventListener('input',()=>iasReceiptShowAnalyticOptions(tr,analytic.value));
+  analytic.addEventListener('change',()=>{const found=(tr.__iasAnalyticOptions||[]).find(x=>x.code===analytic.value.trim());if(!found){analytic.value='';if(name)name.value='';if(analyticName)analyticName.textContent='';return;}if(name)name.value=found.name;if(analyticName)analyticName.textContent=found.name;});
+  options.addEventListener('click',ev=>{const btn=ev.target.closest('.ir-analytic-option');if(!btn)return;const item=options.__matches?.[Number(btn.dataset.index)];if(!item)return;analytic.value=item.code;if(name)name.value=item.name;if(analyticName)analyticName.textContent=item.name;analytic.dispatchEvent(new Event('change',{bubbles:true}));options.hidden=true;});
   analytic.addEventListener('blur',()=>setTimeout(()=>{options.hidden=true},160));
-  iasReceiptPrepareAnalytic(tr);
+  if(code.value.trim()){analytic.disabled=false;await iasReceiptPrepareAnalytic(tr);}
  });
  body.querySelectorAll('input').forEach(x=>x.addEventListener('input',()=>{iasReceiptTotals();iasReceiptLines=[...body.querySelectorAll('tr')].map(tr=>({code:tr.querySelector('.ir-code').value,name:tr.querySelector('.ir-name').value,analytic:tr.querySelector('.ir-analytic').value,memo:tr.querySelector('.ir-memo').value,credit:Number(tr.querySelector('.ir-credit').value)||0,center:tr.querySelector('.ir-center').value}))}));
  iasReceiptTotals();
@@ -4025,10 +4060,31 @@ function iasReceiptApplyRecord(r,lines){
  const posted=document.getElementById('irPosted');if(posted)posted.checked=r.status==='posted';
  iasReceiptLines=(lines||[]).map(x=>({code:x.account_code,name:x.account_name,analytic:x.analytic_account,memo:x.memo,credit:x.credit,center:x.cost_center_code}));iasReceiptRenderLines();iasReceiptTotals();
 }
+async function iasReceiptValidateAnalyticLines(){
+ const rows=[...document.querySelectorAll('#irLines tr')],ws=currentAccess?.workspace_id;
+ for(let i=0;i<rows.length;i++){
+  const tr=rows[i],code=tr.querySelector('.ir-code')?.value.trim()||'',analytic=tr.querySelector('.ir-analytic')?.value.trim()||'';
+  if(!code&&!Number(tr.querySelector('.ir-credit')?.value||0))continue;
+  const {data:account,error}=await sb.from('chart_of_accounts').select('account_code,account_type,requires_analysis,source_data,is_active,is_postable').eq('workspace_id',ws).eq('account_code',code).maybeSingle();
+  if(error||!account||account.is_active!==true)throw new Error('السطر '+(i+1)+': رقم الحساب غير موجود أو غير نشط في دليل المؤسسة.');
+  const meta=account.source_data||{},flag=String(meta.requires_analysis??meta.requiresAnalysis??'').trim().toLowerCase(),type=String(account.account_type||'').trim();
+  const required=!!(account.requires_analysis||['true','1','yes'].includes(flag)||['تحليلي','يتطلب تحليل'].includes(type));
+  if(!analytic){
+   if(required)throw new Error('السطر '+(i+1)+': يجب تحديد الحساب التحليلي لهذه الفئة قبل الحفظ.');
+   if(account.is_postable!==true)throw new Error('السطر '+(i+1)+': الحساب العام غير قابل للترحيل؛ اختر حساباً تحليلياً تابعاً.');
+   continue;
+  }
+  const {data:child,error:childError}=await sb.from('chart_of_accounts').select('account_code,account_name').eq('workspace_id',ws).eq('account_code',analytic).eq('parent_code',code).eq('is_active',true).eq('is_postable',true).maybeSingle();
+  if(childError||!child)throw new Error('السطر '+(i+1)+': الحساب التحليلي غير مرتبط مباشرة برقم الحساب المختار أو غير نشط.');
+  tr.querySelector('.ir-name').value=child.account_name;
+  tr.querySelector('.ir-analytic-name').textContent=child.account_name;
+ }
+}
 async function iasReceiptSave(){
  try{
   if(iasReceiptCurrentId&&!iasReceiptEditing)return alert('اضغط تعديل أولاً قبل تغيير سند محفوظ.');
   if(iasReceiptCurrentId?!iasReceiptCan('edit'):!iasReceiptCan('create'))return alert('لا تملك صلاحية حفظ هذا النوع من التغيير.');
+  await iasReceiptValidateAnalyticLines();
   const {payload,lines}=iasReceiptReadPayload();
   if(!payload.workspace_id||!payload.branch_id)return alert('لا يمكن الحفظ: لم يتم تحديد المؤسسة والفرع الفعليين في الجلسة.');
   const result=await iasReceiptRpc('save',payload,lines);iasReceiptCurrentId=result.id;
