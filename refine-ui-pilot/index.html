@@ -5662,6 +5662,8 @@ function classicMenuDispatch(button){
  // Route every receipt voucher menu entry directly to its dedicated modal, regardless of its parent module or label suffix.
  const receiptMenuLabel=(button?.textContent||'').replace(/\\s+/g,' ').trim();
  if(button?.dataset?.page==='receipts'||/سند(?:ات)?\\s+قبض/.test(receiptMenuLabel))return iasReceiptPage();
+ // IASGLT005 must open its dedicated voucher form from every payment-voucher menu label.
+ if(button?.dataset?.page==='payments'||receiptMenuLabel.includes('سند الصرف')||receiptMenuLabel.includes('سندات الصرف')||receiptMenuLabel.includes('سند صرف')||receiptMenuLabel.includes('سندات صرف'))return iasPaymentPage();
  if(button.dataset.page==='iasadm005'){if(typeof window.iasadm005Open==='function')return window.iasadm005Open();document.body.classList.add('iasadm005-route');location.hash='#/admin/user-permissions';return}
  // All user-administration menu leaves must open the implemented users screen;
  // do not route them to the generic unfinished-screen fallback.
