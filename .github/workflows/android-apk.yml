@@ -1,18 +1,7 @@
 name: Build Android APK
-run-name: Build Android APK - ${{ github.event_name }}
+run-name: Build Android APK - manual
 
 on:
-  push:
-    branches: [ main ]
-    paths:
-      - 'index.html'
-      - 'ai-assistant.js'
-      - 'chart-data.js'
-      - 'app/**'
-      - 'build.gradle'
-      - 'settings.gradle'
-      - 'gradle.properties'
-      - '.github/workflows/android-apk.yml'
   workflow_dispatch:
 
 permissions:
