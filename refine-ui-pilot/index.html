@@ -2274,7 +2274,7 @@ async function commitAccountingMutation(snapshot,successMessage,render){
   closeModal();
   if(window.currentPage==='cheques')chequePage();
   else if(window.currentPage==='receipts')cashPage('receipt');
-  else if(window.currentPage==='payments')cashPage('payment');
+  else if(window.currentPage==='payments')iasPaymentPage();
   const status=document.getElementById('status');if(status)status.textContent='فشل الحفظ السحابي — تم التراجع عن التعديل المحلي.';
   alert('فشل اعتماد العملية في Supabase، وتم التراجع عن التعديل المحلي. لم يتم إعلان نجاح الحفظ. السبب: '+(e.message||'خطأ غير معروف'));
   return false;
