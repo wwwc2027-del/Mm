@@ -7417,19 +7417,23 @@ body.iasadm005-route #view .iasadm005-context button:hover{background:#e5f0f8}
 
 
 <style id="iasglt004-match-stock-palette-final">
-/* Exact per-action palette from IASINVT003; colors only, no sizing/layout/action changes. */
-#view .ias-receipt-screen .gl-classic-side button.ir-action-add{background:linear-gradient(180deg,#38b878,#167447)!important;border:1px solid #105d39!important;color:#fff!important;box-shadow:inset 0 1px rgba(255,255,255,.3)!important}
-#view .ias-receipt-screen .gl-classic-side button.ir-action-edit{background:linear-gradient(180deg,#ffd66b,#d99512)!important;border:1px solid #a86b08!important;color:#382400!important}
-#view .ias-receipt-screen .gl-classic-side button.ir-action-delete{background:linear-gradient(180deg,#f05b5b,#b71c1c)!important;border:1px solid #851515!important;color:#fff!important;box-shadow:inset 0 1px rgba(255,255,255,.35),0 1px 2px rgba(80,0,0,.25)!important}
-#view .ias-receipt-screen .gl-classic-side button.ir-action-save{background:linear-gradient(180deg,#39b878,#167447)!important;border:1px solid #105d39!important;color:#fff!important}
-#view .ias-receipt-screen .gl-classic-side button.ir-action-nav{background:linear-gradient(180deg,#e6edf5,#aebdce)!important;border:1px solid #788da5!important;color:#18344f!important}
-#view .ias-receipt-screen .gl-classic-side button.ir-action-search{background:linear-gradient(180deg,#b99ae8,#7650b5)!important;border:1px solid #57368c!important;color:#fff!important}
-#view .ias-receipt-screen .gl-classic-side button.ir-action-post{background:linear-gradient(180deg,#38c5c2,#087e83)!important;border:1px solid #086267!important;color:#fff!important}
-#view .ias-receipt-screen .gl-classic-side button.ir-action-unpost{background:linear-gradient(180deg,#ffc36d,#d97706)!important;border:1px solid #a65305!important;color:#402000!important}
-#view .ias-receipt-screen .gl-classic-side button.ir-action-print{background:linear-gradient(180deg,#6688b8,#304f7c)!important;border:1px solid #233e64!important;color:#fff!important}
-#view .ias-receipt-screen .gl-classic-side button.ir-action-undo{background:linear-gradient(180deg,#aab4c0,#687789)!important;border:1px solid #4f5d6c!important;color:#fff!important}
-#view .ias-receipt-screen .gl-classic-side button.ir-action-utility{background:linear-gradient(180deg,#d7e4ee,#91a9bb)!important;border:1px solid #6e879b!important;color:#18344a!important}
-#view .ias-receipt-screen .gl-classic-side button.ir-action-exit{background:linear-gradient(180deg,#566575,#293847)!important;border:1px solid #1e2a35!important;color:#fff!important}
-#view .ias-receipt-screen .gl-classic-side button[class*="ir-action-"] small{color:inherit!important;text-shadow:none!important}
-#view .ias-receipt-screen .gl-classic-side button[class*="ir-action-"]:disabled{filter:grayscale(.65)!important;opacity:.58!important}
+/* Match IASINVT003 palette exactly: pale blue gradient, steel-blue border and inset white highlight. Colors only. */
+#view .ias-receipt-screen .gl-classic-side button{
+  color:#244b78!important;
+  border:1px solid #8da4bb!important;
+  background:linear-gradient(#fbfdff,#cbdbea)!important;
+  box-shadow:inset 0 1px #fff!important;
+}
+#view .ias-receipt-screen .gl-classic-side button small{
+  color:#244b78!important;
+  text-shadow:none!important;
+}
+#view .ias-receipt-screen .gl-classic-side button.ir-action-delete,
+#view .ias-receipt-screen .gl-classic-side button.ir-action-delete small{
+  color:#c33!important;
+}
+#view .ias-receipt-screen .gl-classic-side button:disabled{
+  filter:grayscale(.65)!important;
+  opacity:.58!important;
+}
 </style>
