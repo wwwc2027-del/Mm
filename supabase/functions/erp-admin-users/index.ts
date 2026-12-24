@@ -28,7 +28,7 @@ function normalizePermissions(value: unknown): Record<string, boolean> {
     ? value as Record<string, unknown> : {};
   const clean: Record<string, boolean> = { dashboard: true };
   for (const [key, enabled] of Object.entries(source)) {
-    if (allowedPermissionKeys.has(key) && enabled === true) clean[key] = true;
+    if (allowedPermissionKeys.has(key) && typeof enabled === "boolean") clean[key] = enabled;
   }
   return clean;
 }
