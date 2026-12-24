@@ -58,7 +58,7 @@ begin
   from public.erp_platform_control where singleton=true;
   if v_owner_id is null then raise exception 'PLATFORM_OWNER_NOT_CONFIGURED'; end if;
   if p_user_id=v_owner_id then raise exception 'OWNER_ACCOUNT_PROTECTED'; end if;
-  if p_actor_id<>v_owner_id then raise exception 'PLATFORM_OWNER_ONLY'; end if;
+  if p_actor_id is distinct from v_owner_id then raise exception 'PLATFORM_OWNER_ONLY'; end if;
 
   select role,permissions,permissions_enforced
     into v_role,v_old_permissions,v_old_enforced
@@ -696,6 +696,17 @@ for select using (private.erp_is_unrestricted_admin(workspace_id));
 drop policy if exists erp_user_sessions_select_scoped on public.erp_user_sessions;
 create policy erp_user_sessions_select_scoped on public.erp_user_sessions
 for select using (
+  user_id = (select auth.uid())
+  or private.erp_is_platform_owner()
+  or private.erp_is_unrestricted_admin(workspace_id)
+);
+
+-- The platform owner must be able to read the selected target user's access row
+-- in IASADM005; restricted administrators must not inherit this read privilege.
+drop policy if exists erp_access_select on public.erp_user_access;
+create policy erp_access_select on public.erp_user_access
+for select to authenticated
+using (
   user_id = (select auth.uid())
   or private.erp_is_platform_owner()
   or private.erp_is_unrestricted_admin(workspace_id)
