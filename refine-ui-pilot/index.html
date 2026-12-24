@@ -5695,6 +5695,9 @@ function classicMenuDispatch(button){
  if(!button)return;
  // The help-menu home item is a direct dashboard action, not a module placeholder.
  if(button.dataset.page==='home')return showPage('home');
+ // Honor explicit report/support module keys before label-based legacy routing.
+ if(['reports','audit','backup','opening','banks','cheques','ledger'].includes(button.dataset.page))return showPage(button.dataset.page);
+ if(button.dataset.page==='userGroups'){location.hash='#/admin/user-groups';return}
  // Route every receipt voucher menu entry directly to its dedicated modal, regardless of its parent module or label suffix.
  const receiptMenuLabel=(button?.textContent||'').replace(/\s+/g,' ').trim();
  if(button?.dataset?.page==='receipts'||/سند(?:ات)?\s+قبض/.test(receiptMenuLabel))return iasReceiptPage();
