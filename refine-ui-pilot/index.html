@@ -151,9 +151,6 @@ nav details button:before{color:#168ba2}
 .ias-receipt-screen .gl-classic-side button:not(:last-child){margin-bottom:0!important}
 @media(max-width:620px){.ias-receipt-screen .gl-classic-side{width:58px!important;min-width:58px!important;padding:4px 3px!important;gap:2px!important}.ias-receipt-screen .gl-classic-side button{width:100%!important;min-height:0!important}.ias-receipt-screen .gl-classic-side button small{font-size:7.5px!important}}
 .ias-receipt-screen .ir-action-add.ir-action-add-pending{opacity:.48!important;filter:saturate(.55)!important;box-shadow:inset 0 0 0 2px rgba(255,255,255,.22)!important}.ias-receipt-screen .ir-action-add.ir-action-add-pending small{font-weight:700!important}.ias-receipt-screen .ir-action-add{transition:opacity .15s ease,filter .15s ease}
-/* Internal pull-to-refresh; keep the current authenticated screen */
-html,body{overscroll-behavior-y:contain}
-#ofuqPullRefreshHint{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:90;padding:7px 14px;border:1px solid #9bb8c8;border-radius:18px;background:#f4fbff;color:#23465a;box-shadow:0 2px 8px #0002;font:12px Tahoma,Arial,sans-serif;display:none;pointer-events:none}
 </style><meta name="theme-color" content="#172231">
 <meta name="description" content="أفق ERP - نظام إدارة الموارد والمؤسسة">
 <link rel="manifest" href="./manifest.webmanifest">
@@ -5631,96 +5628,6 @@ async function iasPaymentMove(direction){
 
 
 function showPage(p){if(window.__iasPaymentModalOpen&&p!=='payments'&&!window.__iasPaymentExplicitExit){console.error('[IASGLT005 BLOCKED NAVIGATION]',{function:'showPage',target:p});return}if(window.__iasReceiptModalOpen&&p!=='receipts'&&!window.__iasReceiptExplicitExit){console.error('[IASGLT004 BLOCKED NAVIGATION]',{function:'showPage',file:'refine-ui-pilot/index.html',reason:'attempted navigation while receipt modal is open',target:p,stack:new Error('IASGLT004 navigation guard').stack});return}if(window.__iasJournalModalOpen&&p!=='journal'&&!window.__iasJournalExplicitExit){console.error('[IASBLT001 BLOCKED NAVIGATION]',{function:'showPage',file:'refine-ui-pilot/index.html',line:3701,reason:'attempted navigation while journal modal is open',target:p,stack:new Error('IASBLT001 navigation guard').stack});return}if(p==='journal'){window.currentPage='journal';document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));journalPage().catch(err=>{const d=iasJournalDiagnostic(err,'showPage(journal):3701');iasJournalOpenError(err?.message||String(err),d);});return}if(p==='payments'&&!currentIsPlatformOwner&&!hasFullAdminAccess()&&!hasModuleAction('cash_payment_voucher','view')&&!hasModuleAction('iasglt005','view') ){alert('لا تملك صلاحية عرض سند الصرف.');return}const required=PAGE_PERMISSION[p];if(required&&(!(currentIsPlatformOwner||hasPermission(required))||(!currentIsPlatformOwner&&['sales','purchases','stores','hr','assets','projects','manufacturing','backup','settings','accounting','reports'].includes(required)&&!hasModuleAction(required,'view')))){alert('ليس لديك صلاحية عرض هذه الوحدة. راجع مدير النظام.');return}if(p==='createActivateUsers'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));document.getElementById('pageTitle').textContent='إنشاء وتفعيل المستخدمين';createActivateUsersPage();window.currentPage=p;return}if(p==='displayUsers'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));displayUsersPage();window.currentPage=p;return}if(p==='inventoryIssue'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));inventoryIssuePage();return}if(p==='glSetup'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));glSetupPage();window.currentPage=p;return}if(p==='stores'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));document.getElementById('pageTitle').textContent='إدارة المخازن';storesPage();window.currentPage=p;return}if(p==='users'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));document.getElementById('pageTitle').textContent='المستخدمون والصلاحيات';usersPage();window.currentPage=p;return}if(['settings','hr','assets','purchases','sales','projects','manufacturing'].includes(p)){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));operationalModulePage(p);window.currentPage=p;return}document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));const titles={home:'لوحة التحكم الرئيسية',accounts:'الدليل المحاسبي',cheques:'أوراق القبض والدفع والشيكات',banks:'الصناديق والبنوك',opening:'الأرصدة الافتتاحية',journal:'القيود اليومية',receipts:'سندات القبض',payments:'سندات الصرف',ledger:'الأستاذ وكشف الحساب',reports:'التقارير المالية',audit:'مراجعة وتدقيق البيانات',backup:'النسخ الاحتياطي والاستعادة'};document.getElementById('pageTitle').textContent=titles[p];({home:home,accounts:accountsPage,banks:banksPage,opening:openingPage,journal:journalPage,receipts:()=>iasReceiptPage(),payments:()=>iasPaymentPage(),cheques:chequePage,ledger:ledgerPage,reports:reportsPage,audit:auditPage,backup:backupPage}[p]||home)();window.currentPage=p}
-
-
-document.body.insertAdjacentHTML('beforeend','<div id="ofuqPullRefreshHint" role="status">اسحب للتحديث</div>');
-/* تحديث داخلي من الخادم دون إعادة تحميل التطبيق أو إنهاء الجلسة */
-let ofuqRefreshBusy=false;
-function canReadRefreshModule(key){
- if(hasFullAdminAccess())return true;
- const p=currentAccess?.permissions||{};
- return hasPermission(key)||p[key+'_view']===true||(typeof hasModuleAction==='function'&&hasModuleAction(key,'view'));
-}
-async function ofuqPullToRefresh(){
- if(ofuqRefreshBusy||!document.body.classList.contains('authenticated'))return;
- const page=window.currentPage||'home',hint=document.getElementById('ofuqPullRefreshHint'),status=document.getElementById('status');
- if(page==='inventoryIssue'){
-  if(status)status.textContent='للحفاظ على شاشة أمر الصرف دون تغيير، استخدم زر «تحديث من الخادم» الموجود داخلها.';
-  return;
- }
- const formChanged=[...document.querySelectorAll('#view input:not([type=hidden]):not([disabled]),#view textarea:not([disabled]),#view select:not([disabled])')].some(el=>{
-  if(el.tagName==='TEXTAREA')return el.value!==el.defaultValue;
-  if(el.tagName==='SELECT'){const d=[...el.options].findIndex(o=>o.defaultSelected);return el.selectedIndex!==(d>=0?d:0)}
-  if(el.type==='checkbox'||el.type==='radio')return el.checked!==el.defaultChecked;
-  if(el.type==='file')return !!el.files?.length;
-  return el.value!==el.defaultValue;
- });
- if(formChanged||document.querySelector('#view input:focus,#view textarea:focus,#view select:focus')||
-    document.querySelector('#modal.show')||
-    (window.__ofuqFullScreenStack&&window.__ofuqFullScreenStack.length)||
-    window.__iasPaymentModalOpen||window.__iasReceiptModalOpen||window.__iasJournalModalOpen){
-  if(status)status.textContent='لم يتم التحديث: احفظ أو أغلق نموذج الإدخال أولاً حتى لا تفقد بيانات غير محفوظة.';
-  return;
- }
- const dirty=[];
- for(const key of Object.keys(CLOUD_MODULES)){
-  if(!canReadRefreshModule(key))continue;
-  const baseline=cloudModuleSnapshots[key];
-  if(baseline!==undefined&&cloudStableJson(modulePayload(key))!==baseline)dirty.push(key);
- }
- if(dirty.length){
-  if(status)status.textContent='لم يتم التحديث لحماية تعديلات محلية غير محفوظة.';
-  return;
- }
- ofuqRefreshBusy=true;
- if(hint){hint.textContent='جارٍ تحديث البيانات…';hint.style.display='block'}
- const previousDb=JSON.parse(JSON.stringify(db));
- try{
-  clearTimeout(cloudSyncTimer);
-  await cloudSyncChain.catch(()=>{});
-  const {data,error}=await sb.from('erp_module_data').select('module_key,payload,updated_at').eq('workspace_id',currentAccess.workspace_id);
-  if(error)throw error;
-  const nextVersions={},nextSnapshots={};
-  (data||[]).forEach(row=>{
-   if(!CLOUD_MODULES[row.module_key]||!canReadRefreshModule(row.module_key))return;
-   const payload=row.payload||{}, {setupMasters,...moduleData}=payload;
-   Object.assign(db,moduleData);
-   if(setupMasters&&typeof setupMasters==='object'){db.setupMasters=db.setupMasters||{};Object.assign(db.setupMasters,setupMasters);}
-   nextVersions[row.module_key]=row.updated_at;
-   nextSnapshots[row.module_key]=cloudStableJson(payload);
-  });
-  if(page==='accounts'&&typeof chartCan==='function'&&chartCan('view'))await loadChartAccountsFromSupabase();
-  Object.assign(cloudModuleVersions,nextVersions);
-  Object.assign(cloudModuleSnapshots,nextSnapshots);
-  cloudSyncBlocked=false;
-  localStorage.setItem(KEY,JSON.stringify(db));
-  const y=window.scrollY,x=window.scrollX;
-  await Promise.resolve(showPage(page));
-  requestAnimationFrame(()=>window.scrollTo(x,y));
-  if(status)status.textContent='تم تحديث بيانات الشاشة من الخادم دون تسجيل الخروج — '+new Date().toLocaleTimeString('ar');
- }catch(e){
-  db=previousDb;
-  try{localStorage.setItem(KEY,JSON.stringify(db))}catch(_){}
-  if(status)status.textContent='تعذر التحديث؛ بقيت الجلسة والبيانات الحالية كما هي: '+(e.message||'خطأ غير معروف');
- }finally{
-  ofuqRefreshBusy=false;
-  if(hint)setTimeout(()=>{hint.style.display='none'},900);
- }
-}
-(function installOfuqPullGesture(){
- let startY=0,startX=0,armed=false;
- document.addEventListener('touchstart',e=>{
-  if(!document.body.classList.contains('authenticated')||e.touches.length!==1)return;
-  startY=e.touches[0].clientY;startX=e.touches[0].clientX;
-  armed=window.scrollY<=2&&startY<=110;
- },{passive:true});
- document.addEventListener('touchend',e=>{
-  if(!armed||!e.changedTouches.length)return;
-  const dy=e.changedTouches[0].clientY-startY,dx=e.changedTouches[0].clientX-startX;
-  armed=false;
-  if(dy>=75&&Math.abs(dx)<65)ofuqPullToRefresh();
- },{passive:true});
-})();
 
 /* Classic Onyx-style menu routing: each menu leaf opens its own focused screen. */
 function classicOperationalListPage(page,key,screenId){
