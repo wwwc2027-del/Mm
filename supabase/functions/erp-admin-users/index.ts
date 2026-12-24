@@ -15,7 +15,7 @@ const json = (req: Request, body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders(req), "Content-Type": "application/json" } });
 
 const allowedPermissionKeys = new Set([
-  "dashboard", "stores", "purchases", "sales", "hr",
+  "dashboard", "dashboard_view", "menu_system_setup_view", "menu_system_admin_view", "menu_general_ledger_view", "menu_inventory_view", "menu_suppliers_view", "menu_customers_view", "menu_sales_view", "menu_purchases_view", "menu_hr_view", "menu_assets_view", "menu_projects_view", "menu_manufacturing_view", "menu_reports_view", "stores", "purchases", "sales", "hr",
   "assets", "projects", "manufacturing", "backup", "settings", "accounting", "reports", "audit", "users",
   "stock_issue_view", "stock_issue_create", "stock_issue_edit", "stock_issue_delete",
   "stock_issue_print", "stock_issue_post", "stock_issue_unpost", "stock_issue_manage_accounts",
