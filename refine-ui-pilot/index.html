@@ -7277,6 +7277,7 @@ initLogin();
  async function refreshCurrentScreen(){
   if(refreshing)return;
   if(!currentUser||!currentAccess?.workspace_id||!document.body.classList.contains('authenticated'))return;
+  if(cloudSyncBlocked){const status=document.getElementById('status');if(status)status.textContent='توجد تعديلات متعارضة محفوظة محلياً؛ أوقفنا التحديث لحماية البيانات حتى تتم معالجة التعارض.';return;}
   if(editableWorkExists()){
    const status=document.getElementById('status');
    if(status)status.textContent='احفظ العمل الجاري وأغلق حقول التعديل قبل تحديث الشاشة؛ لم يتم تغيير أي بيانات.';
