@@ -5751,9 +5751,9 @@ function classicMenuDispatch(button){
   'فواتير المشتريات':()=>classicInvoiceScreen('purchases'),
   'مرتجعات المشتريات':()=>classicReturnScreen('purchases'),
   'مدفوعات الموردين':()=>showPage('payments'),
-  'كشف حساب المورد':()=>showPage('reports'),
-  'أعمار الديون للموردين':()=>showPage('reports'),
-  'تقارير المشتريات':()=>showPage('reports'),
+  'كشف حساب المورد':()=>classicUnavailableScreen('كشف حساب المورد','IASPUR006','شاشة كشف حساب المورد المستقلة لم تكتمل بعد؛ لن نعرض تقريراً عاماً بدلاً منها.'),
+  'أعمار الديون للموردين':()=>classicUnavailableScreen('أعمار الديون للموردين','IASPUR007','تقرير أعمار ديون الموردين المستقل لم يكتمل بعد.'),
+  'تقارير المشتريات':()=>classicUnavailableScreen('تقارير المشتريات','IASPURRPT','تقارير المشتريات التفصيلية لم تكتمل بعد.'),
   'بيانات المناطق':()=>setupMasterPage('customerAreas'),
   'مجموعة العملاء':()=>setupMasterPage('customerGroups'),
   'المحصلون':()=>setupMasterPage('collectors'),
@@ -5764,9 +5764,9 @@ function classicMenuDispatch(button){
   'سندات قبض العملاء':()=>iasReceiptPage(),
   'سند القبض':()=>iasReceiptPage(),
   'سند القبض (IASGLT004)':()=>iasReceiptPage(),
-  'أرصدة المخزون':()=>showPage('reports'),
+  'أرصدة المخزون':()=>classicUnavailableScreen('أرصدة المخزون','IASINVT006','شاشة أرصدة المخزون المستقلة لم تكتمل بعد؛ لن نعرض تقريراً مالياً بديلاً.'),
   'كارت الصنف':()=>classicStockMovesPage(),
-  'تقارير حركة المخزون':()=>showPage('reports'),
+  'تقارير حركة المخزون':()=>classicUnavailableScreen('تقارير حركة المخزون','IASINVTRPT','تقارير حركة المخزون التفصيلية لم تكتمل بعد.'),
   'طلبات البيع':()=>classicOperationalListPage('sales','salesOrders','IASSAL004')
  };
  const action=map[label];if(action)return action();
