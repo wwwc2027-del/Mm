@@ -4816,7 +4816,7 @@ async function displayUsersPage(){
 
 let iasReceiptAnalyticParties=[];
 let iasReceiptLines=[],iasReceiptCurrentId=null,iasReceiptCurrentStatus='draft',iasReceiptEditing=false,iasReceiptBranchId=null,iasReceiptRecords=[],iasReceiptCurrentIndex=-1,iasReceiptCurrentSnapshot=null;
-function iasReceiptCan(action){return currentIsPlatformOwner===true||isAdmin()||hasModuleAction('gl_operations',action)||hasModuleAction('accounting',action)||hasModuleAction('iasglt004',action)}
+function iasReceiptCan(action){return currentIsPlatformOwner===true||hasFullAdminAccess()||hasModuleAction('gl_operations',action)||hasModuleAction('accounting',action)||hasModuleAction('iasglt004',action)}
 function iasReceiptExit(){if(!window.__iasReceiptModalOpen)return;window.__iasReceiptExplicitExit=true;try{closeModal()}finally{window.__iasReceiptModalOpen=false;window.__iasReceiptExplicitExit=false}}
 function iasReceiptPage(){
  if(!iasReceiptCan('view')){alert('لا تملك صلاحية عرض سند القبض IASGLT004.');return}
@@ -5213,7 +5213,7 @@ async function iasReceiptMove(direction){
 /* IASGLT005: payment voucher — cloned from IASGLT004 with debit-side detail accounting. */
 let iasPaymentAnalyticParties=[];
 let iasPaymentLines=[],iasPaymentCurrentId=null,iasPaymentCurrentStatus='draft',iasPaymentEditing=false,iasPaymentBranchId=null,iasPaymentRecords=[],iasPaymentCurrentIndex=-1,iasPaymentCurrentSnapshot=null;
-function iasPaymentCan(action){return currentIsPlatformOwner===true||isAdmin()||hasModuleAction('cash_payment_voucher',action)||hasModuleAction('iasglt005',action)}
+function iasPaymentCan(action){return currentIsPlatformOwner===true||hasFullAdminAccess()||hasModuleAction('cash_payment_voucher',action)||hasModuleAction('iasglt005',action)}
 function iasPaymentExit(){if(!window.__iasPaymentModalOpen)return;window.__iasPaymentExplicitExit=true;try{closeModal()}finally{window.__iasPaymentModalOpen=false;window.__iasPaymentExplicitExit=false}}
 function iasPaymentPage(){
  if(!iasPaymentCan('view')){alert('لا تملك صلاحية عرض سند الصرف IASGLT005.');return}
@@ -6172,7 +6172,7 @@ const screen=openVoucherModal({title:'قيود اليومية (IASBLT001)',modul
 }
 function iasJournalCalculator(){const raw=prompt('أدخل عملية حسابية:');if(raw===null)return;if(!/^[0-9+*/().% -]+$/.test(raw))return alert('صيغة غير صالحة.');try{const result=Function('"use strict";return ('+raw+')')();alert('الناتج: '+result)}catch(_){alert('تعذر حساب العملية.')}}
 function iasJournalHelp(){alert('جديد: مسودة جديدة. تعديل: للمسودة الحالية. حفظ: بعد توازن المدين والدائن. ترحيل: اعتماد القيد. إلغاء ترحيل: إنشاء قيد عكسي بسبب موثق.')}
-function iasJournalCan(action){return currentIsPlatformOwner===true||isAdmin()||hasModuleAction('gl_operations',action)||hasModuleAction('journal',action)||hasModuleAction('accounting',action)||hasModuleAction('iasblt001',action)}
+function iasJournalCan(action){return currentIsPlatformOwner===true||hasFullAdminAccess()||hasModuleAction('gl_operations',action)||hasModuleAction('journal',action)||hasModuleAction('accounting',action)||hasModuleAction('iasblt001',action)}
 function iasJournalSyncActions(){
  const st=window.__iasJournalState;if(!st)return;
  const e=st.current,mode=st.editorMode||'view',draft=!e||e.status==='draft',has=e&&!!e.id,posted=e?.status==='posted';
