@@ -60,7 +60,7 @@ Deno.serve(async (req: Request) => {
   // administrator access row, so it must not block this normal path.
   const { data: access, error: accessError } = await admin
     .from("erp_user_access")
-    .select("role, workspace_id, is_active")
+    .select("role, workspace_id, is_active, permissions_enforced")
     .eq("user_id", caller.id)
     .eq("role", "admin")
     .order("created_at", { ascending: true })
@@ -105,7 +105,7 @@ Deno.serve(async (req: Request) => {
   }
   const platformOwnerId = String(platformControl.owner_user_id);
   const isPlatformOwner = caller.id === platformOwnerId;
-  if (!isPlatformOwner && (access?.role !== "admin" || access?.is_active === false)) {
+  if (!isPlatformOwner && (access?.role !== "admin" || access?.is_active === false || access?.permissions_enforced === true)) {
     return json(req, { error: "Administrator permission required" }, 403);
   }
   if (!isPlatformOwner) {
