@@ -2383,6 +2383,7 @@ async function loadCloudData(){
 }
 function save(){
  localStorage.setItem(KEY,JSON.stringify(db));
+ window.__ofuqPullRefreshDirty=false;
  document.getElementById('status').textContent='تم الحفظ محلياً — جارٍ مزامنة بيانات المؤسسة';
  scheduleCloudSync();
 }
@@ -7258,6 +7259,79 @@ async function initLogin(){
 }
 window.login=login;
 initLogin();
+
+/* Safe in-app pull refresh: never reload the document or alter the auth session. */
+(function installOfuqSafePullRefresh(){
+ if(window.__ofuqSafePullRefreshInstalled)return;
+ window.__ofuqSafePullRefreshInstalled=true;
+ let startY=0,tracking=false,refreshing=false;
+ const style=document.createElement('style');
+ style.textContent='html,body{overscroll-behavior-y:contain}';
+ document.head.appendChild(style);
+ function editableWorkExists(){
+  if(document.querySelector('#modal[style*="display: block"],#modal.open,.modal.show'))return true;
+  const active=document.activeElement;
+  if(active&&active.matches('input:not([type=hidden]),textarea,select,[contenteditable=true]'))return true;
+  return window.__ofuqPullRefreshDirty===true;
+ }
+ document.addEventListener('input',event=>{if(event.target?.closest?.('#view'))window.__ofuqPullRefreshDirty=true;},true);
+ document.addEventListener('change',event=>{if(event.target?.closest?.('#view'))window.__ofuqPullRefreshDirty=true;},true);
+ async function refreshCurrentScreen(){
+  if(refreshing)return;
+  if(!currentUser||!currentAccess?.workspace_id||!document.body.classList.contains('authenticated'))return;
+  if(cloudSyncBlocked){const status=document.getElementById('status');if(status)status.textContent='توجد تعديلات متعارضة محفوظة محلياً؛ أوقفنا التحديث لحماية البيانات حتى تتم معالجة التعارض.';return;}
+  if(editableWorkExists()){
+   const status=document.getElementById('status');
+   if(status)status.textContent='احفظ العمل الجاري وأغلق حقول التعديل قبل تحديث الشاشة؛ لم يتم تغيير أي بيانات.';
+   return;
+  }
+  refreshing=true;
+  const status=document.getElementById('status');
+  const page=window.currentPage||'home';
+  const userId=currentUser.id;
+  if(status)status.textContent='جارٍ تحديث بيانات الشاشة مع الحفاظ على جلسة الدخول…';
+  try{
+   const before=await sb.auth.getSession();
+   if(!before.data?.session?.user||before.data.session.user.id!==userId){
+    if(status)status.textContent='تعذر التحقق من الجلسة الحالية؛ بقيت الشاشة مفتوحة ولم يتم تسجيل الخروج.';
+    return;
+   }
+   if(cloudSyncTimer){clearTimeout(cloudSyncTimer);cloudSyncTimer=null;}
+   await cloudSyncChain;
+   await syncCloudData();
+   const {data:still,error:sessionError}=await sb.auth.getSession();
+   if(sessionError||!still?.session?.user||still.session.user.id!==userId){
+    if(status)status.textContent='تعذر تأكيد الجلسة بعد المزامنة؛ لم يتم تنفيذ تسجيل خروج.';
+    return;
+   }
+   await loadCloudData();
+   if(!currentUser||currentUser.id!==userId)throw new Error('تغير المستخدم الحالي أثناء التحديث.');
+   showPage(page);
+   if(status)status.textContent='تم تحديث الشاشة بنجاح مع بقاء جلسة الدخول — '+new Date().toLocaleTimeString('ar');
+  }catch(error){
+   console.error('[OFUQ SAFE PULL REFRESH]',error);
+   if(status)status.textContent='تعذر تحديث البيانات: '+(error?.message||'خطأ غير معروف')+' — بقيت جلسة الدخول كما هي.';
+  }finally{refreshing=false;}
+ }
+ document.addEventListener('touchstart',event=>{
+  if(!document.body.classList.contains('authenticated')||event.touches.length!==1)return;
+  const scroller=document.scrollingElement||document.documentElement;
+  if(scroller.scrollTop>0)return;
+  startY=event.touches[0].clientY;tracking=true;
+ },{passive:true});
+ document.addEventListener('touchmove',event=>{
+  if(!tracking||event.touches.length!==1)return;
+  const delta=event.touches[0].clientY-startY;
+  if(delta>8&&(document.scrollingElement||document.documentElement).scrollTop<=0)event.preventDefault();
+ },{passive:false});
+ document.addEventListener('touchend',event=>{
+  if(!tracking)return;
+  const endY=event.changedTouches?.[0]?.clientY??startY;
+  const delta=endY-startY;tracking=false;
+  if(delta>=75)refreshCurrentScreen();
+ },{passive:true});
+ document.addEventListener('touchcancel',()=>{tracking=false;},{passive:true});
+})();
 
 
 /* Screen 01 — dedicated user groups route. Data changes stay behind the existing admin Edge Function and its RLS-protected tables. */
