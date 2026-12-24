@@ -4803,7 +4803,10 @@ async function displayUsersPage(){
  const close=()=>overlay.remove();
  overlay.querySelector('#duClose').addEventListener('click',close);
  overlay.querySelector('#duBack').addEventListener('click',close);
- overlay.querySelector('#duPrint').addEventListener('click',()=>{const w=window.open('','_blank','width=1100,height=750');if(!w)return;w.document.write('<html dir="rtl"><head><title>عرض بيانات المستخدمين</title></head><body>'+overlay.querySelector('main').innerHTML+'</body></html>');w.document.close();w.print()});
+ overlay.querySelector('#duPrint').addEventListener('click',()=>{const w=window.open('','_blank','width=1100,height=750');if(!w)return;w.document.write('<html dir="rtl"><head><title>عرض بيانات المستخدمين</title></head><body>'+overlay.querySelector('main').innerHTML+'<script>
+(()=>{try{const u=new URL(location.href);if(u.searchParams.get('launch_user_no')==='1'){const field=document.getElementById('loginUser');if(field)field.value='1';u.searchParams.delete('launch_user_no');history.replaceState({},document.title,u.pathname+u.search+u.hash);}}catch(_){}})();
+</script>
+</body></html>');w.document.close();w.print()});
  overlay.addEventListener('click',e=>{if(e.target===overlay)close()});
  const rowsState={rows:[]};
  const fmt=v=>v?new Date(v).toLocaleString('ar-YE'):'—';
