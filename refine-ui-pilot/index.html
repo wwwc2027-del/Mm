@@ -2192,22 +2192,24 @@ let currentUser=null,currentAccess=null,currentIsPlatformOwner=false,currentLice
 const PAGE_PERMISSION={home:"dashboard",accounts:"accounting",banks:"accounting",opening:"accounting",journal:"accounting",receipts:"accounting",payments:null,ledger:"accounting",reports:"accounting",audit:"accounting",backup:"backup",users:"users",settings:"settings",glSetup:"accounting",hr:"hr",assets:"assets",stores:"stores",purchases:"purchases",sales:"sales",projects:"projects",manufacturing:"manufacturing",cheques:"accounting",displayUsers:"display_users",inventoryIssue:null};
 const MODULES=[["dashboard","لوحة التحكم"],["accounting","النظام المالي — للمدير فقط مؤقتاً"],["reports","التقارير المالية — للمدير فقط مؤقتاً"],["stores","المخازن"],["purchases","المشتريات"],["sales","المبيعات"],["hr","الموارد البشرية"],["assets","الأصول"],["projects","المشاريع"],["manufacturing","المعامل والورش"],["stock_issue_view","عرض أوامر الصرف المخزني"],["stock_issue_create","إضافة أوامر الصرف المخزني"],["stock_issue_edit","تعديل أوامر الصرف المخزني"],["stock_issue_delete","حذف أوامر الصرف المخزني"],["stock_issue_print","طباعة أوامر الصرف المخزني"],["stock_issue_post","ترحيل أوامر الصرف المخزني"],["stock_issue_unpost","إلغاء ترحيل أمر الصرف المخزني"],["stock_issue_manage_accounts","ربط حسابات أصناف المخزون"],["audit","التدقيق المركزي — المدير فقط"],["backup","النسخ الاحتياطي"],["settings","الإعدادات"],["users","إدارة المستخدمين — المدير فقط"],...["stores","purchases","sales","accounting","reports","hr","assets","projects","manufacturing","backup","settings"].flatMap(m=>["view","create","edit","delete","post","unpost","print"].map(a=>[`${m}_${a}`,({stores:"المخازن",purchases:"المشتريات",sales:"المبيعات",accounting:"المحاسبة",reports:"التقارير",hr:"الموارد البشرية",assets:"الأصول",projects:"المشاريع",manufacturing:"التصنيع",backup:"النسخ الاحتياطي",settings:"الإعدادات"})[m]+" — "+({view:"عرض",create:"إضافة",edit:"تعديل",delete:"حذف",post:"ترحيل",unpost:"فك الترحيل",print:"طباعة"})[a]]))];
 function isAdmin(){return currentAccess?.role==="admin"}
-function hasPermission(key){return isAdmin()||currentAccess?.permissions?.[key]===true}
+function canManageUsers(){return currentIsPlatformOwner===true||hasFullAdminAccess()}
+function hasFullAdminAccess(){return isAdmin()&&currentAccess?.permissions_enforced!==true}
+function hasPermission(key){const permissions=currentAccess?.permissions||{};return currentIsPlatformOwner===true||hasFullAdminAccess()||permissions[key]===true||permissions[key+"_view"]===true}
 function hasModuleAction(page,action){
- if(isAdmin())return true;
+ if(currentIsPlatformOwner===true||hasFullAdminAccess())return true;
  const permissions=currentAccess?.permissions||{};
  const granular=['view','create','edit','delete','print','post','unpost','export'].some(a=>Object.prototype.hasOwnProperty.call(permissions,page+'_'+a));
  return granular?permissions[page+'_'+action]===true:permissions[page]===true;
 }
 function hasMainMenuPermission(key){
- if(isAdmin()||currentIsPlatformOwner)return true;
+ if(hasFullAdminAccess()||currentIsPlatformOwner)return true;
  const permissions=currentAccess?.permissions||{};
  if(Object.prototype.hasOwnProperty.call(permissions,key))return permissions[key]===true;
  const fallback={menu_system_setup_view:"settings",menu_system_admin_view:"users",menu_general_ledger_view:"accounting",menu_inventory_view:"stores",menu_suppliers_view:"purchases",menu_customers_view:"sales",menu_sales_view:"sales",menu_purchases_view:"purchases",menu_hr_view:"hr",menu_assets_view:"assets",menu_projects_view:"projects",menu_manufacturing_view:"manufacturing",menu_reports_view:"reports"};
  return key==="dashboard_view" ? permissions.dashboard===true : !!fallback[key]&&hasPermission(fallback[key]);
 }
 function applyPermissions(){
- document.querySelectorAll("#nav button[data-page]").forEach(b=>{const page=b.dataset.page,k=PAGE_PERMISSION[page];if(page==="users")b.hidden=!isAdmin();else if(page==="iasadm005")b.hidden=!isAdmin()&&!currentIsPlatformOwner;else if(page==="displayUsers")b.hidden=!isAdmin()&&!currentIsPlatformOwner;else if(page==="inventoryIssue")b.hidden=!(inventoryIssueCan("stock_issue_view")||inventoryIssueCan("stock_issue_create"));else if(page==="payments")b.hidden=!(currentIsPlatformOwner||isAdmin()||hasModuleAction("cash_payment_voucher","view")||hasModuleAction("iasglt005","view"));else if(page==="home")b.hidden=!hasMainMenuPermission("dashboard_view");else b.hidden=!!k&&!currentIsPlatformOwner&&!hasPermission(k)});
+ document.querySelectorAll("#nav button[data-page]").forEach(b=>{const page=b.dataset.page,k=PAGE_PERMISSION[page];if(page==="users")b.hidden=!canManageUsers();else if(page==="iasadm005")b.hidden=!canManageUsers();else if(page==="displayUsers")b.hidden=!canManageUsers();else if(page==="inventoryIssue")b.hidden=!(inventoryIssueCan("stock_issue_view")||inventoryIssueCan("stock_issue_create"));else if(page==="payments")b.hidden=!(currentIsPlatformOwner||hasFullAdminAccess()||hasModuleAction("cash_payment_voucher","view")||hasModuleAction("iasglt005","view"));else if(page==="home")b.hidden=!hasMainMenuPermission("dashboard_view");else b.hidden=!!k&&!currentIsPlatformOwner&&!hasPermission(k)});
  document.querySelectorAll("#nav details").forEach(d=>{d.hidden=!Array.from(d.querySelectorAll("button[data-page]")).some(b=>!b.hidden)});
  const menuLabels={"تهيئة النظام":"menu_system_setup_view","إدارة النظام":"menu_system_admin_view","الأستاذ العام":"menu_general_ledger_view","نظام إدارة الحسابات":"menu_general_ledger_view","النظام المالي — الأستاذ العام":"menu_general_ledger_view","نظام المخزون":"menu_inventory_view","نظام المخازن":"menu_inventory_view","نظام إدارة المخازن":"menu_inventory_view","نظام الموردين والمشتريات":"menu_suppliers_view","نظام الموردين":"menu_suppliers_view","نظام العملاء والمبيعات":"menu_customers_view","نظام العملاء":"menu_customers_view","نظام الموارد البشرية":"menu_hr_view","الموارد البشرية وشؤون الموظفين":"menu_hr_view","نظام الأصول":"menu_assets_view","الأصول الثابتة":"menu_assets_view","نظام المشاريع والتكاليف":"menu_projects_view","المشاريع والتكاليف":"menu_projects_view","النظام الصناعي":"menu_manufacturing_view","النظام الصناعي والإنتاج":"menu_manufacturing_view","التقارير والمعلومات":"menu_reports_view","التقارير والمعلومات الإدارية":"menu_reports_view","نظام إدارة المعلومات":"menu_reports_view"};
  document.querySelectorAll("#nav details").forEach(d=>{const label=(d.querySelector(":scope > summary")?.textContent||"").trim();let key=menuLabels[label];if(label==="نظام إدارة المشتريات والموردين"&&!hasMainMenuPermission("menu_suppliers_view")&&!hasMainMenuPermission("menu_purchases_view"))d.hidden=true;else if(label==="نظام إدارة المبيعات والعملاء"&&!hasMainMenuPermission("menu_customers_view")&&!hasMainMenuPermission("menu_sales_view"))d.hidden=true;else if(key&&!hasMainMenuPermission(key))d.hidden=true;});
@@ -2244,7 +2246,7 @@ const CLOUD_MODULES={
 const SETUP_MASTER_MODULES={stores:['itemGroups','units','warehouses','inventoryPolicies'],purchases:['supplierGroups','supplierReps'],sales:['customerAreas','customerGroups','collectors','salesReps'],settings:['paymentTerms']};
 function modulePayload(key){const out={};(CLOUD_MODULES[key]||[]).forEach(k=>{if(Object.prototype.hasOwnProperty.call(db,k))out[k]=db[k]});const setupKeys=SETUP_MASTER_MODULES[key]||[];if(setupKeys.length){const source=db.setupMasters||{};out.setupMasters=Object.fromEntries(setupKeys.map(k=>[k,Array.isArray(source[k])?source[k]:[]]));}return out}
 function cloudStableJson(value){if(Array.isArray(value))return '['+value.map(cloudStableJson).join(',')+']';if(value&&typeof value==='object')return '{'+Object.keys(value).sort().map(k=>JSON.stringify(k)+':'+cloudStableJson(value[k])).join(',')+'}';return JSON.stringify(value)}
-function canSyncModule(key){return isAdmin()||(!["accounting","reports","users"].includes(key)&&currentAccess?.permissions?.[key]===true)}
+function canSyncModule(key){const p=currentAccess?.permissions||{};return hasFullAdminAccess()||key!=="users"&&(p[key]===true||["create","edit","delete","post","unpost"].some(a=>p[key+"_"+a]===true))}
 async function commitCloudModulesAtomicNow(keys){
  if(!cloudReady||cloudSyncBlocked||!currentUser||!currentAccess?.workspace_id)throw new Error('المزامنة السحابية غير جاهزة؛ لم يتم اعتماد الترحيل.');
  const modules={},expected={};
@@ -2343,7 +2345,7 @@ async function loadCloudData(){
  if(error)throw new Error('تعذر تحميل بيانات المؤسسة من الخادم: '+error.message);
  const found=new Set();
  (data||[]).forEach(row=>{found.add(row.module_key);cloudModuleVersions[row.module_key]=row.updated_at;cloudModuleSnapshots[row.module_key]=cloudStableJson(row.payload||{});const payload=row.payload||{};const {setupMasters,...moduleData}=payload;Object.assign(db,moduleData);if(setupMasters&&typeof setupMasters==='object'){db.setupMasters=db.setupMasters||{};Object.assign(db.setupMasters,setupMasters);}});
- if(isAdmin()){
+ if(hasFullAdminAccess()){
   for(const key of Object.keys(CLOUD_MODULES)){
    if(!found.has(key)){
     const {data:version,error:writeError}=await sb.rpc('save_erp_module_data',{
@@ -2418,7 +2420,7 @@ async function postStocktake(id){
  if(!hasModuleAction('stores','post'))return alert('ليست لديك صلاحية ترحيل محاضر الجرد.');
  const r=(db.inventoryAdjustments||[]).find(x=>x.id===id);if(!r)return;if(r.posted)return alert('محضر الجرد مرحّل.');
  const rollbackSnapshot=JSON.parse(JSON.stringify(db));
- if(!isAdmin()&&(!canSyncModule('stores')||!canSyncModule('accounting')))return alert('يلزم صلاحيات المخازن والمحاسبة.');
+ if(!hasFullAdminAccess()&&(!canSyncModule('stores')||!canSyncModule('accounting')))return alert('يلزم صلاحيات المخازن والمحاسبة.');
  const item=db.inventoryItems.find(x=>x.id===r.itemId);if(!item)return alert('الصنف غير موجود.');
  const current=stockQty(item);if(Math.abs(current-Number(r.bookQty))>.0005)return alert('تغير الرصيد بعد العد؛ أعد الجرد قبل الترحيل.');
  const diff=Number(r.countedQty)-current,value=Math.abs(diff)*Number(item.cost||0);if(!diff||!Number.isFinite(value)||value<=0)return alert('لا توجد قيمة تكلفة صالحة للتسوية.');
@@ -2667,7 +2669,7 @@ function inventoryIntegrityPanel(){
 function storesPage(){
  inventoryInit();
  const rows=db.inventoryItems.map(x=>({...x,qty:stockQty(x)}));
- const restrictedStockNotice=!isAdmin()?'<div class="notice"><b>تنبيه صلاحيات المخزون:</b> إدخال الأصناف ومراجعة الأرصدة متاح حسب صلاحية المخازن، أما محاضر الجرد والترحيل إلى الأستاذ العام فتتطلب اعتماد المدير حالياً.</div>':'';document.getElementById('view').innerHTML=restrictedStockNotice+`<div class="cards"><div class="metric"><small>عدد الأصناف</small><strong>${rows.length}</strong></div><div class="metric"><small>أصناف برصيد موجب</small><strong>${rows.filter(x=>x.qty>0).length}</strong></div><div class="metric"><small>حركات المخزون</small><strong>${db.stockMoves.length}</strong></div><div class="metric"><small>أصناف وصلت حد إعادة الطلب</small><strong>${rows.filter(x=>x.qty<=Number(x.reorder||0)).length}</strong></div></div>
+ const restrictedStockNotice=!hasFullAdminAccess()?'<div class="notice"><b>تنبيه صلاحيات المخزون:</b> إدخال الأصناف ومراجعة الأرصدة متاح حسب صلاحية المخازن، أما محاضر الجرد والترحيل إلى الأستاذ العام فتتطلب اعتماد المدير حالياً.</div>':'';document.getElementById('view').innerHTML=restrictedStockNotice+`<div class="cards"><div class="metric"><small>عدد الأصناف</small><strong>${rows.length}</strong></div><div class="metric"><small>أصناف برصيد موجب</small><strong>${rows.filter(x=>x.qty>0).length}</strong></div><div class="metric"><small>حركات المخزون</small><strong>${db.stockMoves.length}</strong></div><div class="metric"><small>أصناف وصلت حد إعادة الطلب</small><strong>${rows.filter(x=>x.qty<=Number(x.reorder||0)).length}</strong></div></div>
  <div class="panel"><div class="panel-title">إدارة المخزون والأصناف</div><div class="panel-body"><div class="actions no-print"><button class="primary" onclick="inventoryItemModal()">＋ إضافة صنف</button><button class="primary" onclick="inventoryIssuePage()">أمر الصرف المخزني (IASINVT003)</button><button onclick="inventoryOpeningConfigPage()">إعداد الرصيد الافتتاحي</button><button onclick="alert('الحركات المخزنية اليدوية موقوفة مؤقتاً لمنع تغيير الرصيد دون مستند مالي؛ استخدم فاتورة مشتريات أو مبيعات أو محضر جرد.')">حركة مخزنية يدوية — موقوفة</button><button onclick="inventoryExport()">تصدير CSV</button></div><div class="tablewrap"><table><thead><tr><th>الرمز</th><th>اسم الصنف</th><th>الوحدة</th><th>حد الطلب</th><th>الرصيد الحالي</th><th>التكلفة</th><th>الإجراءات</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${esc(x.code)}</td><td>${esc(x.name)}</td><td>${esc(x.unit)}</td><td class="num">${money(x.reorder)}</td><td class="num"><b>${money(x.qty)}</b></td><td class="num">${money(x.cost)}</td><td><button onclick="inventoryItemModal('${esc(x.id)}')">تعديل</button> <button onclick="stockHistory('${esc(x.id)}')">الحركة</button></td></tr>`).join('')||'<tr><td colspan="7" class="empty">لا توجد أصناف. أضف أول صنف للبدء.</td></tr>'}</tbody></table></div></div></div>
  <div class="panel"><div class="panel-title">آخر حركات المخزون</div><div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>الصنف</th><th>نوع الحركة</th><th>الكمية</th><th>البيان</th></tr></thead><tbody>${db.stockMoves.slice(-8).reverse().map(m=>{let x=db.inventoryItems.find(a=>a.id===m.itemId);return `<tr><td>${esc(m.date)}</td><td>${esc(x?.name||'صنف محذوف')}</td><td>${m.kind==='in'?'وارد':'صادر'}</td><td class="num">${money(m.qty)}</td><td>${esc(m.memo||'')}</td></tr>`}).join('')||'<tr><td colspan="5" class="empty">لا توجد حركات مخزنية</td></tr>'}</tbody></table></div></div>`;
  document.getElementById('view').innerHTML+=stocktakePanel()+inventoryValuationPanel()+inventoryMovementReportPanel()+inventoryReorderPanel()+inventoryIntegrityPanel();
@@ -2699,7 +2701,7 @@ function inventoryIssueFromCloud(row){
  return {id:row.id,workspaceId:row.workspace_id,issueType:row.issue_type,issueNo:row.issue_no,date:row.issue_date,posted:row.posted,unpostedAt:row.unposted_at||null,unpostedBy:row.unposted_by||null,unpostReason:row.unpost_reason||'',printCount:row.print_count,costCenter:row.cost_center_code||'',costCenterName:row.cost_center_name||'',memo:row.memo||'',referenceNo:row.reference_no||'',beneficiary:row.beneficiary,fromRequest:row.from_request,automatic:row.automatic,documentType:row.document_type||'',documentNo:row.document_no||'',costMethod:row.cost_method,items:(row[INVENTORY_ISSUE_RELATION]||[]).sort((a,b)=>a.line_no-b.line_no).map(x=>({itemCode:x.item_code,itemName:x.item_name,unit:x.unit||'',warehouse:x.warehouse,expiryDate:x.expiry_date||'',batchNo:x.batch_no||'',qty:String(x.quantity)})),createdAt:row.created_at,createdBy:row.created_by,updatedAt:row.updated_at,updatedBy:row.updated_by};
 }
 async function inventoryIssueOpenOpeningBalance(){
- if(!isAdmin()){alert('تهيئة الأرصدة الافتتاحية متاحة لمدير المؤسسة فقط.');return}
+ if(!hasFullAdminAccess()){alert('تهيئة الأرصدة الافتتاحية متاحة لمدير المؤسسة فقط.');return}
  try{
   const {data:module,error}=await sb.from('erp_module_data').select('payload').eq('workspace_id',currentAccess.workspace_id).eq('module_key','accounting').maybeSingle();
   if(error)throw error;
@@ -2857,7 +2859,7 @@ function inventoryIssueRenderList(status='جاهز'){
  const count=inventoryIssueRecords.length;
  const empty='<tr class="ii-empty-row"><td colspan="8"><div class="ii-empty-state"><strong>لا توجد أوامر صرف مسجلة حتى الآن</strong><span>ابدأ بإنشاء أمر صرف جديد. سيظهر المستند هنا بعد حفظه.</span><button class="primary" onclick="inventoryIssueNew()">＋ إنشاء أول أمر صرف</button></div></td></tr>';
  const body='<div class="ii-list-head"><div><h2>سجل أوامر الصرف المخزني</h2><p>استعراض المستندات ومتابعة حالتها وحركة الكميات المصروفة</p></div><div class="ii-list-actions no-print">'+
-  '<button class="primary" onclick="inventoryIssueNew()">＋ أمر صرف جديد</button>'+(isAdmin()?'<button onclick="inventoryIssueOpenOpeningBalance()">＋ رصيد افتتاحي / تقييم</button>':'')+'<button onclick="inventoryIssueFind()">بحث برقم الأمر</button><button onclick="inventoryIssueRefresh()">تحديث السجل</button><button onclick="inventoryIssuePrint()">طباعة</button></div></div>'+
+  '<button class="primary" onclick="inventoryIssueNew()">＋ أمر صرف جديد</button>'+(hasFullAdminAccess()?'<button onclick="inventoryIssueOpenOpeningBalance()">＋ رصيد افتتاحي / تقييم</button>':'')+'<button onclick="inventoryIssueFind()">بحث برقم الأمر</button><button onclick="inventoryIssueRefresh()">تحديث السجل</button><button onclick="inventoryIssuePrint()">طباعة</button></div></div>'+
   '<section class="ii-register"><div class="ii-register-bar"><strong>قائمة المستندات</strong><label>تصفية السجل <input id="iiListSearch" type="search" placeholder="رقم الأمر أو المستفيد أو التاريخ..." oninput="inventoryIssueFilterList(this.value)"></label><span>عدد النتائج: <b id="iiVisibleCount">'+count+'</b></span></div>'+
   '<div class="tablewrap"><table class="gl-issue-list-table"><thead><tr><th>م</th><th>رقم أمر الصرف</th><th>التاريخ</th><th>المستفيد</th><th>مركز التكلفة</th><th>حالة المستند</th><th>إجمالي الكمية</th><th>عدد البنود</th></tr></thead><tbody>'+(rows||empty)+'</tbody></table></div>'+
   '<div class="ii-list-hint">اختر أي أمر من الجدول لفتح تفاصيله، ثم استخدم أزرار العمليات للتعديل أو الطباعة أو الترحيل حسب حالة المستند.</div></section>';
@@ -2928,7 +2930,7 @@ function inventoryIssueRenderEditor(mode='إدخال'){
  '<label class="gl-issue-field"><span>نوع المستند</span><select id="iiDocType"><option value="">— اختر —</option><option '+(d.documentType==='طلب صرف'?'selected':'')+'>طلب صرف</option><option '+(d.documentType==='أمر عمل'?'selected':'')+'>أمر عمل</option><option '+(d.documentType==='مستند آخر'?'selected':'')+'>مستند آخر</option></select></label>'+
  '<label class="gl-issue-field"><span>رقم المستند</span><div class="gl-issue-inline"><input id="iiDocNo" value="'+esc(d.documentNo)+'"><button type="button" '+(editable?'':'disabled ')+'onclick="inventoryIssueFindDocument()">بحث</button></div></label></div>'+
  '<label class="gl-issue-field gl-issue-cost-method"><span>طريقة تكاليف الصرف</span><select id="iiCostMethod"><option value="1" '+(d.costMethod==='1'?'selected':'')+'>التكلفة</option></select></label></div></div></section>'+
- '<section class="panel ii-lines-panel"><div class="panel-title">تفاصيل الأصناف <div class="actions no-print"><button class="primary" type="button" '+(editable?'':'disabled ')+'onclick="inventoryIssuePickItems()">إنزال الأصناف (F7)</button>'+(isAdmin()?'<button type="button" onclick="inventoryIssueOpenOpeningBalance()">＋ رصيد افتتاحي / تقييم</button>':'')+'<button type="button" '+(editable?'':'disabled ')+'onclick="inventoryIssueAddRow()">＋ إضافة سطر يدوي</button><button type="button" '+(editable?'':'disabled ')+'onclick="inventoryIssueRemoveRow()">حذف السطر</button></div></div><div class="panel-body"><div class="tablewrap gl-issue-table-wrap"><table class="gl-issue-table"><thead><tr><th>م</th><th>رقم الصنف</th><th>اسم الصنف</th><th>الوحدة</th><th>تاريخ الانتهاء</th><th>رقم الدفعة</th><th>الكمية</th><th>تكلفة الوحدة</th><th>قيمة السطر</th></tr></thead><tbody id="iiItems">'+items+'</tbody></table></div>'+
+ '<section class="panel ii-lines-panel"><div class="panel-title">تفاصيل الأصناف <div class="actions no-print"><button class="primary" type="button" '+(editable?'':'disabled ')+'onclick="inventoryIssuePickItems()">إنزال الأصناف (F7)</button>'+(hasFullAdminAccess()?'<button type="button" onclick="inventoryIssueOpenOpeningBalance()">＋ رصيد افتتاحي / تقييم</button>':'')+'<button type="button" '+(editable?'':'disabled ')+'onclick="inventoryIssueAddRow()">＋ إضافة سطر يدوي</button><button type="button" '+(editable?'':'disabled ')+'onclick="inventoryIssueRemoveRow()">حذف السطر</button></div></div><div class="panel-body"><div class="tablewrap gl-issue-table-wrap"><table class="gl-issue-table"><thead><tr><th>م</th><th>رقم الصنف</th><th>اسم الصنف</th><th>الوحدة</th><th>تاريخ الانتهاء</th><th>رقم الدفعة</th><th>الكمية</th><th>تكلفة الوحدة</th><th>قيمة السطر</th></tr></thead><tbody id="iiItems">'+items+'</tbody></table></div>'+
  '<div class="gl-issue-total"><label class="ii-second-print"><input id="iiSecondPrintFlag" type="checkbox" onchange="if(this.checked){inventoryIssueSecondPrint();this.checked=false}"> طباعة النموذج الثاني</label><label>إجمالي الكمية <input id="iiGrandQty" readonly value="'+inventoryIssueTotal(d.items)+'"></label><label>إجمالي قيمة الصرف <input id="iiGrandTotal" readonly value="'+inventoryIssueValueTotal(d.items)+'"></label></div></div></section>'+
  (locked?'<div class="notice ii-note">هذا الأمر مرحّل ومقفل؛ لا يمكن تعديله أو حذفه.</div>':'');
  if(!editable){body=body.replace(/<input /g,'<input disabled ').replace(/<select /g,'<select disabled ').replace('onclick="inventoryIssueAddRow()"','disabled onclick="inventoryIssueAddRow()"').replace('onclick="inventoryIssueRemoveRow()"','disabled onclick="inventoryIssueRemoveRow()"');}
@@ -3020,7 +3022,7 @@ async function inventoryIssueRefreshCosts(){
  const warehouses=[...new Set(rows.map(tr=>document.getElementById('iiWarehouse')?.value.trim()||d.warehouse||'').filter(Boolean))];
  const costs=new Map();
  if(codes.length&&warehouses.length){
-  if(d.posted&&d.id&&isAdmin()){
+  if(d.posted&&d.id&&hasFullAdminAccess()){
    const {data,error}=await sb.from('stock_movements').select('line_no,item_code,warehouse,unit_cost,total_cost,created_at').eq('workspace_id',currentAccess.workspace_id).eq('order_id',d.id).eq('source_type','stock_issue').eq('direction','out').order('created_at',{ascending:false});
    if(error)throw error;
    (data||[]).forEach(m=>{if(!costs.has(Number(m.line_no)))costs.set(Number(m.line_no),{unitCost:m.unit_cost,totalCost:m.total_cost});});
@@ -3028,7 +3030,7 @@ async function inventoryIssueRefreshCosts(){
    const {data,error}=await sb.rpc('get_stock_issue_readiness',{p_order_id:d.id});
    if(error)throw error;
    (data?.lines||[]).forEach(line=>costs.set(Number(line.line_no),{unitCost:line.valuation_status==='valued'&&line.average_unit_cost!==null?Number(line.average_unit_cost):null}));
-  }else if(!d.posted&&isAdmin()){
+  }else if(!d.posted&&hasFullAdminAccess()){
    const {data,error}=await sb.from('stock_balances').select('item_code,warehouse,average_unit_cost,valuation_status').eq('workspace_id',currentAccess.workspace_id).in('item_code',codes).in('warehouse',warehouses);
    if(error)throw error;
    (data||[]).forEach(x=>costs.set(x.item_code+'|'+x.warehouse,{unitCost:x.valuation_status==='valued'&&x.average_unit_cost!==null?Number(x.average_unit_cost):null}));
@@ -3410,7 +3412,7 @@ async function inventoryIssueSecondPrint(){
 async function inventoryItemModal(id=''){
  inventoryInit();
  const x=db.inventoryItems.find(a=>a.id===id)||{code:'',name:'',unit:'قطعة',opening:0,reorder:0,cost:0};
- const canManageMap=!!(isAdmin()||currentAccess?.permissions?.stock_issue_manage_accounts===true);
+ const canManageMap=!!(hasFullAdminAccess()||currentAccess?.permissions?.stock_issue_manage_accounts===true);
  let map={inventory_account_code:'',issue_expense_account_code:''};
  if(id&&currentAccess?.workspace_id){
   const {data,error}=await sb.from('inventory_item_account_map').select('inventory_account_code,issue_expense_account_code').eq('workspace_id',currentAccess.workspace_id).eq('item_code',x.code).maybeSingle();
@@ -3499,7 +3501,7 @@ async function postWorkshopJob(id){
  const job=(db.workshopJobs||[]).find(x=>x.id===id);if(!job)return;
  if(job.posted)return alert('تكلفة الورشة مرحلة مسبقاً.');
  const rollbackSnapshot=JSON.parse(JSON.stringify(db));
- if(!isAdmin()&&(!canSyncModule('manufacturing')||!canSyncModule('accounting')))return alert('يلزم صلاحيات التصنيع والمحاسبة.');
+ if(!hasFullAdminAccess()&&(!canSyncModule('manufacturing')||!canSyncModule('accounting')))return alert('يلزم صلاحيات التصنيع والمحاسبة.');
  const order=(db.workOrders||[]).find(x=>x.code===job.workOrder);
  if(!order||!order.issued||order.completed)return alert('يجب ربط تكلفة الورشة بأمر إنتاج بدأ ولم يُستكمل بعد.');
  const amount=Number(job.cost),date=job.date,cfg=order.postingAccounts||db.manufacturingConfig||{},wip=account(cfg.wipCode),payable=account(cfg.payableCode);
@@ -3562,7 +3564,7 @@ async function startProductionOrder(id){
  const order=(db.workOrders||[]).find(x=>x.id===id);if(!order)return;
  if(order.issued||order.completed)return alert('تم صرف مواد هذا الأمر أو إكماله مسبقاً.');
  const rollbackSnapshot=JSON.parse(JSON.stringify(db));
- if(!isAdmin()&&(!canSyncModule('manufacturing')||!canSyncModule('stores')||!canSyncModule('accounting')))return alert('يلزم صلاحيات التصنيع والمخازن والمحاسبة.');
+ if(!hasFullAdminAccess()&&(!canSyncModule('manufacturing')||!canSyncModule('stores')||!canSyncModule('accounting')))return alert('يلزم صلاحيات التصنيع والمخازن والمحاسبة.');
  const bom=(db.billOfMaterials||[]).find(x=>x.id===order.bomId&&x.active!==false),finished=(db.inventoryItems||[]).find(x=>x.id===order.finishedItemId);
  if(!bom||!finished||bom.finishedItemId!==finished.id)return alert('قائمة المواد أو الصنف التام غير صالح.');
  const cfg=db.manufacturingConfig||{},inv=account(cfg.inventoryCode),wip=account(cfg.wipCode);
@@ -3584,7 +3586,7 @@ async function startProductionOrder(id){
 function completeProductionOrder(id){
  const order=(db.workOrders||[]).find(x=>x.id===id);if(!order)return;
  if(!order.issued||order.completed)return alert('يجب صرف المواد أولاً، ولا يجوز إكمال الأمر مرتين.');
- if(!isAdmin()&&(!canSyncModule('manufacturing')||!canSyncModule('stores')||!canSyncModule('accounting')))return alert('يلزم صلاحيات التصنيع والمخازن والمحاسبة.');
+ if(!hasFullAdminAccess()&&(!canSyncModule('manufacturing')||!canSyncModule('stores')||!canSyncModule('accounting')))return alert('يلزم صلاحيات التصنيع والمخازن والمحاسبة.');
  const finished=(db.inventoryItems||[]).find(x=>x.id===order.finishedItemId);
  if(!finished)return alert('الصنف التام المرتبط بالأمر غير موجود.');
  const body='<div class="notice">الكمية المخططة: <b>'+money(order.quantity)+'</b> — إجمالي تكلفة الإنتاج المرحلة: <b>'+money(productionTotalCost(order))+'</b>. أدخل الكمية الجيدة المستلمة فعلياً. ستُحمّل إجمالي التكاليف المرحلة على الكمية الجيدة؛ الهالك والتكاليف الصناعية غير المباشرة غير المسجلة في الورش تحتاج معالجة مستقلة.</div><div class="gridform"><div class="field"><label>الكمية الجيدة المستلمة</label><input id="mfgActualQty" type="number" min="0.001" max="'+Number(order.quantity)+'" step="0.001" value="'+Number(order.quantity)+'"></div><div class="field"><label>تاريخ الاستلام</label><input id="mfgReceiptDate" type="date" value="'+(order.endDate||new Date().toISOString().slice(0,10))+'"></div></div>';
@@ -3594,7 +3596,7 @@ async function postProductionReceipt(id){
  if(!hasModuleAction('manufacturing','post')||!hasModuleAction('stores','post')||!hasModuleAction('accounting','post'))return alert('يلزم صلاحية ترحيل التصنيع والمخازن والمحاسبة.');
  const order=(db.workOrders||[]).find(x=>x.id===id);if(!order||!order.issued||order.completed)return alert('أمر الإنتاج غير صالح أو تم استلامه مسبقاً.');
  const rollbackSnapshot=JSON.parse(JSON.stringify(db));
- if(!isAdmin()&&(!canSyncModule('manufacturing')||!canSyncModule('stores')||!canSyncModule('accounting')))return alert('يلزم صلاحيات التصنيع والمخازن والمحاسبة.');
+ if(!hasFullAdminAccess()&&(!canSyncModule('manufacturing')||!canSyncModule('stores')||!canSyncModule('accounting')))return alert('يلزم صلاحيات التصنيع والمخازن والمحاسبة.');
  const finished=(db.inventoryItems||[]).find(x=>x.id===order.finishedItemId),cfg=order.postingAccounts||db.manufacturingConfig||{},inv=account(cfg.inventoryCode),wip=account(cfg.wipCode),amount=productionTotalCost(order),planned=Number(order.quantity),qty=Number(val('mfgActualQty')),date=val('mfgReceiptDate'),pendingJobs=(db.workshopJobs||[]).filter(x=>x.workOrder===order.code&&!x.posted);
  if(pendingJobs.length)return alert('توجد تكاليف ورشة غير مرحلة مرتبطة بأمر الإنتاج؛ رحّلها أو احذفها قبل استلام المنتج.');
  if(!finished||!inv||!wip||!Number.isFinite(amount)||amount<=0||!Number.isFinite(planned)||planned<=0||!Number.isFinite(qty)||qty<=0||qty>planned||!date)return alert('بيانات استلام الإنتاج أو الكمية الفعلية غير صالحة؛ يجب أن تكون الكمية أكبر من صفر ولا تتجاوز المخطط.');
@@ -3707,7 +3709,7 @@ function operationalModulePage(page){
   const rows=db[list.key];
   return '<div class="panel"><div class="panel-title">'+esc(list.title)+' — '+rows.length+'</div><div class="panel-body"><div class="actions no-print">'+(hasModuleAction(page,'create')?'<button class="primary" onclick="openOperationalRecord(\''+page+'\',\''+list.key+'\')">＋ إضافة سجل</button>':'')+(hasModuleAction(page,'export')?'<button onclick="exportOperationalRecords(\''+list.key+'\')">تصدير CSV</button>':'')+'</div><div class="tablewrap"><table><thead><tr>'+list.fields.map(f=>'<th>'+esc(f[1])+'</th>').join('')+'<th>إجراءات</th></tr></thead><tbody>'+rows.map(row=>'<tr>'+list.fields.map(f=>'<td>'+esc(row[f[0]]??'')+'</td>').join('')+'<td>'+(hasModuleAction(page,'edit')?'<button onclick="openOperationalRecord(\''+page+'\',\''+list.key+'\',\''+esc(row.id)+'\')">تعديل</button>':'')+(hasModuleAction(page,'delete')?' <button class="danger" onclick="deleteOperationalRecord(\''+list.key+'\',\''+esc(row.id)+'\',\''+page+'\')">حذف</button>':'')+'</td></tr>').join('')||'<tr><td colspan="'+(list.fields.length+1)+'" class="empty">لا توجد سجلات بعد</td></tr>'+'</tbody></table></div></div></div>';
  }).join('');
- let costSummary='';if(page==='projects'){const centers=db.projectCostCenters||[],costs=db.projectCosts||[];costSummary='<div class="panel"><div class="panel-title">ملخص تكلفة مراكز المشاريع</div><div class="panel-body"><div class="actions no-print"><button class="primary" onclick="syncProjectCostCentersToLedger()">ربط مراكز المشاريع بالأستاذ العام</button></div><div class="tablewrap"><table><thead><tr><th>المشروع</th><th>مركز التكلفة</th><th>الموازنة</th><th>المصروف المرحّل</th><th>مسودات غير مرحلة</th><th>المتاح بعد الترحيل</th></tr></thead><tbody>'+centers.map(c=>{const p=db.projects.find(x=>x.code===c.projectCode);const related=costs.filter(x=>x.centerCode===c.code),spent=related.filter(x=>x.posted).reduce((n,x)=>n+Number(x.amount||0),0),drafts=related.filter(x=>!x.posted).reduce((n,x)=>n+Number(x.amount||0),0);return '<tr><td>'+esc((p?.code||'')+' — '+(p?.name||'مشروع غير معروف'))+'</td><td>'+esc(c.code+' — '+c.name)+'</td><td class="num">'+money(c.budget)+'</td><td class="num">'+money(spent)+'</td><td class="num">'+money(drafts)+'</td><td class="num">'+money(Number(c.budget||0)-spent)+'</td></tr>'}).join('')||'<tr><td colspan="6" class="empty">أضف مشروعاً ثم مركز تكلفة لعرض الملخص.</td></tr>'+'</tbody></table></div></div></div>';costSummary+=projectCostCenterLedgerPanel();}const restrictedPostingNotice=!isAdmin()?'<div class="notice"><b>قيد الترحيل المالي:</b> يمكنك إدخال ومراجعة مسودات وحدتك، لكن الترحيل المحاسبي والتسويات النقدية محجوبة عن المستخدمين مؤقتاً حتى اكتمال فصل الصناديق وصلاحياتها واختبارها. لا تعتبر المسودة مستنداً مالياً مرحّلاً.</div>':'';document.getElementById('view').innerHTML=restrictedPostingNotice+costSummary+panels+'<div class="notice">تنبيه تشغيلي: هذه الشاشات تحفظ السجلات التشغيلية وتتحقق من الروابط الأساسية. لا تُنشئ تلقائياً قيوداً محاسبية أو مستندات ترحيل إلا حيث توجد وظيفة ترحيل موضحة صراحةً. راجع التكاملات قبل اعتماد دورة مالية نهائية.</div>';
+ let costSummary='';if(page==='projects'){const centers=db.projectCostCenters||[],costs=db.projectCosts||[];costSummary='<div class="panel"><div class="panel-title">ملخص تكلفة مراكز المشاريع</div><div class="panel-body"><div class="actions no-print"><button class="primary" onclick="syncProjectCostCentersToLedger()">ربط مراكز المشاريع بالأستاذ العام</button></div><div class="tablewrap"><table><thead><tr><th>المشروع</th><th>مركز التكلفة</th><th>الموازنة</th><th>المصروف المرحّل</th><th>مسودات غير مرحلة</th><th>المتاح بعد الترحيل</th></tr></thead><tbody>'+centers.map(c=>{const p=db.projects.find(x=>x.code===c.projectCode);const related=costs.filter(x=>x.centerCode===c.code),spent=related.filter(x=>x.posted).reduce((n,x)=>n+Number(x.amount||0),0),drafts=related.filter(x=>!x.posted).reduce((n,x)=>n+Number(x.amount||0),0);return '<tr><td>'+esc((p?.code||'')+' — '+(p?.name||'مشروع غير معروف'))+'</td><td>'+esc(c.code+' — '+c.name)+'</td><td class="num">'+money(c.budget)+'</td><td class="num">'+money(spent)+'</td><td class="num">'+money(drafts)+'</td><td class="num">'+money(Number(c.budget||0)-spent)+'</td></tr>'}).join('')||'<tr><td colspan="6" class="empty">أضف مشروعاً ثم مركز تكلفة لعرض الملخص.</td></tr>'+'</tbody></table></div></div></div>';costSummary+=projectCostCenterLedgerPanel();}const restrictedPostingNotice=!hasFullAdminAccess()?'<div class="notice"><b>قيد الترحيل المالي:</b> يمكنك إدخال ومراجعة مسودات وحدتك، لكن الترحيل المحاسبي والتسويات النقدية محجوبة عن المستخدمين مؤقتاً حتى اكتمال فصل الصناديق وصلاحياتها واختبارها. لا تعتبر المسودة مستنداً مالياً مرحّلاً.</div>':'';document.getElementById('view').innerHTML=restrictedPostingNotice+costSummary+panels+'<div class="notice">تنبيه تشغيلي: هذه الشاشات تحفظ السجلات التشغيلية وتتحقق من الروابط الأساسية. لا تُنشئ تلقائياً قيوداً محاسبية أو مستندات ترحيل إلا حيث توجد وظيفة ترحيل موضحة صراحةً. راجع التكاملات قبل اعتماد دورة مالية نهائية.</div>';
  if(page==='sales'){document.getElementById('view').innerHTML+=invoiceSettlementPanel('sales')+partyBalancePanel('sales');}
  if(page==='purchases'){document.getElementById('view').innerHTML+=invoiceSettlementPanel('purchases')+partyBalancePanel('purchases');}
  if(page==='hr'){document.getElementById('view').innerHTML+=payrollSettlementPanel();}
@@ -3826,7 +3828,7 @@ async function postPurchaseInvoice(id){
  try{await ensureOfficialChart()}catch(e){return alert('تعذر تحميل الدليل المحاسبي الرسمي قبل الترحيل: '+e.message)}
  const row=(db.purchaseInvoices||[]).find(x=>x.id===id);if(!row)return;
  if(row.posted)return alert('هذه الفاتورة مرحّلة مسبقاً.');
- if(!isAdmin()&&(!canSyncModule('purchases')||!canSyncModule('stores')||!canSyncModule('accounting')))return alert('يلزم منح المستخدم صلاحيات المشتريات والمخازن والمحاسبة معاً لاعتماد الفاتورة.');
+ if(!hasFullAdminAccess()&&(!canSyncModule('purchases')||!canSyncModule('stores')||!canSyncModule('accounting')))return alert('يلزم منح المستخدم صلاحيات المشتريات والمخازن والمحاسبة معاً لاعتماد الفاتورة.');
  if(!Array.isArray(row.items)||!row.items.length)return alert('هذه فاتورة قديمة بلا تفاصيل أصناف؛ افتحها وأضف الأصناف أولاً.');
  const supplier=db.suppliers.find(x=>x.code===row.supplier);if(!supplier)return alert('المورد المرتبط بالفاتورة غير موجود.');
  const centerError=invoiceCostCenterError(row);if(centerError)return alert(centerError);
@@ -3930,7 +3932,7 @@ async function postSalesInvoice(id){
  const row=(db.salesInvoices||[]).find(x=>x.id===id);if(!row)return;
  if(row.posted)return alert('الفاتورة مرحلة مسبقاً.');
  const rollbackSnapshot=JSON.parse(JSON.stringify(db));
- if(!isAdmin()&&(!canSyncModule('sales')||!canSyncModule('stores')||!canSyncModule('accounting')))return alert('يلزم صلاحيات المبيعات والمخازن والمحاسبة معاً.');
+ if(!hasFullAdminAccess()&&(!canSyncModule('sales')||!canSyncModule('stores')||!canSyncModule('accounting')))return alert('يلزم صلاحيات المبيعات والمخازن والمحاسبة معاً.');
  const cfg=db.salesPostingConfig||{},required=['customerCode','revenueCode','inventoryCode','cogsCode','cashCode'];
  if(required.some(k=>!cfg[k]))return alert('أكمل إعداد حسابات ترحيل المبيعات أولاً.');
  const customer=db.customers.find(x=>x.code===row.customer);if(!customer)return alert('العميل المرتبط غير موجود.');
@@ -3990,7 +3992,7 @@ async function postPayrollRecord(id){
  if(row.posted)return alert('مسير الرواتب مرحّل مسبقاً.');
  const rollbackSnapshot=JSON.parse(JSON.stringify(db));
  if(row.status!=='معتمد')return alert('يجب تغيير حالة المسير إلى «معتمد» ومراجعته قبل الترحيل.');
- if(!isAdmin()&&(!canSyncModule('hr')||!canSyncModule('accounting')))return alert('يلزم صلاحيات الموارد البشرية والمحاسبة معاً.');
+ if(!hasFullAdminAccess()&&(!canSyncModule('hr')||!canSyncModule('accounting')))return alert('يلزم صلاحيات الموارد البشرية والمحاسبة معاً.');
  const cfg=db.payrollPostingConfig||{};if(!cfg.expenseCode||!cfg.payableCode||!cfg.deductionCode)return alert('أكمل إعداد حسابات ترحيل الرواتب أولاً.');
  const employee=db.employees.find(x=>x.code===row.employee);if(!employee)return alert('الموظف المرتبط بالمسير غير موجود.');
  const basic=Number(row.basic),allowances=Number(row.allowances),deductions=Number(row.deductions),net=Number(row.net),gross=basic+allowances;
@@ -4019,7 +4021,7 @@ function invoiceSettlementBalance(kind,row){
 function openInvoiceSettlement(kind,id){
  const sales=kind==='sales',key=sales?'salesInvoices':'purchaseInvoices',row=(db[key]||[]).find(x=>x.id===id);
  if(!row||!row.posted)return alert('يجب ترحيل الفاتورة أولاً.');
- if(!isAdmin()&&(!canSyncModule(sales?'sales':'purchases')||!canSyncModule('accounting')))return alert('يلزم صلاحيات الوحدة والمحاسبة.');
+ if(!hasFullAdminAccess()&&(!canSyncModule(sales?'sales':'purchases')||!canSyncModule('accounting')))return alert('يلزم صلاحيات الوحدة والمحاسبة.');
  const remaining=invoiceSettlementBalance(kind,row);if(remaining<=.000001)return alert('الفاتورة مسددة بالكامل.');
  const cashType=sales?'receipt':'payment',options=cashSetupOptions(cashType).filter(x=>(glSetupData().currencies||[]).some(c=>c.code===x.currencyCode&&c.isLocal));
  if(!options.length)return alert('لا يوجد صندوق أو بنك نشط بعملة محلية ومناسب للحركة.');
@@ -4036,7 +4038,7 @@ async function postInvoiceSettlement(kind,id){
  const sales=kind==='sales',key=sales?'salesInvoices':'purchaseInvoices',row=(db[key]||[]).find(x=>x.id===id);
  if(!row||!row.posted)return alert('الفاتورة غير موجودة أو غير مرحلة.');
  const rollbackSnapshot=JSON.parse(JSON.stringify(db));
- if(!isAdmin()&&(!canSyncModule(sales?'sales':'purchases')||!canSyncModule('accounting')))return alert('لا تملك صلاحيات ترحيل التسوية.');
+ if(!hasFullAdminAccess()&&(!canSyncModule(sales?'sales':'purchases')||!canSyncModule('accounting')))return alert('لا تملك صلاحيات ترحيل التسوية.');
  const amount=Number(val('isAmount')),date=val('isDate'),selection=val('isCash'),voucher=(glSetupData().voucherTypes||[]).find(x=>x.code===val('isVoucher'));
  if(!Number.isFinite(amount)||amount<=0||!date||!selection||!voucher)return alert('أكمل المبلغ والتاريخ والصندوق/البنك ونوع الوثيقة.');
  if(date<row.date)return alert('تاريخ التسوية لا يجوز أن يسبق تاريخ الفاتورة.');
@@ -4073,7 +4075,7 @@ function payrollPaymentBalance(row){
 function openPayrollPayment(id){
  const row=(db.payroll||[]).find(x=>x.id===id);
  if(!row||!row.posted)return alert('يجب ترحيل مسير الرواتب أولاً.');
- if(!isAdmin()&&(!canSyncModule('hr')||!canSyncModule('accounting')))return alert('يلزم صلاحيات الموارد البشرية والمحاسبة.');
+ if(!hasFullAdminAccess()&&(!canSyncModule('hr')||!canSyncModule('accounting')))return alert('يلزم صلاحيات الموارد البشرية والمحاسبة.');
  const remaining=payrollPaymentBalance(row);if(remaining<=.000001)return alert('تم صرف كامل صافي المسير.');
  const options=cashSetupOptions('payment').filter(x=>(glSetupData().currencies||[]).some(c=>c.code===x.currencyCode&&c.isLocal));
  if(!options.length)return alert('لا يوجد صندوق أو بنك نشط بعملة محلية ومناسب للصرف.');
@@ -4089,7 +4091,7 @@ async function postPayrollPayment(id){
  if(!hasModuleAction('hr','post')||!hasModuleAction('accounting','post'))return alert('يلزم صلاحية صرف الرواتب والمحاسبة.');
  const row=(db.payroll||[]).find(x=>x.id===id);if(!row||!row.posted)return alert('مسير الرواتب غير مرحّل.');
  const rollbackSnapshot=JSON.parse(JSON.stringify(db));
- if(!isAdmin()&&(!canSyncModule('hr')||!canSyncModule('accounting')))return alert('لا تملك صلاحيات صرف الرواتب.');
+ if(!hasFullAdminAccess()&&(!canSyncModule('hr')||!canSyncModule('accounting')))return alert('لا تملك صلاحيات صرف الرواتب.');
  const amount=Number(val('ppAmount')),date=val('ppDate'),selection=val('ppCash'),voucher=(glSetupData().voucherTypes||[]).find(x=>x.code===val('ppVoucher'));
  if(!Number.isFinite(amount)||amount<=0||!date||!selection||!voucher)return alert('أكمل المبلغ والتاريخ والصندوق/البنك ونوع الوثيقة.');
  if(date<row.date)return alert('تاريخ الصرف لا يجوز أن يسبق تاريخ مسير الرواتب.');
@@ -4135,7 +4137,7 @@ async function postAssetDepreciation(id){
  const row=(db.assetDepreciations||[]).find(x=>x.id===id);if(!row)return;
  if(row.posted)return alert('حركة الإهلاك مرحلة مسبقاً.');
  const rollbackSnapshot=JSON.parse(JSON.stringify(db));
- if(!isAdmin()&&(!canSyncModule('assets')||!canSyncModule('accounting')))return alert('يلزم صلاحيات الأصول والمحاسبة معاً.');
+ if(!hasFullAdminAccess()&&(!canSyncModule('assets')||!canSyncModule('accounting')))return alert('يلزم صلاحيات الأصول والمحاسبة معاً.');
  const cfg=db.assetPostingConfig||{};if(!cfg.expenseCode||!cfg.accumulatedCode)return alert('أكمل إعداد حسابات الإهلاك أولاً.');
  const asset=db.fixedAssets.find(x=>x.code===row.assetCode);if(!asset)return alert('الأصل المرتبط غير موجود.');
  const amount=Number(row.amount),prior=(db.assetDepreciations||[]).filter(x=>x.assetCode===row.assetCode&&x.id!==id&&x.posted).reduce((n,x)=>n+Number(x.amount||0),0);
@@ -4171,7 +4173,7 @@ async function postProjectCost(id){
  const row=(db.projectCosts||[]).find(x=>x.id===id);if(!row)return;
  if(row.posted)return alert('مصروف المشروع مرحّل مسبقاً.');
  const rollbackSnapshot=JSON.parse(JSON.stringify(db));
- if(!isAdmin()&&(!canSyncModule('projects')||!canSyncModule('accounting')))return alert('يلزم صلاحيات المشاريع والمحاسبة معاً.');
+ if(!hasFullAdminAccess()&&(!canSyncModule('projects')||!canSyncModule('accounting')))return alert('يلزم صلاحيات المشاريع والمحاسبة معاً.');
  const project=db.projects.find(x=>x.code===row.projectCode),center=db.projectCostCenters.find(x=>x.code===row.centerCode);
  if(!project||!center||center.projectCode!==project.code)return alert('المشروع أو مركز التكلفة غير موجود أو غير مرتبط به.');
  if(center.status==='موقوف'||project.status==='موقوف'||project.status==='ملغي')return alert('لا يمكن ترحيل تكلفة على مشروع أو مركز تكلفة موقوف.');
@@ -4245,7 +4247,7 @@ async function postReturn(kind,id){
  const sales=kind==='sales',key=sales?'salesReturns':'purchaseReturns',sourceKey=sales?'salesInvoices':'purchaseInvoices',row=(db[key]||[]).find(x=>x.id===id);if(!row)return;
  if(row.posted)return alert('المرتجع مرحّل مسبقاً.');
  const rollbackSnapshot=JSON.parse(JSON.stringify(db));
- if(!isAdmin()&&(!canSyncModule(sales?'sales':'purchases')||!canSyncModule('stores')||!canSyncModule('accounting')))return alert('يلزم صلاحيات الوحدة والمخازن والمحاسبة معاً.');
+ if(!hasFullAdminAccess()&&(!canSyncModule(sales?'sales':'purchases')||!canSyncModule('stores')||!canSyncModule('accounting')))return alert('يلزم صلاحيات الوحدة والمخازن والمحاسبة معاً.');
  const source=(db[sourceKey]||[]).find(x=>x.id===row.sourceInvoiceId);if(!source||!source.posted)return alert('الفاتورة الأصلية غير موجودة أو غير مرحلة.');
  const centerError=invoiceCostCenterError(source);if(centerError)return alert(centerError);
  const journalNo=(sales?'SR-':'PR-')+row.code;if((db.journals||[]).some(j=>j.no===journalNo))return alert('يوجد قيد سابق لهذا المرتجع؛ راجع سجل التدقيق.');
@@ -4286,7 +4288,7 @@ function returnSettlementBalance(kind,row){
 function openReturnSettlement(kind,id){
  const sales=kind==='sales',key=sales?'salesReturns':'purchaseReturns',row=(db[key]||[]).find(x=>x.id===id);
  if(!row||!row.posted)return alert('يجب اختيار مرتجع مرحّل.');
- if(!isAdmin()&&(!canSyncModule(sales?'sales':'purchases')||!canSyncModule('accounting')))return alert('يلزم صلاحيات المحاسبة ووحدة المرتجعات.');
+ if(!hasFullAdminAccess()&&(!canSyncModule(sales?'sales':'purchases')||!canSyncModule('accounting')))return alert('يلزم صلاحيات المحاسبة ووحدة المرتجعات.');
  const remaining=returnSettlementBalance(kind,row);
  if(remaining<=0.000001)return alert('تمت تسوية كامل قيمة المرتجع بالفعل.');
  const cashType=sales?'payment':'receipt',options=cashSetupOptions(cashType).filter(x=>{const c=(glSetupData().currencies||[]).find(y=>y.code===x.currencyCode);return c?.isLocal});
@@ -4307,7 +4309,7 @@ async function postReturnSettlement(kind,id){
  const sales=kind==='sales',key=sales?'salesReturns':'purchaseReturns',row=(db[key]||[]).find(x=>x.id===id);
  if(!row||!row.posted)return alert('المرتجع غير موجود أو غير مرحّل.');
  const rollbackSnapshot=JSON.parse(JSON.stringify(db));
- if(!isAdmin()&&(!canSyncModule(sales?'sales':'purchases')||!canSyncModule('accounting')))return alert('لا تملك صلاحيات ترحيل التسوية.');
+ if(!hasFullAdminAccess()&&(!canSyncModule(sales?'sales':'purchases')||!canSyncModule('accounting')))return alert('لا تملك صلاحيات ترحيل التسوية.');
  const amount=Number(val('rsAmount')),date=val('rsDate'),selection=val('rsCash'),voucher=(glSetupData().voucherTypes||[]).find(x=>x.code===val('rsVoucher'));
  if(!Number.isFinite(amount)||amount<=0||!date||!selection||!voucher)return alert('أكمل المبلغ والتاريخ والصندوق/البنك ونوع الوثيقة.');
  if(date<row.date)return alert('تاريخ التسوية لا يجوز أن يسبق تاريخ المرتجع.');
@@ -4658,7 +4660,7 @@ function fiscalPeriodEditor(id){
  next.sort((a,b)=>a.start.localeCompare(b.start));if(next[0].start!==fy.startDate||next[next.length-1].end!==fy.endDate)return alert('يجب أن تبدأ أول فترة ببداية السنة وتنتهي آخر فترة بنهاية السنة.');
  for(let i=1;i<next.length;i++)if(next[i].start<=next[i-1].end)return alert('توجد فترات متداخلة أو غير مرتبة.');
  const used=p=>(db.journals||[]).some(j=>j.date>=p.start&&j.date<=p.end)||(db.opening||[]).some(o=>o.date>=p.start&&o.date<=p.end);
- for(const p of next){const old=(fy.periods||[]).find(z=>z.number===p.number);if(old&&(old.status||'مفتوحة')!==p.status&&!isAdmin())return alert('إقفال الفترات أو إعادة فتحها يتطلب صلاحية المدير.');if(old&&(old.start!==p.start||old.end!==p.end)&&used(old))return alert('لا يمكن تعديل فترة تحتوي على قيود أو أرصدة افتتاحية.');if(p.status==='مقفلة'&&old?.status!=='مقفلة'){const drafts=(db.journals||[]).filter(j=>!j.posted&&j.date>=p.start&&j.date<=p.end);if(drafts.length)return alert('لا يمكن إقفال الفترة قبل ترحيل أو حذف جميع المسودات داخلها. عدد المسودات: '+drafts.length);const bad=(db.journals||[]).filter(j=>j.posted&&j.date>=p.start&&j.date<=p.end).some(j=>{const dr=(j.lines||[]).reduce((n,l)=>n+Number(l.dr||0),0),cr=(j.lines||[]).reduce((n,l)=>n+Number(l.cr||0),0);return Math.abs(dr-cr)>.001});if(bad)return alert('توجد قيود مرحلة غير متوازنة داخل الفترة؛ أصلحها قبل الإقفال.');}if(p.status==='مفتوحة'&&old?.status==='مقفلة'&&fy.status==='مقفلة')return alert('لا يمكن فتح فترة تابعة لسنة مالية مقفلة.');}
+ for(const p of next){const old=(fy.periods||[]).find(z=>z.number===p.number);if(old&&(old.status||'مفتوحة')!==p.status&&!hasFullAdminAccess())return alert('إقفال الفترات أو إعادة فتحها يتطلب صلاحية المدير.');if(old&&(old.start!==p.start||old.end!==p.end)&&used(old))return alert('لا يمكن تعديل فترة تحتوي على قيود أو أرصدة افتتاحية.');if(p.status==='مقفلة'&&old?.status!=='مقفلة'){const drafts=(db.journals||[]).filter(j=>!j.posted&&j.date>=p.start&&j.date<=p.end);if(drafts.length)return alert('لا يمكن إقفال الفترة قبل ترحيل أو حذف جميع المسودات داخلها. عدد المسودات: '+drafts.length);const bad=(db.journals||[]).filter(j=>j.posted&&j.date>=p.start&&j.date<=p.end).some(j=>{const dr=(j.lines||[]).reduce((n,l)=>n+Number(l.dr||0),0),cr=(j.lines||[]).reduce((n,l)=>n+Number(l.cr||0),0);return Math.abs(dr-cr)>.001});if(bad)return alert('توجد قيود مرحلة غير متوازنة داخل الفترة؛ أصلحها قبل الإقفال.');}if(p.status==='مفتوحة'&&old?.status==='مقفلة'&&fy.status==='مقفلة')return alert('لا يمكن فتح فترة تابعة لسنة مالية مقفلة.');}
  fy.periods=next;fy.periodCount=next.length;fy.periodMode='custom';save();closeModal();glSetupList('fiscalPeriods');
  });
 }
@@ -4770,7 +4772,7 @@ async function ofuqEndUserSession(){
  ofuqCurrentSessionId=null;sessionStorage.removeItem('ofuq_session_id');
 }
 async function displayUsersPage(){
- if(!isAdmin()&&!currentIsPlatformOwner){alert('هذه الشاشة متاحة لمالك المنصة ومدير النظام فقط.');return}
+ if(!canManageUsers()){alert('هذه الشاشة متاحة لمالك المنصة ومدير النظام غير المقيّد فقط.');return}
  const ws=currentIsPlatformOwner?(currentAdminWorkspaceId||currentAccess?.workspace_id):currentAccess?.workspace_id;
  if(!ws){alert('حدد المؤسسة الحالية أولاً لعرض جلساتها.');return}
  const prior=document.getElementById('displayUsersModal');if(prior)prior.remove();
@@ -4814,7 +4816,7 @@ async function displayUsersPage(){
 
 let iasReceiptAnalyticParties=[];
 let iasReceiptLines=[],iasReceiptCurrentId=null,iasReceiptCurrentStatus='draft',iasReceiptEditing=false,iasReceiptBranchId=null,iasReceiptRecords=[],iasReceiptCurrentIndex=-1,iasReceiptCurrentSnapshot=null;
-function iasReceiptCan(action){return currentIsPlatformOwner===true||isAdmin()||hasModuleAction('gl_operations',action)||hasModuleAction('accounting',action)||hasModuleAction('iasglt004',action)}
+function iasReceiptCan(action){return currentIsPlatformOwner===true||hasFullAdminAccess()||hasModuleAction('gl_operations',action)||hasModuleAction('accounting',action)||hasModuleAction('iasglt004',action)}
 function iasReceiptExit(){if(!window.__iasReceiptModalOpen)return;window.__iasReceiptExplicitExit=true;try{closeModal()}finally{window.__iasReceiptModalOpen=false;window.__iasReceiptExplicitExit=false}}
 function iasReceiptPage(){
  if(!iasReceiptCan('view')){alert('لا تملك صلاحية عرض سند القبض IASGLT004.');return}
@@ -5211,7 +5213,7 @@ async function iasReceiptMove(direction){
 /* IASGLT005: payment voucher — cloned from IASGLT004 with debit-side detail accounting. */
 let iasPaymentAnalyticParties=[];
 let iasPaymentLines=[],iasPaymentCurrentId=null,iasPaymentCurrentStatus='draft',iasPaymentEditing=false,iasPaymentBranchId=null,iasPaymentRecords=[],iasPaymentCurrentIndex=-1,iasPaymentCurrentSnapshot=null;
-function iasPaymentCan(action){return currentIsPlatformOwner===true||isAdmin()||hasModuleAction('cash_payment_voucher',action)||hasModuleAction('iasglt005',action)}
+function iasPaymentCan(action){return currentIsPlatformOwner===true||hasFullAdminAccess()||hasModuleAction('cash_payment_voucher',action)||hasModuleAction('iasglt005',action)}
 function iasPaymentExit(){if(!window.__iasPaymentModalOpen)return;window.__iasPaymentExplicitExit=true;try{closeModal()}finally{window.__iasPaymentModalOpen=false;window.__iasPaymentExplicitExit=false}}
 function iasPaymentPage(){
  if(!iasPaymentCan('view')){alert('لا تملك صلاحية عرض سند الصرف IASGLT005.');return}
@@ -5605,7 +5607,7 @@ async function iasPaymentMove(direction){
 }
 
 
-function showPage(p){if(window.__iasPaymentModalOpen&&p!=='payments'&&!window.__iasPaymentExplicitExit){console.error('[IASGLT005 BLOCKED NAVIGATION]',{function:'showPage',target:p});return}if(window.__iasReceiptModalOpen&&p!=='receipts'&&!window.__iasReceiptExplicitExit){console.error('[IASGLT004 BLOCKED NAVIGATION]',{function:'showPage',file:'refine-ui-pilot/index.html',reason:'attempted navigation while receipt modal is open',target:p,stack:new Error('IASGLT004 navigation guard').stack});return}if(window.__iasJournalModalOpen&&p!=='journal'&&!window.__iasJournalExplicitExit){console.error('[IASBLT001 BLOCKED NAVIGATION]',{function:'showPage',file:'refine-ui-pilot/index.html',line:3701,reason:'attempted navigation while journal modal is open',target:p,stack:new Error('IASBLT001 navigation guard').stack});return}if(p==='journal'){window.currentPage='journal';document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));journalPage().catch(err=>{const d=iasJournalDiagnostic(err,'showPage(journal):3701');iasJournalOpenError(err?.message||String(err),d);});return}if(p==='payments'&&!currentIsPlatformOwner&&!isAdmin()&&!hasModuleAction('cash_payment_voucher','view')&&!hasModuleAction('iasglt005','view') ){alert('لا تملك صلاحية عرض سند الصرف.');return}const required=PAGE_PERMISSION[p];if(required&&(!(currentIsPlatformOwner||hasPermission(required))||(!currentIsPlatformOwner&&['sales','purchases','stores','hr','assets','projects','manufacturing','backup','settings','accounting','reports'].includes(required)&&!hasModuleAction(required,'view')))){alert('ليس لديك صلاحية عرض هذه الوحدة. راجع مدير النظام.');return}if(p==='displayUsers'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));displayUsersPage();window.currentPage=p;return}if(p==='inventoryIssue'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));inventoryIssuePage();return}if(p==='glSetup'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));glSetupPage();window.currentPage=p;return}if(p==='stores'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));document.getElementById('pageTitle').textContent='إدارة المخازن';storesPage();window.currentPage=p;return}if(p==='users'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));document.getElementById('pageTitle').textContent='المستخدمون والصلاحيات';usersPage();window.currentPage=p;return}if(['settings','hr','assets','purchases','sales','projects','manufacturing'].includes(p)){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));operationalModulePage(p);window.currentPage=p;return}document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));const titles={home:'لوحة التحكم الرئيسية',accounts:'الدليل المحاسبي',cheques:'أوراق القبض والدفع والشيكات',banks:'الصناديق والبنوك',opening:'الأرصدة الافتتاحية',journal:'القيود اليومية',receipts:'سندات القبض',payments:'سندات الصرف',ledger:'الأستاذ وكشف الحساب',reports:'التقارير المالية',audit:'مراجعة وتدقيق البيانات',backup:'النسخ الاحتياطي والاستعادة'};document.getElementById('pageTitle').textContent=titles[p];({home:home,accounts:accountsPage,banks:banksPage,opening:openingPage,journal:journalPage,receipts:()=>iasReceiptPage(),payments:()=>iasPaymentPage(),cheques:chequePage,ledger:ledgerPage,reports:reportsPage,audit:auditPage,backup:backupPage}[p]||home)();window.currentPage=p}
+function showPage(p){if(window.__iasPaymentModalOpen&&p!=='payments'&&!window.__iasPaymentExplicitExit){console.error('[IASGLT005 BLOCKED NAVIGATION]',{function:'showPage',target:p});return}if(window.__iasReceiptModalOpen&&p!=='receipts'&&!window.__iasReceiptExplicitExit){console.error('[IASGLT004 BLOCKED NAVIGATION]',{function:'showPage',file:'refine-ui-pilot/index.html',reason:'attempted navigation while receipt modal is open',target:p,stack:new Error('IASGLT004 navigation guard').stack});return}if(window.__iasJournalModalOpen&&p!=='journal'&&!window.__iasJournalExplicitExit){console.error('[IASBLT001 BLOCKED NAVIGATION]',{function:'showPage',file:'refine-ui-pilot/index.html',line:3701,reason:'attempted navigation while journal modal is open',target:p,stack:new Error('IASBLT001 navigation guard').stack});return}if(p==='journal'){window.currentPage='journal';document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));journalPage().catch(err=>{const d=iasJournalDiagnostic(err,'showPage(journal):3701');iasJournalOpenError(err?.message||String(err),d);});return}if(p==='payments'&&!currentIsPlatformOwner&&!hasFullAdminAccess()&&!hasModuleAction('cash_payment_voucher','view')&&!hasModuleAction('iasglt005','view') ){alert('لا تملك صلاحية عرض سند الصرف.');return}const required=PAGE_PERMISSION[p];if(required&&(!(currentIsPlatformOwner||hasPermission(required))||(!currentIsPlatformOwner&&['sales','purchases','stores','hr','assets','projects','manufacturing','backup','settings','accounting','reports'].includes(required)&&!hasModuleAction(required,'view')))){alert('ليس لديك صلاحية عرض هذه الوحدة. راجع مدير النظام.');return}if(p==='displayUsers'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));displayUsersPage();window.currentPage=p;return}if(p==='inventoryIssue'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));inventoryIssuePage();return}if(p==='glSetup'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));glSetupPage();window.currentPage=p;return}if(p==='stores'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));document.getElementById('pageTitle').textContent='إدارة المخازن';storesPage();window.currentPage=p;return}if(p==='users'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));document.getElementById('pageTitle').textContent='المستخدمون والصلاحيات';usersPage();window.currentPage=p;return}if(['settings','hr','assets','purchases','sales','projects','manufacturing'].includes(p)){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));operationalModulePage(p);window.currentPage=p;return}document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));const titles={home:'لوحة التحكم الرئيسية',accounts:'الدليل المحاسبي',cheques:'أوراق القبض والدفع والشيكات',banks:'الصناديق والبنوك',opening:'الأرصدة الافتتاحية',journal:'القيود اليومية',receipts:'سندات القبض',payments:'سندات الصرف',ledger:'الأستاذ وكشف الحساب',reports:'التقارير المالية',audit:'مراجعة وتدقيق البيانات',backup:'النسخ الاحتياطي والاستعادة'};document.getElementById('pageTitle').textContent=titles[p];({home:home,accounts:accountsPage,banks:banksPage,opening:openingPage,journal:journalPage,receipts:()=>iasReceiptPage(),payments:()=>iasPaymentPage(),cheques:chequePage,ledger:ledgerPage,reports:reportsPage,audit:auditPage,backup:backupPage}[p]||home)();window.currentPage=p}
 
 /* Classic Onyx-style menu routing: each menu leaf opens its own focused screen. */
 function classicOperationalListPage(page,key,screenId){
@@ -5758,7 +5760,7 @@ document.getElementById('nav').addEventListener('click',e=>{
 },true);
 document.getElementById('nav').addEventListener('click',e=>{const b=e.target.closest('button[data-page]');if(b)classicMenuDispatch(b);});
 
-function home(){if(!isAdmin()){const metrics=[['فواتير المبيعات',hasPermission('sales')?(db.salesInvoices||[]).length:'—'],['فواتير المشتريات',hasPermission('purchases')?(db.purchaseInvoices||[]).length:'—'],['أصناف المخزون',hasPermission('stores')?(db.inventoryItems||[]).length:'—'],['المشاريع',hasPermission('projects')?(db.projects||[]).length:'—']];const links=[['sales','المبيعات'],['purchases','المشتريات'],['stores','المخازن'],['projects','المشاريع'],['hr','الموارد البشرية'],['assets','الأصول'],['manufacturing','المعامل والورش']].filter(([key])=>hasPermission(key)).map(([key,label])=>'<button onclick="showPage(\''+key+'\')">'+label+'</button>').join(' ');document.getElementById('view').innerHTML='<div class="cards">'+metrics.map(([label,value])=>'<div class="metric"><small>'+label+'</small><strong>'+value+'</strong></div>').join('')+'</div><div class="panel"><div class="panel-title">لوحة المتابعة التشغيلية</div><div class="panel-body"><p>تعرض هذه اللوحة بيانات الوحدات الممنوحة لهذا المستخدم فقط، ولا تعرض أرصدة أو قيوداً محاسبية غير متاحة له.</p><div class="actions">'+(links||'<span class="muted">لم تُمنح لك صلاحيات تشغيلية بعد.</span>')+'</div></div></div><div class="notice">بيانات الأستاذ العام والتقارير والتدقيق المالي محجوبة عن المستخدمين مؤقتاً حتى اكتمال فصل الصناديق وصلاحياتها.</div>';return}let dr=0,cr=0;db.journals.filter(j=>j.posted).forEach(j=>j.lines.forEach(l=>{dr+=+l.dr;cr+=+l.cr}));document.getElementById('view').innerHTML=`<div class="cards"><div class="metric"><small>عدد الحسابات</small><strong>${db.accounts.length}</strong></div><div class="metric"><small>القيود المرحلة</small><strong>${db.journals.filter(j=>j.posted).length}</strong></div><div class="metric"><small>إجمالي المدين المرحل</small><strong>${money(dr)}</strong></div><div class="metric"><small>إجمالي الدائن المرحل</small><strong>${money(cr)}</strong></div></div><div class="panel"><div class="panel-title">مركز المتابعة السريع</div><div class="panel-body split"><div><h3>العمليات المالية</h3><p>إدخال قيود اليومية وترحيلها، وإصدار سندات القبض والصرف وربطها بحسابات الصناديق والبنوك.</p><button class="primary" onclick="showPage('journal')">فتح القيود اليومية</button> <button onclick="showPage('receipts')">سند قبض</button> <button onclick="showPage('payments')">سند صرف</button></div><div><h3>التقارير والرقابة</h3><p>عرض ميزان المراجعة وكشف حساب الأستاذ، ومراجعة توازن القيود قبل الترحيل.</p><button onclick="showPage('reports')">عرض التقارير</button> <button onclick="showPage('accounts')">الدليل المحاسبي</button></div></div></div><div class="notice">تنبيه: تتم مزامنة الوحدات المفعّلة إلى قاعدة المؤسسة عند توفر الاتصال. تحقق من ظهور رسالة نجاح المزامنة قبل إغلاق الصفحة، واحتفظ بنسخة احتياطية مستقلة.</div><div class="panel"><div class="panel-title">آخر القيود</div><div class="tablewrap"><table><thead><tr><th>رقم القيد</th><th>التاريخ</th><th>البيان</th><th>الحالة</th><th>الإجمالي</th></tr></thead><tbody>${db.journals.slice(-6).reverse().map(j=>`<tr><td>${esc(j.no)}</td><td>${esc(j.date)}</td><td>${esc(j.memo)}</td><td><span class="tag ${j.posted?'ok':''}">${j.posted?'مرحّل':'غير مرحّل'}</span></td><td class="num">${money(j.total)}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">لا توجد قيود حتى الآن</td></tr>'}</tbody></table></div></div>`}
+function home(){if(!hasFullAdminAccess()){const metrics=[['فواتير المبيعات',hasPermission('sales')?(db.salesInvoices||[]).length:'—'],['فواتير المشتريات',hasPermission('purchases')?(db.purchaseInvoices||[]).length:'—'],['أصناف المخزون',hasPermission('stores')?(db.inventoryItems||[]).length:'—'],['المشاريع',hasPermission('projects')?(db.projects||[]).length:'—']];const links=[['sales','المبيعات'],['purchases','المشتريات'],['stores','المخازن'],['projects','المشاريع'],['hr','الموارد البشرية'],['assets','الأصول'],['manufacturing','المعامل والورش']].filter(([key])=>hasPermission(key)).map(([key,label])=>'<button onclick="showPage(\''+key+'\')">'+label+'</button>').join(' ');document.getElementById('view').innerHTML='<div class="cards">'+metrics.map(([label,value])=>'<div class="metric"><small>'+label+'</small><strong>'+value+'</strong></div>').join('')+'</div><div class="panel"><div class="panel-title">لوحة المتابعة التشغيلية</div><div class="panel-body"><p>تعرض هذه اللوحة بيانات الوحدات الممنوحة لهذا المستخدم فقط، ولا تعرض أرصدة أو قيوداً محاسبية غير متاحة له.</p><div class="actions">'+(links||'<span class="muted">لم تُمنح لك صلاحيات تشغيلية بعد.</span>')+'</div></div></div><div class="notice">بيانات الأستاذ العام والتقارير والتدقيق المالي محجوبة عن المستخدمين مؤقتاً حتى اكتمال فصل الصناديق وصلاحياتها.</div>';return}let dr=0,cr=0;db.journals.filter(j=>j.posted).forEach(j=>j.lines.forEach(l=>{dr+=+l.dr;cr+=+l.cr}));document.getElementById('view').innerHTML=`<div class="cards"><div class="metric"><small>عدد الحسابات</small><strong>${db.accounts.length}</strong></div><div class="metric"><small>القيود المرحلة</small><strong>${db.journals.filter(j=>j.posted).length}</strong></div><div class="metric"><small>إجمالي المدين المرحل</small><strong>${money(dr)}</strong></div><div class="metric"><small>إجمالي الدائن المرحل</small><strong>${money(cr)}</strong></div></div><div class="panel"><div class="panel-title">مركز المتابعة السريع</div><div class="panel-body split"><div><h3>العمليات المالية</h3><p>إدخال قيود اليومية وترحيلها، وإصدار سندات القبض والصرف وربطها بحسابات الصناديق والبنوك.</p><button class="primary" onclick="showPage('journal')">فتح القيود اليومية</button> <button onclick="showPage('receipts')">سند قبض</button> <button onclick="showPage('payments')">سند صرف</button></div><div><h3>التقارير والرقابة</h3><p>عرض ميزان المراجعة وكشف حساب الأستاذ، ومراجعة توازن القيود قبل الترحيل.</p><button onclick="showPage('reports')">عرض التقارير</button> <button onclick="showPage('accounts')">الدليل المحاسبي</button></div></div></div><div class="notice">تنبيه: تتم مزامنة الوحدات المفعّلة إلى قاعدة المؤسسة عند توفر الاتصال. تحقق من ظهور رسالة نجاح المزامنة قبل إغلاق الصفحة، واحتفظ بنسخة احتياطية مستقلة.</div><div class="panel"><div class="panel-title">آخر القيود</div><div class="tablewrap"><table><thead><tr><th>رقم القيد</th><th>التاريخ</th><th>البيان</th><th>الحالة</th><th>الإجمالي</th></tr></thead><tbody>${db.journals.slice(-6).reverse().map(j=>`<tr><td>${esc(j.no)}</td><td>${esc(j.date)}</td><td>${esc(j.memo)}</td><td><span class="tag ${j.posted?'ok':''}">${j.posted?'مرحّل':'غير مرحّل'}</span></td><td class="num">${money(j.total)}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">لا توجد قيود حتى الآن</td></tr>'}</tbody></table></div></div>`}
 let officialChartCache=null;
 async function loadOfficialChart(){
  if(officialChartCache)return officialChartCache;
@@ -5956,7 +5958,7 @@ async function printChartAccounts(){
  try{const {error}=await sb.from('erp_audit_log').insert({workspace_id:currentAccess?.workspace_id||null,branch_id:currentAccess?.branch_id||null,actor_id:currentUser?.id||null,action:'print',screen_key:'accounts',operation_type:'print',details:{screen:'الدليل المحاسبي',filtered:!!search,filter:search,printed_at:new Date().toISOString()}});if(error)console.warn('Chart print audit log unavailable:',error.message)}catch(e){console.warn('Chart print audit log unavailable:',e?.message||e)}
 }
 function chartCan(action){
- return isAdmin()||currentIsPlatformOwner===true||hasModuleAction('accounts',action)||hasModuleAction('accounting',action);
+ return hasFullAdminAccess()||currentIsPlatformOwner===true||hasModuleAction('accounts',action)||hasModuleAction('accounting',action);
 }
 function chartWindowBody(rows){
  const byCode=new Map(rows.map(a=>[String(a.code),a])),childrenByParent=new Map();
@@ -6170,7 +6172,7 @@ const screen=openVoucherModal({title:'قيود اليومية (IASBLT001)',modul
 }
 function iasJournalCalculator(){const raw=prompt('أدخل عملية حسابية:');if(raw===null)return;if(!/^[0-9+*/().% -]+$/.test(raw))return alert('صيغة غير صالحة.');try{const result=Function('"use strict";return ('+raw+')')();alert('الناتج: '+result)}catch(_){alert('تعذر حساب العملية.')}}
 function iasJournalHelp(){alert('جديد: مسودة جديدة. تعديل: للمسودة الحالية. حفظ: بعد توازن المدين والدائن. ترحيل: اعتماد القيد. إلغاء ترحيل: إنشاء قيد عكسي بسبب موثق.')}
-function iasJournalCan(action){return currentIsPlatformOwner===true||isAdmin()||hasModuleAction('gl_operations',action)||hasModuleAction('journal',action)||hasModuleAction('accounting',action)||hasModuleAction('iasblt001',action)}
+function iasJournalCan(action){return currentIsPlatformOwner===true||hasFullAdminAccess()||hasModuleAction('gl_operations',action)||hasModuleAction('journal',action)||hasModuleAction('accounting',action)||hasModuleAction('iasblt001',action)}
 function iasJournalSyncActions(){
  const st=window.__iasJournalState;if(!st)return;
  const e=st.current,mode=st.editorMode||'view',draft=!e||e.status==='draft',has=e&&!!e.id,posted=e?.status==='posted';
@@ -6632,7 +6634,7 @@ db.opening.forEach((o,i)=>{openDr+=Number(o.dr)||0;openCr+=Number(o.cr)||0;if(!l
  (db.stockMoves||[]).forEach(m=>{if(!db.inventoryItems.some(x=>x.id===m.itemId))issues.push({where:'حركة مخزنية '+m.id,problem:'الصنف المرتبط غير موجود'});if(!Number.isFinite(Number(m.qty))||Number(m.qty)<=0)issues.push({where:'حركة مخزنية '+m.id,problem:'كمية الحركة غير موجبة أو غير صالحة'});if(!m.date)issues.push({where:'حركة مخزنية '+m.id,problem:'تاريخ الحركة مفقود'})});
  (db.workOrders||[]).forEach(o=>{if(o.issued){const issue=db.journals.find(j=>j.id===o.issueJournalId&&j.posted),moves=(db.stockMoves||[]).filter(m=>m.sourceType==='productionIssue'&&m.sourceId===o.id);if(!issue)issues.push({where:'أمر الإنتاج '+o.code,problem:'قيد صرف المواد غير موجود أو غير مرحّل'});if(!moves.length)issues.push({where:'أمر الإنتاج '+o.code,problem:'حركات صرف المواد غير موجودة'});if(!Number.isFinite(Number(o.materialCost))||Number(o.materialCost)<=0)issues.push({where:'أمر الإنتاج '+o.code,problem:'تكلفة المواد تحت التشغيل غير صالحة'});}if(o.completed){const receipt=db.journals.find(j=>j.id===o.receiptJournalId&&j.posted),moves=(db.stockMoves||[]).filter(m=>m.sourceType==='productionReceipt'&&m.sourceId===o.id);if(!receipt)issues.push({where:'أمر الإنتاج '+o.code,problem:'قيد استلام المنتج التام غير موجود أو غير مرحّل'});if(!moves.length)issues.push({where:'أمر الإنتاج '+o.code,problem:'حركة استلام المنتج التام غير موجودة'});}});
  document.getElementById('view').innerHTML=`<div class="cards"><div class="metric"><small>عدد القيود</small><strong>${db.journals.length}</strong></div><div class="metric"><small>الأرصدة الافتتاحية</small><strong>${db.opening.length}</strong></div><div class="metric"><small>السندات</small><strong>${db.cash.length}</strong></div><div class="metric"><small>الملاحظات المكتشفة</small><strong>${issues.length}</strong></div></div><div class="panel"><div class="panel-title">نتيجة فحص سلامة البيانات</div><div class="panel-body"><p><span class="tag ${issues.length?'bad':'ok'}">${issues.length?'توجد ملاحظات تحتاج إلى مراجعة':'لم يتم العثور على مخالفات ضمن الفحوصات المتاحة'}</span></p><div class="notice">هذه أداة فحص أولي للاتساق وليست بديلاً عن التدقيق المحاسبي أو مراجعة المستندات الأصلية. لا تقوم بتعديل البيانات تلقائياً.</div><div class="tablewrap"><table><thead><tr><th>الموضع</th><th>الملاحظة</th></tr></thead><tbody>${issues.map(x=>`<tr><td>${esc(x.where)}</td><td>${esc(x.problem)}</td></tr>`).join('')||'<tr><td colspan="2" class="empty">لا توجد ملاحظات وفق الفحوصات الحالية</td></tr>'}</tbody></table></div><p class="no-print"><button onclick="showPage('reports')">فتح ميزان المراجعة</button> <button onclick="showPage('backup')">إنشاء نسخة احتياطية</button></p></div></div>`}
-function backupPage(){document.getElementById('view').innerHTML=`<div class="panel"><div class="panel-title">النسخ الاحتياطي واستعادة البيانات</div><div class="panel-body"><p>نسخة محلية من بيانات الحساب الحالي، تشمل السجلات المتاحة لهذا الحساب على هذا الجهاز.</p><button class="primary" onclick="backup()">تنزيل نسخة احتياطية محلية JSON</button> ${isAdmin()?'<button onclick="backupCloud()">تنزيل نسخة المؤسسة من الخادم</button><hr><div class="field"><label>استعادة نسخة JSON محلية</label><input type="file" id="restoreFile" accept=".json,application/json"></div><p><button onclick="restore()">استعادة البيانات من الملف</button></p><div class="notice">الاستعادة تستبدل بيانات المؤسسة الحالية بعد التحقق من الملف. نسخة المؤسسة من الخادم متاحة للمدير فقط. احفظ النسخ في مكان آمن.</div><hr><button class="danger" onclick="resetData()">إعادة ضبط بيانات هذا الحساب محلياً</button>':'<div class="notice">التنزيل المحلي متاح لبيانات الصلاحيات الحالية فقط. استعادة بيانات المؤسسة وإعادة ضبطها محجوبتان عن المستخدمين.</div>'}</div></div>`}
+function backupPage(){document.getElementById('view').innerHTML=`<div class="panel"><div class="panel-title">النسخ الاحتياطي واستعادة البيانات</div><div class="panel-body"><p>نسخة محلية من بيانات الحساب الحالي، تشمل السجلات المتاحة لهذا الحساب على هذا الجهاز.</p><button class="primary" onclick="backup()">تنزيل نسخة احتياطية محلية JSON</button> ${hasFullAdminAccess()?'<button onclick="backupCloud()">تنزيل نسخة المؤسسة من الخادم</button><hr><div class="field"><label>استعادة نسخة JSON محلية</label><input type="file" id="restoreFile" accept=".json,application/json"></div><p><button onclick="restore()">استعادة البيانات من الملف</button></p><div class="notice">الاستعادة تستبدل بيانات المؤسسة الحالية بعد التحقق من الملف. نسخة المؤسسة من الخادم متاحة للمدير فقط. احفظ النسخ في مكان آمن.</div><hr><button class="danger" onclick="resetData()">إعادة ضبط بيانات هذا الحساب محلياً</button>':'<div class="notice">التنزيل المحلي متاح لبيانات الصلاحيات الحالية فقط. استعادة بيانات المؤسسة وإعادة ضبطها محجوبتان عن المستخدمين.</div>'}</div></div>`}
 function backup(){let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='ofuq-erp-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(a.href)}
 function validateBackupData(x){
  if(!x||typeof x!=='object'||!Array.isArray(x.accounts)||!Array.isArray(x.journals)||!Array.isArray(x.opening)||!Array.isArray(x.cash))return 'بنية الملف الأساسية غير مكتملة.';
@@ -6653,11 +6655,11 @@ function validateBackupData(x){
  return '';
 }
 function restore(){
- if(!isAdmin())return alert('استعادة نسخة البيانات تتطلب صلاحية المدير؛ لتجنب استبدال بيانات المؤسسة من حساب غير مخول.');
+ if(!hasFullAdminAccess())return alert('استعادة نسخة البيانات تتطلب صلاحية المدير؛ لتجنب استبدال بيانات المؤسسة من حساب غير مخول.');
  const f=document.getElementById('restoreFile')?.files?.[0];if(!f)return alert('اختر ملف النسخة الاحتياطية');
  const r=new FileReader();r.onload=()=>{try{const x=JSON.parse(r.result),error=validateBackupData(x);if(error)throw new Error(error);if(confirm('سيتم استبدال بيانات المؤسسة الحالية بعد التحقق من الحسابات والقيود المرحّلة. هل تريد المتابعة؟')){db={...fresh(),...x};save();showPage('home')}}catch(e){alert('تعذر استعادة النسخة: '+(e.message||'الملف غير صالح')+'. لم تتغير بياناتك الحالية.')}};r.readAsText(f)
 }
-function resetData(){if(!isAdmin())return alert('إعادة ضبط بيانات المؤسسة تتطلب صلاحية المدير.');if(confirm('سيتم مسح النسخة المحلية على هذا الجهاز فقط. لن يتم حذف بيانات المؤسسة من الخادم. أنشئ نسخة احتياطية محلية أولاً. هل تريد المتابعة؟')){const wasReady=cloudReady;cloudReady=false;db=fresh();localStorage.setItem(KEY,JSON.stringify(db));cloudReady=wasReady;showPage('home');const status=document.getElementById('status');if(status)status.textContent='تمت إعادة ضبط النسخة المحلية فقط؛ بيانات الخادم لم تتغير. أعد تحميل بيانات المؤسسة عند الحاجة.'}}
+function resetData(){if(!hasFullAdminAccess())return alert('إعادة ضبط بيانات المؤسسة تتطلب صلاحية المدير.');if(confirm('سيتم مسح النسخة المحلية على هذا الجهاز فقط. لن يتم حذف بيانات المؤسسة من الخادم. أنشئ نسخة احتياطية محلية أولاً. هل تريد المتابعة؟')){const wasReady=cloudReady;cloudReady=false;db=fresh();localStorage.setItem(KEY,JSON.stringify(db));cloudReady=wasReady;showPage('home');const status=document.getElementById('status');if(status)status.textContent='تمت إعادة ضبط النسخة المحلية فقط؛ بيانات الخادم لم تتغير. أعد تحميل بيانات المؤسسة عند الحاجة.'}}
 function exportAccounts(){if(!chartCan('export'))return alert('لا تملك صلاحية تصدير الدليل المحاسبي.');const cols=['رقم الحساب','العملة','اسم الحساب','الاسم الاجنبي','الحساب الرئيسي','المستوى','النوع','نوع التقرير','المجموعة','طبيعة الحساب'];const rows=db.accounts.map(a=>[a.code,a.currencyRaw||a.currency||'Ry',a.name,a.englishName||'',a.parent,a.level,a.typeCode,a.reportCode,a.group,a.natureCode]);const csv=[cols,...rows].map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\\n');const blob=new Blob(['\\ufeff'+csv],{type:'text/csv;charset=utf-8'}),link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='noble-chart-of-accounts.csv';link.click();URL.revokeObjectURL(link.href)}
 function val(id){return document.getElementById(id)?.value||''}
 window.__ofuqFullScreenStack=window.__ofuqFullScreenStack||[];
@@ -6694,7 +6696,7 @@ window.iasJournalExit=()=>{window.__iasJournalExplicitExit=true;try{closeModal()
 })();
 
 async function backupCloud(){
- if(!isAdmin())return alert('هذه العملية للمدير فقط.');
+ if(!hasFullAdminAccess())return alert('هذه العملية للمدير فقط.');
  const {data,error}=await sb.from('erp_module_data').select('workspace_id,module_key,payload,updated_at').eq('workspace_id',currentAccess.workspace_id);
  if(error)return alert('تعذر تنزيل نسخة المؤسسة: '+error.message);
  const pack={system:'Ofuq ERP',type:'cloud-workspace-backup',createdAt:new Date().toISOString(),workspaceId:currentAccess.workspace_id,modules:data||[]};
@@ -6702,7 +6704,7 @@ async function backupCloud(){
  a.href=URL.createObjectURL(blob);a.download='ofuq-workspace-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(a.href);
 }
 async function auditPage(){
- if(!isAdmin()){document.getElementById('view').innerHTML='<div class="notice">التدقيق الشامل وسجل التدقيق المركزي متاحان للمدير فقط حالياً؛ فحوصات المستخدم العادي ستكون جزئية لأن البيانات المحاسبية المركزية محجوبة.</div>';return}
+ if(!hasFullAdminAccess()){document.getElementById('view').innerHTML='<div class="notice">التدقيق الشامل وسجل التدقيق المركزي متاحان للمدير فقط حالياً؛ فحوصات المستخدم العادي ستكون جزئية لأن البيانات المحاسبية المركزية محجوبة.</div>';return}
  localAuditPage();
  const {data,error}=await sb.from('erp_audit_log').select('actor_id,action,details,created_at').order('created_at',{ascending:false}).limit(100);
  const html=error?'<div class="notice">تعذر قراءة سجل التدقيق المركزي: '+esc(error.message)+'</div>':'<div class="panel"><div class="panel-title">سجل التدقيق المركزي — آخر 100 حدث</div><div class="tablewrap"><table><thead><tr><th>التاريخ</th><th>المستخدم</th><th>العملية</th><th>التفاصيل</th></tr></thead><tbody>'+(data||[]).map(x=>'<tr><td>'+esc(new Date(x.created_at).toLocaleString('ar'))+'</td><td dir="ltr">'+esc(x.actor_id)+'</td><td>'+esc(x.action)+'</td><td>'+esc(JSON.stringify(x.details||{}))+'</td></tr>').join('')||'<tr><td colspan="4" class="empty">لا توجد أحداث مسجلة حتى الآن</td></tr>'+'</tbody></table></div></div>';
@@ -6711,7 +6713,7 @@ async function auditPage(){
 
 document.getElementById('today').textContent=new Date().toLocaleDateString('ar-YE',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
 async function loadAccess(user){
- const {data,error}=await sb.from('erp_user_access').select('role,permissions,workspace_id,is_active,group_id,user_no,branch_id').eq('user_id',user.id).single();
+ const {data,error}=await sb.from('erp_user_access').select('role,permissions,permissions_enforced,workspace_id,is_active,group_id,user_no,branch_id').eq('user_id',user.id).single();
  if(error||!data)throw new Error('هذا الحساب غير مضاف إلى نظام أفق. اطلب من المدير تفعيل حسابك.');
  if(data.is_active===false)throw new Error('هذا الحساب موقوف. راجع مدير النظام لإعادة تفعيله.');
  if(!data.workspace_id)throw new Error('حسابك غير مرتبط بمؤسسة. راجع مدير النظام.');
@@ -6731,7 +6733,7 @@ async function enterApp(user,year){
  window.currentFiscalYear=year;
  document.body.classList.add('authenticated');document.body.classList.remove('logged-out');
  document.getElementById('loginScreen').style.display='none';
- document.getElementById('status').textContent='المستخدم '+(currentIsPlatformOwner?'مالك المنصة':(user.email||user.phone||user.id))+' — السنة '+year+(isAdmin()?' — مدير النظام':'');
+ document.getElementById('status').textContent='المستخدم '+(currentIsPlatformOwner?'مالك المنصة':(user.email||user.phone||user.id))+' — السنة '+year+(currentAccess?.role==='admin'?' — مدير النظام':'');
  showPage('home');
  window.enterApp=enterApp;
  window.dispatchEvent(new Event('ofuq:app-ready'));
@@ -6910,7 +6912,7 @@ function erpPermissionMatrix(values={},kind='editperm',excludeScreens=[]){
 }
 function usersPage(){
  return (async()=>{
- if(!isAdmin()){document.getElementById('view').innerHTML='<div class="notice">هذه الصفحة للمدير فقط.</div>';return}
+ if(!canManageUsers()){document.getElementById('view').innerHTML='<div class="notice">هذه الصفحة للمدير غير المقيّد أو مالك المنصة فقط.</div>';return}
  const {data,error}=await sb.functions.invoke('erp-admin-users',{body:{action:'list_users',workspace_id:currentIsPlatformOwner?currentAdminWorkspaceId:undefined}});
  if(error){document.getElementById('view').innerHTML='<div class="notice">تعذر تحميل المستخدمين: '+esc(error.message)+'</div>';return}
  const users=data?.users||[];
@@ -7115,7 +7117,7 @@ async function userGroupsPage(){
  document.body.classList.add('user-groups-route');
  document.getElementById('pageTitle').textContent='01 — مجموعة المستخدمين';
  const routeHead='<div class="ug-route-head"><button type="button" class="primary" onclick="userGroupsBack()">↩ رجوع إلى القائمة الرئيسية</button><strong>إدارة النظام / 01 — مجموعة المستخدمين</strong></div>';
- if(!isAdmin()){host.innerHTML=routeHead+'<div class="notice">هذه الشاشة للمالك أو المدير المخوّل فقط.</div>';return}
+ if(!hasFullAdminAccess()){host.innerHTML=routeHead+'<div class="notice">هذه الشاشة للمالك أو المدير المخوّل فقط.</div>';return}
  host.innerHTML=routeHead+'<div class="notice">جارٍ تحميل مجموعات المستخدمين…</div>';
  const {data,error}=await sb.functions.invoke('erp-admin-users',{body:{action:'list_groups',workspace_id:currentIsPlatformOwner?currentAdminWorkspaceId:undefined}});
  if(error||data?.error){host.innerHTML=routeHead+'<div class="notice">تعذر تحميل المجموعات: '+esc(data?.error||error?.message||'')+'</div>';return}
@@ -7819,7 +7821,7 @@ body.iasinvt003-route .gl-inventory-issue{height:100dvh!important;min-height:0!i
 @media(max-width:700px){body.iasinvt003-route .gl-inventory-issue .gl-classic-head{grid-template-columns:1fr!important;min-height:0!important;gap:4px!important}body.iasinvt003-route .gl-inventory-issue .gl-classic-head-title{grid-column:1!important;grid-row:1!important}body.iasinvt003-route .gl-inventory-issue .gl-classic-head-meta{grid-column:1!important;grid-row:auto!important}body.iasinvt003-route .gl-inventory-issue .gl-classic-work{grid-template-columns:52px minmax(0,1fr)!important}body.iasinvt003-route .gl-inventory-issue .gl-classic-side{width:52px!important;min-width:52px!important}}
 </style>
 <script>
-function inventoryIssueCan(p){const keys=['stock_issue_view','stock_issue_create','stock_issue_edit','stock_issue_delete','stock_issue_print','stock_issue_post','stock_issue_unpost'];return isAdmin()||currentAccess?.permissions?.[p]===true||(['stock_issue_view','stock_issue_create','stock_issue_edit','stock_issue_delete','stock_issue_print'].includes(p)&&!keys.some(k=>Object.prototype.hasOwnProperty.call(currentAccess?.permissions||{},k))&&currentAccess?.permissions?.stores===true)}
+function inventoryIssueCan(p){const keys=['stock_issue_view','stock_issue_create','stock_issue_edit','stock_issue_delete','stock_issue_print','stock_issue_post','stock_issue_unpost'];return hasFullAdminAccess()||currentAccess?.permissions?.[p]===true||(['stock_issue_view','stock_issue_create','stock_issue_edit','stock_issue_delete','stock_issue_print'].includes(p)&&currentAccess?.permissions_enforced!==true&&!keys.some(k=>Object.prototype.hasOwnProperty.call(currentAccess?.permissions||{},k))&&currentAccess?.permissions?.stores===true)}
 (function(){
  const prefix='#/inventory/issue-vouchers';
 
@@ -7955,7 +7957,7 @@ body.iasadm005-route #view .iasadm005-context button:hover{background:#e5f0f8}
  function showMessage(message){const host=root();host.innerHTML=head()+'<div class="notice">'+safe(message)+'</div>';bindBack()}
  function closeRoute(){document.body.classList.remove('iasadm005-route');opening=false;selectionVersion++}
  function back(){closeRoute();location.hash='';selectedUserId=null;permissionData=null;if(typeof showPage==='function')showPage('home')}
- function isAuthorized(){return !!currentUser&&(currentIsPlatformOwner||currentAccess?.role==='admin')}
+ function isAuthorized(){return !!currentUser&&canManageUsers()}
  async function open(){
   if(location.hash!==route){closeRoute();return}
   if(opening)return;
