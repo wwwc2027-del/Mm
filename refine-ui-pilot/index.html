@@ -5693,9 +5693,9 @@ function classicUnavailableScreen(title,screenId,reason){
 }
 function classicMenuDispatch(button){
  if(!button)return;
- // The help-menu home item is a direct dashboard action, not a module placeholder.
+ // The help-menu home item opens the dashboard directly.
  if(button.dataset.page==='home')return showPage('home');
- // Honor explicit report/support module keys before label-based legacy routing.
+ // Honor explicit report and administration destinations before legacy label routing.
  if(['reports','audit','backup','opening','banks','cheques','ledger'].includes(button.dataset.page))return showPage(button.dataset.page);
  if(button.dataset.page==='userGroups'){location.hash='#/admin/user-groups';return}
  // Route every receipt voucher menu entry directly to its dedicated modal, regardless of its parent module or label suffix.
@@ -5774,7 +5774,7 @@ function classicMenuDispatch(button){
 }
 function classicUnavailableMenuPage(label,page){
  if(page==='home')return showPage('home');
- const allowed=['home','settings','users','accounts','banks','opening','journal','receipts','payments','cheques','ledger','reports','audit','backup','stores','purchases','sales','hr','assets','projects','manufacturing'];
+ const allowed=['settings','users','accounts','banks','opening','journal','receipts','payments','cheques','ledger','reports','audit','backup','stores','purchases','sales','hr','assets','projects','manufacturing'];
  if(!allowed.includes(page))return alert('تعذر تحديد الوحدة المرتبطة بهذه الشاشة.');
  if(!hasPermission(page))return alert('ليس لديك صلاحية الوصول إلى هذه الشاشة.');
  document.getElementById('pageTitle').textContent=label;
