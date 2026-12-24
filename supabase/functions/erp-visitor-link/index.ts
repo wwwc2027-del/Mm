@@ -31,7 +31,7 @@ Deno.serve(async(req:Request)=>{
   const {data:owner,error:ownerError}=await admin.from("erp_platform_control").select("owner_user_id").eq("singleton",true).maybeSingle();
   if(ownerError||!owner?.owner_user_id)return reply(req,503,{error:"OWNER_NOT_CONFIGURED"});
   if(userData.user.id!==owner.owner_user_id)return reply(req,403,{error:"OWNER_ONLY"});
-  const token=randomToken(),tokenHash=await hash(token),expires=new Date(Date.now()+7*24*60*60*1000).toISOString();
+  const token=randomToken(),tokenHash=await hash(token),expires=new Date(Date.now()+24*60*60*1000).toISOString();
   const {error}=await admin.from("erp_visitor_links").insert({token_hash:tokenHash,expires_at:expires});
   if(error)return reply(req,500,{error:"LINK_CREATE_FAILED"});
   return reply(req,200,{success:true,url:"https://ofuq-erp.onrender.com/visitor.html?t="+token,expires_at:expires});
