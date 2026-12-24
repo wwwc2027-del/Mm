@@ -632,3 +632,70 @@ begin
 end;
 $function$
 ;
+
+
+-- Workspace-scoped RLS gate for legacy policies that checked role='admin' directly.
+create or replace function private.erp_is_unrestricted_admin(p_workspace_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path to ''
+as $function$
+  select private.erp_is_platform_owner()
+    or exists (
+      select 1
+      from public.erp_user_access a
+      where a.user_id = (select auth.uid())
+        and a.workspace_id = p_workspace_id
+        and a.role = 'admin'
+        and a.is_active is distinct from false
+        and a.permissions_enforced is not true
+    );
+$function$;
+
+drop policy if exists erp_branches_admin_all on public.erp_branches;
+create policy erp_branches_admin_all on public.erp_branches
+for all using (private.erp_is_unrestricted_admin(workspace_id))
+with check (private.erp_is_unrestricted_admin(workspace_id));
+
+drop policy if exists erp_companies_admin_all on public.erp_companies;
+create policy erp_companies_admin_all on public.erp_companies
+for all using (private.erp_is_unrestricted_admin(workspace_id))
+with check (private.erp_is_unrestricted_admin(workspace_id));
+
+drop policy if exists erp_group_screen_permissions_admin_all on public.erp_group_screen_permissions;
+create policy erp_group_screen_permissions_admin_all on public.erp_group_screen_permissions
+for all using (private.erp_is_unrestricted_admin(workspace_id))
+with check (private.erp_is_unrestricted_admin(workspace_id));
+
+drop policy if exists erp_user_account_scope_admin_all on public.erp_user_account_scope;
+create policy erp_user_account_scope_admin_all on public.erp_user_account_scope
+for all using (private.erp_is_unrestricted_admin(workspace_id))
+with check (private.erp_is_unrestricted_admin(workspace_id));
+
+drop policy if exists erp_user_operation_permissions_admin_all on public.erp_user_operation_permissions;
+create policy erp_user_operation_permissions_admin_all on public.erp_user_operation_permissions
+for all using (private.erp_is_unrestricted_admin(workspace_id))
+with check (private.erp_is_unrestricted_admin(workspace_id));
+
+drop policy if exists erp_user_party_scope_admin_all on public.erp_user_party_scope;
+create policy erp_user_party_scope_admin_all on public.erp_user_party_scope
+for all using (private.erp_is_unrestricted_admin(workspace_id))
+with check (private.erp_is_unrestricted_admin(workspace_id));
+
+drop policy if exists erp_user_permission_overrides_admin_select on public.erp_user_permission_overrides;
+create policy erp_user_permission_overrides_admin_select on public.erp_user_permission_overrides
+for select using (private.erp_is_unrestricted_admin(workspace_id));
+
+drop policy if exists erp_user_screen_permissions_admin_select on public.erp_user_screen_permissions;
+create policy erp_user_screen_permissions_admin_select on public.erp_user_screen_permissions
+for select using (private.erp_is_unrestricted_admin(workspace_id));
+
+drop policy if exists erp_user_sessions_select_scoped on public.erp_user_sessions;
+create policy erp_user_sessions_select_scoped on public.erp_user_sessions
+for select using (
+  user_id = (select auth.uid())
+  or private.erp_is_platform_owner()
+  or private.erp_is_unrestricted_admin(workspace_id)
+);
