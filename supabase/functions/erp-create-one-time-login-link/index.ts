@@ -10,7 +10,7 @@ const corsHeaders = (req: Request) => ({
   "Vary": "Origin",
 });
 const json = (req: Request, body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders(req), "Content-Type": "application/json" } });
+  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders(req), "Content-Type": "application/json", "Cache-Control": "no-store, private" } });
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(req) });
@@ -44,7 +44,7 @@ Deno.serve(async (req: Request) => {
     .eq("user_no", 1004).limit(2);
   if (targetError || !targets || targets.length !== 1) return json(req, { error: "TARGET_USER_NOT_UNIQUE_OR_NOT_FOUND" }, 404);
   const target = targets[0];
-  if (target.user_id === control.owner_user_id || target.is_active === false || !target.workspace_id)
+  if (target.user_id === control.owner_user_id || target.is_active !== true || !target.workspace_id)
     return json(req, { error: "TARGET_USER_INACTIVE_OR_PROTECTED" }, 403);
 
   const { data: targetAuth, error: targetAuthError } = await admin.auth.admin.getUserById(target.user_id);
