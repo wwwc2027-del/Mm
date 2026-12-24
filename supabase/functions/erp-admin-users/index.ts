@@ -55,6 +55,23 @@ Deno.serve(async (req: Request) => {
 
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
+  // Keep the server allowlist synchronized with the authoritative active
+  // permission catalog. Preserve legacy aliases while accepting every active
+  // screen/action key shown by IASADM005.
+  const { data: catalogRows, error: catalogError } = await admin
+    .from("erp_screen_permission_catalog")
+    .select("permission_key")
+    .eq("is_active", true);
+  if (catalogError || !catalogRows) {
+    console.error("erp-admin-users permission catalog lookup failed", catalogError?.message);
+    return json(req, { error: "PERMISSION_CATALOG_UNAVAILABLE" }, 503);
+  }
+  for (const row of catalogRows) {
+    if (typeof row.permission_key === "string" && row.permission_key.length > 0) {
+      allowedPermissionKeys.add(row.permission_key);
+    }
+  }
+
   // Prefer the caller's explicit administrator access row. The workspace-owner
   // lookup can be denied by workspace RLS even when the caller has a valid
   // administrator access row, so it must not block this normal path.
