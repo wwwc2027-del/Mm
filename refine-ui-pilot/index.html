@@ -6915,7 +6915,26 @@ function erpPermissionMatrix(values={},kind='editperm',excludeScreens=[]){
 /* Dedicated screen: create and activate user accounts only.
    Permissions, groups, audit and company licensing remain in their own screens. */
 async function createActivateUsersPage(){
- const host=document.getElementById('view');
+ if(!canManageUsers()){alert('هذه الشاشة متاحة لمالك المنصة ومدير النظام غير المقيّد فقط.');return}
+ let shell=window.__acuModalShell;
+ if(!shell||!shell.isConnected){
+  const m=inventoryIssueMeta();
+  shell=openVoucherModal({
+   title:'إدارة النظام / إنشاء وتفعيل المستخدمين',
+   moduleTitle:'إدارة النظام',
+   documentTitle:'إنشاء وتفعيل المستخدمين',
+   context:{branch:currentAccess?.branch_name||m.branch||'—',year:currentAccess?.fiscal_year||m.year||new Date().getFullYear(),date:m.date||new Date().toLocaleDateString('ar'),user:currentUser?.email||currentAccess?.user_no||'المستخدم الحالي'},
+   content:'<div class="notice">جارٍ تحميل حسابات المستخدمين والفروع…</div>',
+   actions:'<button type="button" onclick="closeModal()">إغلاق الشاشة</button>',
+   screenClass:'acu-create-activate-screen',
+   modal:true
+  });
+  if(!shell)return;
+  window.__acuModalShell=shell;
+ }
+ const host=shell.querySelector('.gl-classic-content');
+ if(!host)return;
+ document.body.classList.add('create-activate-users-route');
  document.body.classList.add('create-activate-users-route');
  document.getElementById('pageTitle').textContent='إنشاء وتفعيل المستخدمين';
  if(!canManageUsers()){
