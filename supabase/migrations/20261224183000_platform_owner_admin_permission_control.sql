@@ -105,6 +105,11 @@ begin
 end;
 $function$;
 
+-- Permission writes must go through the authenticated Edge Function, which derives
+-- the actor from the verified JWT. Do not expose the SECURITY DEFINER RPC directly.
+revoke execute on function public.erp_save_user_permissions(uuid,uuid,uuid,jsonb,jsonb) from public, anon, authenticated;
+grant execute on function public.erp_save_user_permissions(uuid,uuid,uuid,jsonb,jsonb) to service_role;
+
 -- Keep the owner/admin list of permission rows scoped to full administrators;
 -- each account can always read its own effective screen-permission rows.
 drop policy if exists erp_user_screen_permissions_admin_select on public.erp_user_screen_permissions;
