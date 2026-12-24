@@ -111,7 +111,9 @@ body{margin:0;min-height:100vh;background:#e9eef2}
  const params=new URLSearchParams(location.hash.slice(1));
  const token=params.get('t');
  const endpoint='https://yxmgswnywqimaekfsbhe.supabase.co/functions/v1/erp-visitor-link';
- const count=document.getElementById('visitorCount');\n const year=document.getElementById('loginYear');\n for(let y=2020;y<=2035;y++){const option=document.createElement('option');option.value=String(y);option.textContent=String(y);if(y===new Date().getFullYear())option.selected=true;year.appendChild(option)}
+ const count=document.getElementById('visitorCount');
+ const year=document.getElementById('loginYear');
+ for(let y=2020;y<=2035;y++){const option=document.createElement('option');option.value=String(y);option.textContent=String(y);if(y===new Date().getFullYear())option.selected=true;year.appendChild(option)}
  const expired=document.getElementById('visitorExpired');
  const screen=document.getElementById('loginScreen');
  let endAt=0, timer=0;
@@ -119,7 +121,8 @@ body{margin:0;min-height:100vh;background:#e9eef2}
  async function start(){
   if(!token||token.length>200){finish();return}
   let claimSecret='';
-  try{claimSecret=sessionStorage.getItem('ofuqVisitorClaim')||''}catch{}\n  history.replaceState(null,'',location.pathname);
+  try{claimSecret=sessionStorage.getItem('ofuqVisitorClaim')||''}catch{}
+  history.replaceState(null,'',location.pathname);
   try{
    const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'claim',token,claim_secret:claimSecret||null}),cache:'no-store',credentials:'omit'});
    const data=await res.json();
