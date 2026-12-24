@@ -6136,8 +6136,9 @@ function iasJournalDiagnostic(err,source='journalPage'){
 }
 function iasJournalOpenError(message,diagnostic=null){
  const d=diagnostic||iasJournalDiagnostic(new Error(String(message||'Unknown journal error')),'iasJournalOpenError');
- const detail='الدالة: '+d.function+' | الملف/السطر: '+d.frame+' | كود الخطأ: '+d.code+' | التفاصيل: '+d.message;
- return openVoucherModal({title:'قيود اليومية (IASBLT001)',moduleTitle:'الأستاذ العام',documentTitle:'قيود اليومية (IASBLT001)',compactHeader:true,content:'<div class="notice" role="alert" style="margin:18px;padding:16px;border:1px solid #b85c52;background:#fff3f1;color:#7b211b"><strong>تعذر تحميل شاشة القيود اليومية — لم يتم تسجيل الخروج</strong><p>'+esc(message||'خطأ غير معروف')+'</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px">'+esc(detail)+'</pre><button type="button" onclick="journalPage()">إعادة المحاولة</button></div>',actions:'<button type="button" onclick="iasJournalExit()">خروج</button>',screenClass:'ias-journal-screen',modal:true});
+ // Keep diagnostics out of the user interface; only the generic message is rendered.
+ console.error('[IASBLT001 INTERNAL DIAGNOSTIC]',d);
+ return openVoucherModal({title:'قيود اليومية (IASBLT001)',moduleTitle:'الأستاذ العام',documentTitle:'قيود اليومية (IASBLT001)',compactHeader:true,content:'<div class="notice" role="alert" style="margin:18px;padding:16px;border:1px solid #b85c52;background:#fff3f1;color:#7b211b"><strong>تعذر فتح الشاشة</strong><p>لا تملك الصلاحية اللازمة أو تعذر تحميل الشاشة. يرجى التواصل مع مسؤول النظام.</p><button type="button" onclick="journalPage()">إعادة المحاولة</button></div>',actions:'<button type="button" onclick="iasJournalExit()">خروج</button>',screenClass:'ias-journal-screen',modal:true});
 }
 async function journalPage(){
  if(!iasJournalCan('view')){iasJournalOpenError('لا تملك صلاحية عرض قيود اليومية.');return}
