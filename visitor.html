@@ -108,10 +108,10 @@ body{margin:0;min-height:100vh;background:#e9eef2}
 <section class="login-screen" id="loginScreen"><div class="login-card"><div class="login-top"><h2>مركز أفق — نظام أونكس برو ERP</h2><small>نظام الإدارة المالية والإدارية المتكامل</small></div><div class="login-content"><div class="login-brand"><div><strong>ONYX Pro</strong><br><span>ERP Solutions</span><p>حلول إدارة وتنظيم الموارد</p></div></div><div><div class="login-fields"><div class="field"><label for="loginYear">السنة</label><select id="loginYear"></select></div><div class="field"><label for="loginLang">اللغة</label><select id="loginLang"><option value="ar">1 — عربي</option><option value="en">2 — English</option></select></div><div class="field"><label for="loginCompany">الوحدة المحاسبية</label><select id="loginCompany"><option value="1">1 — مركز أفق</option></select></div><div class="field"><label for="loginUser">البريد الإلكتروني</label><input id="loginUser" type="email" dir="ltr" placeholder="name@example.com" autocomplete="username"></div><div class="field"><label for="loginBranch">رقم الفرع</label><select id="loginBranch"><option value="1">1 — الفرع الرئيسي</option></select></div><div class="field"><label for="loginCompanyName">الشركة</label><select id="loginCompanyName"><option value="1">1 — مركز أفق للاستشارات والإدارة</option></select></div><div class="field"><label for="loginPassword">كلمة المرور</label><input id="loginPassword" type="password" placeholder="أدخل كلمة المرور" autocomplete="current-password"></div></div><div class="login-error" id="loginError"></div><div class="login-actions"><button class="primary" type="button" disabled aria-disabled="true">موافق</button><button type="button" disabled>مسح</button></div><p class="muted" style="text-align:center">تسجيل دخول آمن عبر حساب المؤسسة</p></div></div></div></section>
 <script>
 (()=> {
- const params=new URLSearchParams(location.search);
+ const params=new URLSearchParams(location.hash.slice(1));
  const token=params.get('t');
  const endpoint='https://yxmgswnywqimaekfsbhe.supabase.co/functions/v1/erp-visitor-link';
- const count=document.getElementById('visitorCount');
+ const count=document.getElementById('visitorCount');\n const year=document.getElementById('loginYear');\n for(let y=2020;y<=2035;y++){const option=document.createElement('option');option.value=String(y);option.textContent=String(y);if(y===new Date().getFullYear())option.selected=true;year.appendChild(option)}
  const expired=document.getElementById('visitorExpired');
  const screen=document.getElementById('loginScreen');
  let endAt=0, timer=0;
@@ -119,7 +119,7 @@ body{margin:0;min-height:100vh;background:#e9eef2}
  async function start(){
   if(!token||token.length>200){finish();return}
   let claimSecret='';
-  try{claimSecret=sessionStorage.getItem('ofuqVisitorClaim')||''}catch{}
+  try{claimSecret=sessionStorage.getItem('ofuqVisitorClaim')||''}catch{}\n  history.replaceState(null,'',location.pathname);
   try{
    const res=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'claim',token,claim_secret:claimSecret||null}),cache:'no-store',credentials:'omit'});
    const data=await res.json();
