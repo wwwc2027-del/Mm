@@ -34,7 +34,7 @@ Deno.serve(async(req:Request)=>{
   const token=randomToken(),tokenHash=await hash(token),expires=new Date(Date.now()+24*60*60*1000).toISOString();
   const {error}=await admin.from("erp_visitor_links").insert({token_hash:tokenHash,expires_at:expires});
   if(error)return reply(req,500,{error:"LINK_CREATE_FAILED"});
-  return reply(req,200,{success:true,url:"https://ofuq-erp.onrender.com/visitor.html?t="+token,expires_at:expires});
+  return reply(req,200,{success:true,url:"https://ofuq-erp.onrender.com/visitor.html#t="+token,expires_at:expires});
  }
 
  if(body.action==="claim"){
