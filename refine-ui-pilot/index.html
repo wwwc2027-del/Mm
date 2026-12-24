@@ -2192,15 +2192,16 @@ let currentUser=null,currentAccess=null,currentIsPlatformOwner=false,currentLice
 const PAGE_PERMISSION={home:"dashboard",accounts:"accounting",banks:"accounting",opening:"accounting",journal:"accounting",receipts:"accounting",payments:null,ledger:"accounting",reports:"accounting",audit:"accounting",backup:"backup",users:"users",settings:"settings",glSetup:"accounting",hr:"hr",assets:"assets",stores:"stores",purchases:"purchases",sales:"sales",projects:"projects",manufacturing:"manufacturing",cheques:"accounting",displayUsers:"display_users",inventoryIssue:null};
 const MODULES=[["dashboard","لوحة التحكم"],["accounting","النظام المالي — للمدير فقط مؤقتاً"],["reports","التقارير المالية — للمدير فقط مؤقتاً"],["stores","المخازن"],["purchases","المشتريات"],["sales","المبيعات"],["hr","الموارد البشرية"],["assets","الأصول"],["projects","المشاريع"],["manufacturing","المعامل والورش"],["stock_issue_view","عرض أوامر الصرف المخزني"],["stock_issue_create","إضافة أوامر الصرف المخزني"],["stock_issue_edit","تعديل أوامر الصرف المخزني"],["stock_issue_delete","حذف أوامر الصرف المخزني"],["stock_issue_print","طباعة أوامر الصرف المخزني"],["stock_issue_post","ترحيل أوامر الصرف المخزني"],["stock_issue_unpost","إلغاء ترحيل أمر الصرف المخزني"],["stock_issue_manage_accounts","ربط حسابات أصناف المخزون"],["audit","التدقيق المركزي — المدير فقط"],["backup","النسخ الاحتياطي"],["settings","الإعدادات"],["users","إدارة المستخدمين — المدير فقط"],...["stores","purchases","sales","accounting","reports","hr","assets","projects","manufacturing","backup","settings"].flatMap(m=>["view","create","edit","delete","post","unpost","print"].map(a=>[`${m}_${a}`,({stores:"المخازن",purchases:"المشتريات",sales:"المبيعات",accounting:"المحاسبة",reports:"التقارير",hr:"الموارد البشرية",assets:"الأصول",projects:"المشاريع",manufacturing:"التصنيع",backup:"النسخ الاحتياطي",settings:"الإعدادات"})[m]+" — "+({view:"عرض",create:"إضافة",edit:"تعديل",delete:"حذف",post:"ترحيل",unpost:"فك الترحيل",print:"طباعة"})[a]]))];
 function isAdmin(){return currentAccess?.role==="admin"}
-function hasPermission(key){return isAdmin()||currentAccess?.permissions?.[key]===true}
+function hasFullAdminAccess(){return isAdmin()&&currentAccess?.permissions_enforced!==true}
+function hasPermission(key){return currentIsPlatformOwner===true||hasFullAdminAccess()||currentAccess?.permissions?.[key]===true}
 function hasModuleAction(page,action){
- if(isAdmin())return true;
+ if(currentIsPlatformOwner===true||hasFullAdminAccess())return true;
  const permissions=currentAccess?.permissions||{};
  const granular=['view','create','edit','delete','print','post','unpost','export'].some(a=>Object.prototype.hasOwnProperty.call(permissions,page+'_'+a));
  return granular?permissions[page+'_'+action]===true:permissions[page]===true;
 }
 function hasMainMenuPermission(key){
- if(isAdmin()||currentIsPlatformOwner)return true;
+ if(hasFullAdminAccess()||currentIsPlatformOwner)return true;
  const permissions=currentAccess?.permissions||{};
  if(Object.prototype.hasOwnProperty.call(permissions,key))return permissions[key]===true;
  const fallback={menu_system_setup_view:"settings",menu_system_admin_view:"users",menu_general_ledger_view:"accounting",menu_inventory_view:"stores",menu_suppliers_view:"purchases",menu_customers_view:"sales",menu_sales_view:"sales",menu_purchases_view:"purchases",menu_hr_view:"hr",menu_assets_view:"assets",menu_projects_view:"projects",menu_manufacturing_view:"manufacturing",menu_reports_view:"reports"};
@@ -2244,7 +2245,7 @@ const CLOUD_MODULES={
 const SETUP_MASTER_MODULES={stores:['itemGroups','units','warehouses','inventoryPolicies'],purchases:['supplierGroups','supplierReps'],sales:['customerAreas','customerGroups','collectors','salesReps'],settings:['paymentTerms']};
 function modulePayload(key){const out={};(CLOUD_MODULES[key]||[]).forEach(k=>{if(Object.prototype.hasOwnProperty.call(db,k))out[k]=db[k]});const setupKeys=SETUP_MASTER_MODULES[key]||[];if(setupKeys.length){const source=db.setupMasters||{};out.setupMasters=Object.fromEntries(setupKeys.map(k=>[k,Array.isArray(source[k])?source[k]:[]]));}return out}
 function cloudStableJson(value){if(Array.isArray(value))return '['+value.map(cloudStableJson).join(',')+']';if(value&&typeof value==='object')return '{'+Object.keys(value).sort().map(k=>JSON.stringify(k)+':'+cloudStableJson(value[k])).join(',')+'}';return JSON.stringify(value)}
-function canSyncModule(key){return isAdmin()||(!["accounting","reports","users"].includes(key)&&currentAccess?.permissions?.[key]===true)}
+function canSyncModule(key){return hasFullAdminAccess()||(!["accounting","reports","users"].includes(key)&&currentAccess?.permissions?.[key]===true)}
 async function commitCloudModulesAtomicNow(keys){
  if(!cloudReady||cloudSyncBlocked||!currentUser||!currentAccess?.workspace_id)throw new Error('المزامنة السحابية غير جاهزة؛ لم يتم اعتماد الترحيل.');
  const modules={},expected={};
@@ -6711,13 +6712,13 @@ async function auditPage(){
 
 document.getElementById('today').textContent=new Date().toLocaleDateString('ar-YE',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
 async function loadAccess(user){
- const {data,error}=await sb.from('erp_user_access').select('role,permissions,workspace_id,is_active,group_id,user_no,branch_id').eq('user_id',user.id).single();
+ const {data,error}=await sb.from('erp_user_access').select('role,permissions,permissions_enforced,workspace_id,is_active,group_id,user_no,branch_id').eq('user_id',user.id).single();
  if(error||!data)throw new Error('هذا الحساب غير مضاف إلى نظام أفق. اطلب من المدير تفعيل حسابك.');
  if(data.is_active===false)throw new Error('هذا الحساب موقوف. راجع مدير النظام لإعادة تفعيله.');
  if(!data.workspace_id)throw new Error('حسابك غير مرتبط بمؤسسة. راجع مدير النظام.');
  const {data:effective,error:effectiveError}=await sb.functions.invoke('erp-effective-permissions',{body:{}});
  if(effectiveError||effective?.error||!effective?.permissions)throw new Error('تعذر تحميل الصلاحيات الفعلية للحساب. لم يتم فتح النظام حفاظاً على الصلاحيات.');
- currentUser=user;currentAccess={...data,permissions:effective.permissions,group_id:effective.group_id||null};
+ currentUser=user;currentAccess={...data,permissions:(data.role==='admin'&&data.permissions_enforced===true?(data.permissions||{}):effective.permissions),group_id:effective.group_id||null};
  const scopedKey='ofuq_erp_v2_'+user.id;
  const scopedData=localStorage.getItem(scopedKey);
  if(scopedData){try{db=JSON.parse(scopedData)||fresh()}catch(e){db=fresh()}}
