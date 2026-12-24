@@ -5756,7 +5756,7 @@ function classicMenuDispatch(button){
  return classicUnavailableMenuPage(label,button.dataset.page);
 }
 function classicUnavailableMenuPage(label,page){
- const allowed=['settings','users','accounts','banks','opening','journal','receipts','payments','cheques','ledger','reports','audit','backup','stores','purchases','sales','hr','assets','projects','manufacturing'];
+ const allowed=['home','settings','users','accounts','banks','opening','journal','receipts','payments','cheques','ledger','reports','audit','backup','stores','purchases','sales','hr','assets','projects','manufacturing'];
  if(!allowed.includes(page))return alert('تعذر تحديد الوحدة المرتبطة بهذه الشاشة.');
  if(!hasPermission(page))return alert('ليس لديك صلاحية الوصول إلى هذه الشاشة.');
  document.getElementById('pageTitle').textContent=label;
