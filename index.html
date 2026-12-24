@@ -2074,9 +2074,9 @@ async function ofuqPullToRefresh(){
   return;
  }
  if(page==='inventoryIssue'){
-  const draft=window.inventoryIssueDraft;
+  const draft=inventoryIssueDraft;
   if(draft){
-   const original=(window.inventoryIssueRecords||[]).find(x=>x.id===draft.id);
+   const original=inventoryIssueRecords.find(x=>x.id===draft.id);
    if(!draft.id||!original||cloudStableJson(draft)!==cloudStableJson(original)){
     if(status)status.textContent='لم يتم التحديث: يوجد أمر صرف جديد أو تعديل غير محفوظ.';
     return;
