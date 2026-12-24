@@ -2070,7 +2070,14 @@ async function ofuqPullToRefresh(){
  const page=window.currentPage||'home';
  const hint=document.getElementById('ofuqPullRefreshHint');
  const status=document.getElementById('status');
- if(document.querySelector('#view input:focus,#view textarea:focus,#view select:focus')||
+ const formChanged=[...document.querySelectorAll('#view input:not([type=hidden]):not([disabled]),#view textarea:not([disabled]),#view select:not([disabled])')].some(el=>{
+  if(el.tagName==='TEXTAREA')return el.value!==el.defaultValue;
+  if(el.tagName==='SELECT'){const d=[...el.options].findIndex(o=>o.defaultSelected);return el.selectedIndex!==(d>=0?d:0)}
+  if(el.type==='checkbox'||el.type==='radio')return el.checked!==el.defaultChecked;
+  if(el.type==='file')return !!el.files?.length;
+  return el.value!==el.defaultValue;
+ });
+ if(formChanged||document.querySelector('#view input:focus,#view textarea:focus,#view select:focus')||
     document.querySelector('#modal.show')||
     (window.__ofuqFullScreenStack&&window.__ofuqFullScreenStack.length)){
   if(status)status.textContent='لم يتم التحديث: احفظ أو أغلق نموذج الإدخال أولاً حتى لا تفقد بيانات غير محفوظة.';
