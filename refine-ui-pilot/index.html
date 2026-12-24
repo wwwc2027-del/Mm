@@ -6719,7 +6719,7 @@ async function loadAccess(user){
  if(!data.workspace_id)throw new Error('حسابك غير مرتبط بمؤسسة. راجع مدير النظام.');
  const {data:effective,error:effectiveError}=await sb.functions.invoke('erp-effective-permissions',{body:{}});
  if(effectiveError||effective?.error||!effective?.permissions)throw new Error('تعذر تحميل الصلاحيات الفعلية للحساب. لم يتم فتح النظام حفاظاً على الصلاحيات.');
- currentUser=user;currentAccess={...data,permissions:(data.role==='admin'&&data.permissions_enforced===true?(data.permissions||{}):effective.permissions),group_id:effective.group_id||null};
+ currentUser=user;currentAccess={...data,permissions:effective.permissions,group_id:effective.group_id||null};
  const scopedKey='ofuq_erp_v2_'+user.id;
  const scopedData=localStorage.getItem(scopedKey);
  if(scopedData){try{db=JSON.parse(scopedData)||fresh()}catch(e){db=fresh()}}
