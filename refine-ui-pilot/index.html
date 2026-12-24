@@ -5745,6 +5745,8 @@ function classicUnavailableMenuPage(label,page){
  window.currentPage=page;
 }
 document.addEventListener('click',e=>{const b=e.target.closest('button[data-page="users"]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();showPage('users');},true);
+// Keep the dedicated create/activate-users route out of the generic classic-menu dispatcher.
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-page="createActivateUsers"]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();showPage('createActivateUsers');},true);
 // Isolate chart-of-accounts navigation from the generic menu dispatcher.
 document.getElementById('nav').addEventListener('click',e=>{
  const b=e.target.closest('button[data-page="accounts"]');
