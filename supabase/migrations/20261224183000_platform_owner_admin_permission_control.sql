@@ -434,3 +434,159 @@ begin
  return jsonb_build_object('ok',true,'account',to_jsonb(v_row));
 end
 $function$;
+
+
+-- Stock-issue permission gates: keep owner/workspace-owner and unrestricted-admin
+-- access, but enforce explicit grants for administrators restricted by the platform owner.
+-- Unpost remains a separate permission from post.
+create or replace function private.has_stock_issue_permission(
+  p_workspace_id uuid,
+  p_permission text
+)
+returns boolean
+language sql
+stable
+security definer
+set search_path to ''
+as $function$
+  select
+    exists (
+      select 1 from public.erp_platform_control pc
+      where pc.singleton = true and pc.owner_user_id = (select auth.uid())
+    )
+    or exists (
+      select 1 from public.erp_workspaces w
+      where w.id = p_workspace_id and w.owner_id = (select auth.uid())
+    )
+    or exists (
+      select 1 from public.erp_user_access a
+      where a.user_id = (select auth.uid())
+        and a.workspace_id = p_workspace_id
+        and a.role = 'admin'
+        and a.is_active is distinct from false
+        and a.permissions_enforced is not true
+    )
+    or coalesce((
+      select case
+        when exists (
+          select 1 from public.erp_user_permission_overrides o
+          where o.workspace_id = p_workspace_id
+            and o.user_id = (select auth.uid())
+            and lower(o.permission_key) = lower(p_permission)
+        ) then (
+          select o.is_allowed from public.erp_user_permission_overrides o
+          where o.workspace_id = p_workspace_id
+            and o.user_id = (select auth.uid())
+            and lower(o.permission_key) = lower(p_permission)
+          limit 1
+        )
+        when exists (
+          select 1 from public.erp_user_screen_permissions sp
+          where sp.workspace_id = p_workspace_id
+            and sp.user_id = (select auth.uid())
+            and lower(sp.permission_key) = lower(p_permission)
+        ) then (
+          select sp.is_allowed from public.erp_user_screen_permissions sp
+          where sp.workspace_id = p_workspace_id
+            and sp.user_id = (select auth.uid())
+            and lower(sp.permission_key) = lower(p_permission)
+          limit 1
+        )
+        when exists (
+          select 1 from public.erp_user_operation_permissions op
+          where op.workspace_id = p_workspace_id
+            and op.user_id = (select auth.uid())
+            and lower(op.operation_key) = lower(p_permission)
+        ) then (
+          select op.is_allowed from public.erp_user_operation_permissions op
+          where op.workspace_id = p_workspace_id
+            and op.user_id = (select auth.uid())
+            and lower(op.operation_key) = lower(p_permission)
+          limit 1
+        )
+        when exists (
+          select 1 from public.erp_user_access a
+          join public.erp_group_screen_permissions gp
+            on gp.workspace_id = a.workspace_id and gp.group_id = a.group_id
+          where a.user_id = (select auth.uid())
+            and a.workspace_id = p_workspace_id
+            and lower(gp.permission_key) = lower(p_permission)
+        ) then (
+          select gp.is_allowed
+          from public.erp_user_access a
+          join public.erp_group_screen_permissions gp
+            on gp.workspace_id = a.workspace_id and gp.group_id = a.group_id
+          where a.user_id = (select auth.uid())
+            and a.workspace_id = p_workspace_id
+            and lower(gp.permission_key) = lower(p_permission)
+          limit 1
+        )
+        when exists (
+          select 1 from public.erp_user_access a
+          where a.user_id = (select auth.uid())
+            and a.workspace_id = p_workspace_id
+            and a.permissions ? p_permission
+        ) then (
+          select coalesce((a.permissions->>p_permission)::boolean, false)
+          from public.erp_user_access a
+          where a.user_id = (select auth.uid())
+            and a.workspace_id = p_workspace_id
+          limit 1
+        )
+        else (
+          p_permission in (
+            'stock_issue_view','stock_issue_create','stock_issue_edit',
+            'stock_issue_delete','stock_issue_print'
+          )
+          and exists (
+            select 1 from public.erp_user_access a
+            where a.user_id = (select auth.uid())
+              and a.workspace_id = p_workspace_id
+              and coalesce((a.permissions->>'stores')::boolean, false)
+              and not (a.permissions ?| array[
+                'stock_issue_view','stock_issue_create','stock_issue_edit',
+                'stock_issue_delete','stock_issue_print','stock_issue_post',
+                'stock_issue_unpost'
+              ])
+          )
+        )
+      end
+    ), false);
+$function$;
+
+create or replace function private.can_unpost_stock_issues(p_workspace_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path to ''
+as $function$
+  select private.has_stock_issue_permission(p_workspace_id, 'stock_issue_unpost');
+$function$;
+
+create or replace function private.can_manage_stock_issues(p_workspace_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path to ''
+as $function$
+  select
+    exists (
+      select 1 from public.erp_platform_control pc
+      where pc.singleton = true and pc.owner_user_id = (select auth.uid())
+    )
+    or exists (
+      select 1 from public.erp_workspaces w
+      where w.id = p_workspace_id and w.owner_id = (select auth.uid())
+    )
+    or exists (
+      select 1 from public.erp_user_access a
+      where a.user_id = (select auth.uid())
+        and a.workspace_id = p_workspace_id
+        and a.role = 'admin'
+        and a.is_active is distinct from false
+        and a.permissions_enforced is not true
+    )
+    or private.has_stock_issue_permission(p_workspace_id, 'stock_issue_manage_accounts');
+$function$;
