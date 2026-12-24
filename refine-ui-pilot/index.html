@@ -2199,7 +2199,19 @@ function hasModuleAction(page,action){
  const granular=['view','create','edit','delete','print','post','unpost','export'].some(a=>Object.prototype.hasOwnProperty.call(permissions,page+'_'+a));
  return granular?permissions[page+'_'+action]===true:permissions[page]===true;
 }
-function applyPermissions(){document.querySelectorAll("#nav button[data-page]").forEach(b=>{const page=b.dataset.page,k=PAGE_PERMISSION[page];if(page==="users")b.hidden=!isAdmin();else if(page==="iasadm005")b.hidden=!isAdmin()&&!currentIsPlatformOwner;else if(page==="displayUsers")b.hidden=!isAdmin()&&!currentIsPlatformOwner;else if(page==="inventoryIssue")b.hidden=!(inventoryIssueCan("stock_issue_view")||inventoryIssueCan("stock_issue_create"));else if(page==="payments")b.hidden=!(currentIsPlatformOwner||isAdmin()||hasModuleAction("cash_payment_voucher","view")||hasModuleAction("iasglt005","view") );else b.hidden=!!k&&!currentIsPlatformOwner&&!hasPermission(k)});document.querySelectorAll("#nav details").forEach(d=>{d.hidden=!Array.from(d.querySelectorAll("button[data-page]")).some(b=>!b.hidden)});}
+function hasMainMenuPermission(key){
+ if(isAdmin()||currentIsPlatformOwner)return true;
+ const permissions=currentAccess?.permissions||{};
+ if(Object.prototype.hasOwnProperty.call(permissions,key))return permissions[key]===true;
+ const fallback={menu_system_setup_view:"settings",menu_system_admin_view:"users",menu_general_ledger_view:"accounting",menu_inventory_view:"stores",menu_suppliers_view:"purchases",menu_customers_view:"sales",menu_sales_view:"sales",menu_purchases_view:"purchases",menu_hr_view:"hr",menu_assets_view:"assets",menu_projects_view:"projects",menu_manufacturing_view:"manufacturing",menu_reports_view:"reports"};
+ return key==="dashboard_view" ? permissions.dashboard===true : !!fallback[key]&&hasPermission(fallback[key]);
+}
+function applyPermissions(){
+ document.querySelectorAll("#nav button[data-page]").forEach(b=>{const page=b.dataset.page,k=PAGE_PERMISSION[page];if(page==="users")b.hidden=!isAdmin();else if(page==="iasadm005")b.hidden=!isAdmin()&&!currentIsPlatformOwner;else if(page==="displayUsers")b.hidden=!isAdmin()&&!currentIsPlatformOwner;else if(page==="inventoryIssue")b.hidden=!(inventoryIssueCan("stock_issue_view")||inventoryIssueCan("stock_issue_create"));else if(page==="payments")b.hidden=!(currentIsPlatformOwner||isAdmin()||hasModuleAction("cash_payment_voucher","view")||hasModuleAction("iasglt005","view"));else if(page==="home")b.hidden=!hasMainMenuPermission("dashboard_view");else b.hidden=!!k&&!currentIsPlatformOwner&&!hasPermission(k)});
+ document.querySelectorAll("#nav details").forEach(d=>{d.hidden=!Array.from(d.querySelectorAll("button[data-page]")).some(b=>!b.hidden)});
+ const menuLabels={"تهيئة النظام":"menu_system_setup_view","إدارة النظام":"menu_system_admin_view","الأستاذ العام":"menu_general_ledger_view","النظام المالي — الأستاذ العام":"menu_general_ledger_view","نظام المخزون":"menu_inventory_view","نظام المخازن":"menu_inventory_view","نظام الموردين والمشتريات":"menu_suppliers_view","نظام الموردين":"menu_suppliers_view","نظام العملاء والمبيعات":"menu_customers_view","نظام العملاء":"menu_customers_view","نظام الموارد البشرية":"menu_hr_view","نظام الأصول":"menu_assets_view","نظام المشاريع والتكاليف":"menu_projects_view","النظام الصناعي":"menu_manufacturing_view","التقارير والمعلومات":"menu_reports_view"};
+ document.querySelectorAll("#nav details").forEach(d=>{const label=(d.querySelector(":scope > summary")?.textContent||"").trim();const key=menuLabels[label];if(key&&!hasMainMenuPermission(key))d.hidden=true;});
+}
 let KEY='ofuq_erp_v2';
 const seedAccounts=[
 ['1','الأصول','مدين','رئيسي',''],['11','الأصول الثابتة','مدين','رئيسي','1'],['111','الأراضي والمباني','مدين','رئيسي','11'],['1111','الأراضي','مدين','رئيسي','111'],['112','وسائل المواصلات والنقل','مدين','رئيسي','11'],['113','الأثاث والمفروشات والتجهيزات المكتبية','مدين','رئيسي','11'],['114','الأنظمة المحاسبية والإدارية','مدين','رئيسي','11'],
@@ -6867,6 +6879,7 @@ async function ofuqRefreshPlatformOwnerContext(){
 window.ofuqBootstrapPlatformOwner=ofuqBootstrapPlatformOwner;
 window.ofuqRefreshPlatformOwnerContext=ofuqRefreshPlatformOwnerContext;
 
+const ERP_MAIN_MENU_PERMISSIONS=[["dashboard_view","اللوحة الرئيسية"],["menu_system_setup_view","تهيئة النظام"],["menu_system_admin_view","إدارة النظام"],["menu_general_ledger_view","الأستاذ العام"],["menu_inventory_view","نظام المخزون"],["menu_suppliers_view","نظام الموردين"],["menu_customers_view","نظام العملاء"],["menu_sales_view","المبيعات"],["menu_purchases_view","المشتريات"],["menu_hr_view","الموارد البشرية"],["menu_assets_view","الأصول"],["menu_projects_view","المشاريع والتكاليف"],["menu_manufacturing_view","النظام الصناعي"],["menu_reports_view","التقارير والمعلومات"]];
 const ERP_PERMISSION_SCREENS=[
  ['branches','الفروع',['view','create','edit','delete','print','export']],
  ['user_groups','مجموعات المستخدمين',['view','create','edit','delete']],
@@ -6990,7 +7003,13 @@ async function loadUserPermissions(userId){
   return;
  }
  host.dataset.userId=userId;
- host.innerHTML='<h3>تعديل صلاحيات المستخدم</h3><p><b>الصلاحيات العامة للوحدات</b></p>'+MODULES.map(([k,label])=>'<label style="display:inline-flex;gap:6px;align-items:center;margin:6px 12px 6px 0"><input type="checkbox" class="editperm" value="'+k+'" '+(data.permissions?.[k]===true?'checked':'')+'> '+esc(label)+'</label>').join('')+'<h4>الصلاحيات التفصيلية لكل شاشة وإجراء</h4>'+erpPermissionMatrix(data.permissions||{},'editperm')+'<h4>منع فردي صريح يتغلب على صلاحيات المجموعة</h4>'+MODULES.map(([k,label])=>'<label style="display:inline-flex;gap:6px;align-items:center;margin:6px 12px 6px 0"><input type="checkbox" class="denyperm" value="'+k+'" '+(data.overrides?.[k]===false?'checked':'')+'> منع '+esc(label)+'</label>').join('')+'<p><button class="primary" onclick="saveManagedPermissions()">حفظ الصلاحيات</button></p>';
+ const menuRows=ERP_MAIN_MENU_PERMISSIONS.map(([key,label])=>'<tr><td><b>'+esc(label)+'</b></td><td><label><input type="checkbox" class="editperm" value="'+key+'" '+((data.permissions?.[key]===true||(key==='dashboard_view'&&data.permissions?.dashboard===true))?'checked':'')+'> عرض</label></td></tr>').join('');
+ host.innerHTML='<h3>تعديل صلاحيات المستخدم</h3><div class="gl-tabs permission-tabs"><button type="button" class="active" data-permission-tab="main" onclick="showManagedPermissionTab(\'main\')">القائمة الرئيسية</button><button type="button" data-permission-tab="screens" onclick="showManagedPermissionTab(\'screens\')">الشاشات والعمليات</button><button type="button" data-permission-tab="modules" onclick="showManagedPermissionTab(\'modules\')">الوحدات والمنع الفردي</button></div><section id="managedPermissionTabMain" class="gl-tab-body"><h4>صلاحيات عرض أبواب القائمة الرئيسية</h4><div class="tablewrap"><table><thead><tr><th>القائمة الرئيسية</th><th>الصلاحية</th></tr></thead><tbody>'+menuRows+'</tbody></table></div></section><section id="managedPermissionTabScreens" class="gl-tab-body" hidden><h4>صلاحيات الشاشات والعمليات المفتوحة</h4>'+erpPermissionMatrix(data.permissions||{},'editperm')+'</section><section id="managedPermissionTabModules" class="gl-tab-body" hidden><h4>الصلاحيات العامة للوحدات</h4>'+MODULES.map(([k,label])=>'<label style="display:inline-flex;gap:6px;align-items:center;margin:6px 12px 6px 0"><input type="checkbox" class="editperm" value="'+k+'" '+(data.permissions?.[k]===true?'checked':'')+'> '+esc(label)+'</label>').join('')+'<h4>منع فردي صريح يتغلب على صلاحيات المجموعة</h4>'+MODULES.map(([k,label])=>'<label style="display:inline-flex;gap:6px;align-items:center;margin:6px 12px 6px 0"><input type="checkbox" class="denyperm" value="'+k+'" '+(data.overrides?.[k]===false?'checked':'')+'> منع '+esc(label)+'</label>').join('')+'</section><p><button class="primary" onclick="saveManagedPermissions()">حفظ الصلاحيات</button></p>';
+}
+function showManagedPermissionTab(tab){
+ const map={main:'managedPermissionTabMain',screens:'managedPermissionTabScreens',modules:'managedPermissionTabModules'};
+ Object.entries(map).forEach(([key,id])=>{const panel=document.getElementById(id);if(panel)panel.hidden=key!==tab;});
+ document.querySelectorAll('.permission-tabs [data-permission-tab]').forEach(button=>button.classList.toggle('active',button.dataset.permissionTab===tab));
 }
 async function saveManagedPermissions(){
  const host=document.getElementById('permissionsEditor'),userId=host.dataset.userId;
