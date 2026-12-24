@@ -6807,7 +6807,7 @@ async function login(){
   await loadAccess(user);
   await ofuqStartUserSession(user);
   await enterApp(user,y);
- }catch(e){currentUser=null;currentAccess=null;currentIsPlatformOwner=false;currentLicenseStatus=null;error.textContent=e.message||'تعذر تسجيل الدخول. تحقق من الاتصال.';error.setAttribute('role','alert');console.error('[ERP LOGIN/ACCESS ERROR] login() failed; authentication session is preserved unless the user explicitly logs out:',e)}
+ }catch(e){currentUser=null;currentAccess=null;currentIsPlatformOwner=false;currentLicenseStatus=null;error.textContent='راجع مسؤول النظام';error.setAttribute('role','alert');console.error('[ERP LOGIN/ACCESS ERROR] login() failed; authentication session is preserved unless the user explicitly logs out:',e)}
  finally{btn.disabled=false;btn.textContent='موافق'}
 }
 async function logout(){console.error('[OFUQ EXPLICIT LOGOUT TRACE]',{file:'refine-ui-pilot/index.html',line:4830,currentPage:window.currentPage||null,stack:new Error('logout() invoked').stack});
@@ -7253,7 +7253,7 @@ async function initLogin(){
  if(error)console.warn('Supabase session initialization:',error.message);
  if(data?.session?.user){
   try{const license=await verifyCompanyLicense();currentLicenseStatus=license;currentIsPlatformOwner=license.is_owner===true;if(!currentIsPlatformOwner&&!license.active)throw new Error('انتهت صلاحية تشغيل نسخة الشركة أو لم يتم تفعيل الترخيص. يرجى التواصل مع مالك النظام.');await loadAccess(data.session.user);await enterApp(data.session.user,sel.value)}
-  catch(e){currentIsPlatformOwner=false;currentLicenseStatus=null;console.error('[ERP SESSION RESTORE ERROR] init session access/license load failed; keeping Supabase session active:',e);const loginError=document.getElementById('loginError');if(loginError)loginError.textContent='تعذر تحميل بيانات النظام أو الصلاحيات. لم يتم إنهاء جلسة المصادقة؛ أعد المحاولة أو راجع مسؤول النظام. '+(e?.message||'')}
+  catch(e){currentIsPlatformOwner=false;currentLicenseStatus=null;console.error('[ERP SESSION RESTORE ERROR] init session access/license load failed; keeping Supabase session active:',e);const loginError=document.getElementById('loginError');if(loginError)loginError.textContent='راجع مسؤول النظام'}
  }
 }
 window.login=login;
