@@ -2383,6 +2383,7 @@ async function loadCloudData(){
 }
 function save(){
  localStorage.setItem(KEY,JSON.stringify(db));
+ window.__ofuqPullRefreshDirty=false;
  document.getElementById('status').textContent='تم الحفظ محلياً — جارٍ مزامنة بيانات المؤسسة';
  scheduleCloudSync();
 }
@@ -7271,9 +7272,10 @@ initLogin();
   if(document.querySelector('#modal[style*="display: block"],#modal.open,.modal.show'))return true;
   const active=document.activeElement;
   if(active&&active.matches('input:not([type=hidden]),textarea,select,[contenteditable=true]'))return true;
-  const view=document.getElementById('view');
-  return !!view?.querySelector('input:not([type=hidden]):not([disabled]),textarea:not([disabled]),select:not([disabled]),[contenteditable=true]');
+  return window.__ofuqPullRefreshDirty===true;
  }
+ document.addEventListener('input',event=>{if(event.target?.closest?.('#view'))window.__ofuqPullRefreshDirty=true;},true);
+ document.addEventListener('change',event=>{if(event.target?.closest?.('#view'))window.__ofuqPullRefreshDirty=true;},true);
  async function refreshCurrentScreen(){
   if(refreshing)return;
   if(!currentUser||!currentAccess?.workspace_id||!document.body.classList.contains('authenticated'))return;
