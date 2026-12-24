@@ -2588,7 +2588,7 @@ async function usersPage(){
  '<div class="panel"><div class="panel-title">إضافة مستخدم</div><div class="panel-body"><div class="gridform"><div class="field"><label>كلمة مرور أولية (12 حرفاً على الأقل)</label><input id="newUserPassword" type="password" autocomplete="new-password"></div><div class="field"><label>الفرع</label><select id="newUserBranch">'+branchOptions(null)+'</select></div></div><p><b>صلاحيات الوحدات الأساسية</b></p><div>'+moduleChecks+'</div><button class="primary" onclick="createManagedUser()">إنشاء المستخدم</button><div class="notice">يُنشأ رقم المستخدم تلقائياً. لا تشارك كلمة المرور عبر الرسائل.</div></div></div>'+
  '<div class="panel"><div class="panel-title">مجموعات المستخدمين</div><div class="panel-body"><div class="gridform"><div class="field"><label>اسم المجموعة الوظيفية</label><input id="newGroupName" placeholder="مثال: محاسب فرع"></div><div class="field"><label>الوصف</label><input id="newGroupDescription" placeholder="وصف الدور الوظيفي"></div></div><button onclick="saveUserGroup()">إنشاء المجموعة</button><div class="tablewrap"><table><thead><tr><th>المجموعة</th><th>الوصف</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>'+groups.map(g=>'<tr><td>'+esc(g.group_name)+'</td><td>'+esc(g.description||'')+'</td><td>'+(g.is_active?'نشطة':'موقوفة')+'</td><td><button onclick=\"loadGroupPermissions(&quot;'+esc(g.id)+'&quot;)\">الصلاحيات</button></td></tr>').join('')+'</tbody></table></div></div></div>'+
  '<div class="panel"><div class="panel-title">المستخدمون — الفرع والمجموعة والحالة</div><div class="tablewrap"><table><thead><tr><th>رقم المستخدم</th><th>الدور</th><th>الفرع</th><th>المجموعة</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>'+
- (users.map(u=>'<tr><td dir="ltr">'+esc(u.user_no||u.user_id)+'</td><td>'+esc(u.role)+'</td><td><select id="branch_'+esc(u.user_id)+'" onchange="assignUserBranch(\''+esc(u.user_id)+'\',this.value)">'+branchOptions(u.branch_id)+'</select></td><td><select id="group_'+esc(u.user_id)+'" onchange="assignUserGroup(\''+esc(u.user_id)+'\',this.value)">'+groupOptions(u.group_id)+'</select></td><td>'+(u.is_active===false?'موقوف':'نشط')+'</td><td><button onclick="toggleManagedUser(\''+esc(u.user_id)+'\','+(u.is_active===false?'true':'false')+')">'+(u.is_active===false?'تفعيل':'إيقاف')+'</button> <button onclick="loadUserPermissions(\''+esc(u.user_id)+'\')">الصلاحيات</button></td></tr>').join(''))||'<tr><td colspan="6" class="empty">لا يوجد مستخدمون</td></tr>'+
+ (users.map(u=>'<tr><td dir="ltr">'+esc(u.user_no||u.user_id)+'</td><td>'+esc(u.role)+'</td><td><select id="branch_'+esc(u.user_id)+'" onchange="assignUserBranch(\''+esc(u.user_id)+'\',this.value)">'+branchOptions(u.branch_id)+'</select></td><td><select id="group_'+esc(u.user_id)+'" onchange="assignUserGroup(\''+esc(u.user_id)+'\',this.value)">'+groupOptions(u.group_id)+'</select></td><td>'+(u.is_active===false?'موقوف':'نشط')+'</td><td><button onclick="toggleManagedUser(\''+esc(u.user_id)+'\','+(u.is_active===false?'true':'false')+')">'+(u.is_active===false?'تفعيل':'إيقاف')+'</button> <button onclick="loadUserPermissions(\''+esc(u.user_id)+'\')">الصلاحيات</button>'+(Number(u.user_no)===1004?' <button onclick="createOneTimeLoginLink()">رابط دخول لمرة واحدة</button>':'')+'</td></tr>').join(''))||'<tr><td colspan="6" class="empty">لا يوجد مستخدمون</td></tr>'+
  '</tbody></table></div><div id="permissionsEditor" class="panel-body"></div></div>'+
  '<div class="panel"><div class="panel-title">الشركات والفروع</div><div class="panel-body"><p>تعريف الشركة والفرع ووحدة الربط المحاسبية.</p><div class="gridform"><div class="field"><label>رمز الشركة</label><input id="companyCode"></div><div class="field"><label>اسم الشركة</label><input id="companyName"></div></div><button onclick="createErpCompany()">حفظ الشركة</button><div class="gridform"><div class="field"><label>معرّف الشركة</label><input id="branchCompanyId" placeholder="يُحدد بعد إنشاء الشركة"></div><div class="field"><label>رمز الفرع</label><input id="branchCode"></div><div class="field"><label>اسم الفرع</label><input id="branchName"></div><div class="field"><label>رمز الوحدة المحاسبية</label><input id="accountingUnitCode"></div></div><button onclick="createErpBranch()">إنشاء الفرع</button><div class="tablewrap"><table><thead><tr><th>الرمز</th><th>الفرع</th><th>الوحدة المحاسبية</th><th>الحالة</th><th>إجراء</th></tr></thead><tbody>'+branches.map(b=>'<tr><td>'+esc(b.branch_code)+'</td><td>'+esc(b.branch_name)+'</td><td>'+esc(b.accounting_unit_code)+'</td><td>'+(b.is_active?'نشط':'موقوف')+'</td><td><button onclick="editErpBranch(&quot;'+esc(b.id)+'&quot;)">تعديل</button></td></tr>').join('')+'</tbody></table></div></div></div>';
 }
@@ -2691,11 +2691,27 @@ async function createManagedUser(){
  alert('تم إنشاء المستخدم. رقم المستخدم: '+(data.user_no||'—'));
  usersPage();
 }
+async function createOneTimeLoginLink(){
+ if(!confirm('إنشاء رابط دخول لمرة واحدة لحساب المستخدم 1004؟ الرابط صالح لمدة محدودة ويُستهلك عند أول دخول ناجح.'))return;
+ const {data,error}=await sb.functions.invoke('erp-create-one-time-login-link',{body:{}});
+ if(error||data?.error||!data?.action_link){alert('تعذر إنشاء رابط الدخول. هذه العملية متاحة لحساب المالك فقط وللحساب النشط.');return}
+ const link=data.action_link;
+ try{
+  if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(link);alert('تم نسخ رابط الدخول لمرة واحدة. أرسله للمستخدم 1004 دون فتحه من جهازك.');return}
+ }catch(e){}
+ prompt('انسخ رابط الدخول لمرة واحدة وأرسله للمستخدم 1004:',link);
+}
 async function initLogin(){
  const sel=document.getElementById('loginYear');
  for(let y=2020;y<=2035;y++){let o=document.createElement('option');o.value=y;o.textContent=y;if(y===new Date().getFullYear())o.selected=true;sel.appendChild(o)}
  document.getElementById('loginPassword').addEventListener('keydown',e=>{if(e.key==='Enter')login()});
  document.getElementById('today').textContent=new Date().toLocaleDateString('ar-YE',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+ const magicParams=new URLSearchParams(location.hash.startsWith('#')?location.hash.slice(1):location.hash);
+ if(magicParams.get('type')==='magiclink'&&magicParams.get('access_token')&&magicParams.get('refresh_token')){
+  const {error:magicError}=await sb.auth.setSession({access_token:magicParams.get('access_token'),refresh_token:magicParams.get('refresh_token')});
+  history.replaceState(null,document.title,location.pathname+location.search);
+  if(magicError){document.getElementById('loginError').textContent='تعذر استخدام رابط الدخول. قد يكون منتهي الصلاحية أو سبق استخدامه.';return}
+ }
  const {data}=await sb.auth.getSession();
  if(data?.session?.user){
   try{await loadAccess(data.session.user);await enterApp(data.session.user,sel.value)}
