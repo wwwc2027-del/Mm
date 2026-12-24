@@ -159,7 +159,7 @@ Deno.serve(async (req: Request) => {
     const permissions = role === "admin"
       ? Object.fromEntries([...allowedPermissionKeys].map((key) => [key, true]))
       : normalizePermissions(body.permissions);
-    if (password.length < 12) return json(req, { error: "كلمة المرور يجب ألا تقل عن 12 حرفاً" }, 400);
+    if (!/^[0-9٠-٩۰-۹]{6,}$/.test(password)) return json(req, { error: "كلمة المرور يجب أن تتكون من 6 أرقام على الأقل" }, 400);
     const { data: numberData, error: numberError } = await admin.rpc("erp_allocate_user_no");
     if (numberError || !numberData) {
       console.error("erp-admin-users number allocation failed", numberError?.message);
