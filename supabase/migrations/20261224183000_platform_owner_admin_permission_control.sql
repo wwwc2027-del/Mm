@@ -130,78 +130,143 @@ using (
   or user_id=(select auth.uid())
 );
 
--- Module payload access now honours the explicit module grant for restricted admins.
+-- Resolve module access using the same precedence as effective permissions:
+-- owner/unrestricted admin, user override, direct user grant, legacy direct grant,
+-- then group grant. Read and write actions remain separate.
+create or replace function private.erp_has_module_permission(
+  p_workspace_id uuid,
+  p_module_key text,
+  p_action text
+)
+returns boolean
+language plpgsql
+stable
+security definer
+set search_path to ''
+as $function$
+declare
+  v_user uuid := (select auth.uid());
+  v_access record;
+  v_key text := lower(p_module_key || '_' || p_action);
+  v_base text := lower(p_module_key);
+  v_allowed boolean;
+begin
+  if v_user is null or p_workspace_id is null or p_module_key is null or p_action is null then
+    return false;
+  end if;
+  if exists (
+    select 1 from public.erp_platform_control pc
+    where pc.singleton=true and pc.owner_user_id=v_user
+  ) or exists (
+    select 1 from public.erp_workspaces w
+    where w.id=p_workspace_id and w.owner_id=v_user
+  ) then
+    return true;
+  end if;
+
+  select a.* into v_access
+  from public.erp_user_access a
+  where a.user_id=v_user and a.workspace_id=p_workspace_id
+    and a.is_active is distinct from false
+  limit 1;
+  if not found then return false; end if;
+  if v_access.role='admin' and v_access.permissions_enforced is not true then
+    return true;
+  end if;
+
+  if exists (
+    select 1 from public.erp_user_permission_overrides o
+    where o.workspace_id=p_workspace_id and o.user_id=v_user
+      and lower(o.permission_key)=v_key
+  ) then
+    select o.is_allowed into v_allowed
+    from public.erp_user_permission_overrides o
+    where o.workspace_id=p_workspace_id and o.user_id=v_user
+      and lower(o.permission_key)=v_key limit 1;
+    return coalesce(v_allowed,false);
+  end if;
+
+  if exists (
+    select 1 from public.erp_user_screen_permissions sp
+    where sp.workspace_id=p_workspace_id and sp.user_id=v_user
+      and lower(sp.permission_key)=v_key
+  ) then
+    select sp.is_allowed into v_allowed
+    from public.erp_user_screen_permissions sp
+    where sp.workspace_id=p_workspace_id and sp.user_id=v_user
+      and lower(sp.permission_key)=v_key limit 1;
+    return coalesce(v_allowed,false);
+  end if;
+
+  if v_access.permissions ? v_key then
+    return coalesce((v_access.permissions->>v_key)::boolean,false);
+  end if;
+  if v_access.permissions ? v_base then
+    return coalesce((v_access.permissions->>v_base)::boolean,false);
+  end if;
+
+  if v_access.group_id is not null then
+    if exists (
+      select 1 from public.erp_group_screen_permissions gp
+      where gp.workspace_id=p_workspace_id and gp.group_id=v_access.group_id
+        and lower(gp.permission_key)=v_key
+    ) then
+      select gp.is_allowed into v_allowed
+      from public.erp_group_screen_permissions gp
+      where gp.workspace_id=p_workspace_id and gp.group_id=v_access.group_id
+        and lower(gp.permission_key)=v_key limit 1;
+      return coalesce(v_allowed,false);
+    end if;
+    if exists (
+      select 1 from public.erp_group_permissions gp
+      where gp.group_id=v_access.group_id and lower(gp.permission_key)=v_key
+    ) then
+      select gp.is_allowed into v_allowed
+      from public.erp_group_permissions gp
+      where gp.group_id=v_access.group_id and lower(gp.permission_key)=v_key limit 1;
+      return coalesce(v_allowed,false);
+    end if;
+  end if;
+  return false;
+end;
+$function$;
+
 drop policy if exists erp_module_data_select on public.erp_module_data;
 create policy erp_module_data_select on public.erp_module_data
 for select to authenticated using (
-  exists (
-    select 1 from public.erp_user_access a
-    where a.user_id=(select auth.uid())
-      and a.workspace_id=erp_module_data.workspace_id
-      and a.is_active is distinct from false
-      and (
-        private.erp_is_admin()
-        or coalesce((a.permissions->>erp_module_data.module_key)::boolean,false)
-      )
-  )
+  private.erp_has_module_permission(workspace_id,module_key,'view')
 );
 
 drop policy if exists erp_module_data_insert on public.erp_module_data;
 create policy erp_module_data_insert on public.erp_module_data
 for insert to authenticated with check (
   updated_by=(select auth.uid())
-  and exists (
-    select 1 from public.erp_user_access a
-    where a.user_id=(select auth.uid())
-      and a.workspace_id=erp_module_data.workspace_id
-      and a.is_active is distinct from false
-      and (
-        private.erp_is_admin()
-        or coalesce((a.permissions->>erp_module_data.module_key)::boolean,false)
-      )
-  )
+  and private.erp_has_module_permission(workspace_id,module_key,'create')
 );
 
 drop policy if exists erp_module_data_update on public.erp_module_data;
 create policy erp_module_data_update on public.erp_module_data
 for update to authenticated using (
-  exists (
-    select 1 from public.erp_user_access a
-    where a.user_id=(select auth.uid())
-      and a.workspace_id=erp_module_data.workspace_id
-      and a.is_active is distinct from false
-      and (
-        private.erp_is_admin()
-        or coalesce((a.permissions->>erp_module_data.module_key)::boolean,false)
-      )
-  )
+  private.erp_has_module_permission(workspace_id,module_key,'create')
+  or private.erp_has_module_permission(workspace_id,module_key,'edit')
+  or private.erp_has_module_permission(workspace_id,module_key,'delete')
+  or private.erp_has_module_permission(workspace_id,module_key,'post')
+  or private.erp_has_module_permission(workspace_id,module_key,'unpost')
 ) with check (
   updated_by=(select auth.uid())
-  and exists (
-    select 1 from public.erp_user_access a
-    where a.user_id=(select auth.uid())
-      and a.workspace_id=erp_module_data.workspace_id
-      and a.is_active is distinct from false
-      and (
-        private.erp_is_admin()
-        or coalesce((a.permissions->>erp_module_data.module_key)::boolean,false)
-      )
+  and (
+    private.erp_has_module_permission(workspace_id,module_key,'create')
+    or private.erp_has_module_permission(workspace_id,module_key,'edit')
+    or private.erp_has_module_permission(workspace_id,module_key,'delete')
+    or private.erp_has_module_permission(workspace_id,module_key,'post')
+    or private.erp_has_module_permission(workspace_id,module_key,'unpost')
   )
 );
 
 drop policy if exists erp_module_data_delete on public.erp_module_data;
 create policy erp_module_data_delete on public.erp_module_data
 for delete to authenticated using (
-  exists (
-    select 1 from public.erp_user_access a
-    where a.user_id=(select auth.uid())
-      and a.workspace_id=erp_module_data.workspace_id
-      and a.is_active is distinct from false
-      and (
-        private.erp_is_admin()
-        or coalesce((a.permissions->>erp_module_data.module_key)::boolean,false)
-      )
-  )
+  private.erp_has_module_permission(workspace_id,module_key,'delete')
 );
 
 -- Journal and voucher authorization helpers preserve the platform-owner bypass,
