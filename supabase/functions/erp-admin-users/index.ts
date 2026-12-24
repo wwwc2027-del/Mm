@@ -217,27 +217,29 @@ Deno.serve(async (req: Request) => {
 
   if (body.action === "set_permissions") {
     const userId = String(body.user_id || "");
-    const permissions = normalizePermissions(body.permissions);
-    if (!userId || !permissions || typeof permissions !== "object" || Array.isArray(permissions))
-      return json(req, { error: "User and permissions are required" }, 400);
-    const { data: target } = await admin.from("erp_user_access").select("role, permissions").eq("user_id", userId).eq("workspace_id", workspaceId).maybeSingle();
-    if (!target || userId === platformOwnerId || (target.role !== "user" && !(isPlatformOwner && target.role === "admin"))) return json(req, { error: "Target user not found or cannot be modified" }, 404);
-    const { error: updateError } = await admin.from("erp_user_access")
-      .update({ permissions, updated_at: new Date().toISOString() }).eq("user_id", userId).eq("workspace_id", workspaceId);
-    if (updateError) return json(req, { error: updateError.message }, 400);
-    const { error: auditError } = await admin.from("erp_audit_log").insert({
-      actor_id: caller.id, target_user_id: userId,
-      action: "permissions_updated", details: { permissions },
+    if (!userId || userId === platformOwnerId) return json(req, { error: "OWNER_ACCOUNT_PROTECTED" }, 403);
+    const raw = body.permissions && typeof body.permissions === "object" && !Array.isArray(body.permissions)
+      ? body.permissions as Record<string, unknown> : null;
+    if (!raw || Object.entries(raw).some(([key, value]) => !allowedPermissionKeys.has(key) || typeof value !== "boolean"))
+      return json(req, { error: "INVALID_PERMISSION_KEY_OR_VALUE" }, 400);
+    const { data: target, error: targetError } = await admin.from("erp_user_access")
+      .select("role").eq("user_id", userId).eq("workspace_id", workspaceId).maybeSingle();
+    if (targetError || !target || (target.role === "admin" && !isPlatformOwner))
+      return json(req, { error: "TARGET_USER_NOT_FOUND_OR_PROTECTED" }, 404);
+    const permissions = normalizePermissions(raw);
+    const { data: currentOverrides, error: overrideReadError } = await admin.from("erp_user_permission_overrides")
+      .select("permission_key,is_allowed").eq("workspace_id", workspaceId).eq("user_id", userId);
+    if (overrideReadError) return json(req, { error: "USER_OVERRIDE_READ_FAILED" }, 500);
+    const overrides = Object.fromEntries((currentOverrides || []).map((row) => [row.permission_key, row.is_allowed]));
+    const { error } = await admin.rpc("erp_save_user_permissions", {
+      p_workspace_id: workspaceId, p_user_id: userId, p_actor_id: caller.id,
+      p_permissions: permissions, p_overrides: overrides,
     });
-    if (auditError) {
-      const { error: rollbackError } = await admin.from("erp_user_access")
-        .update({ permissions: target.permissions, updated_at: new Date().toISOString() })
-        .eq("user_id", userId).eq("workspace_id", workspaceId);
-      if (rollbackError)
-        return json(req, { error: "Audit logging failed and permission rollback needs administrator review" }, 500);
-      return json(req, { error: "Audit logging failed; permission changes were rolled back" }, 500);
+    if (error) {
+      console.error("erp-admin-users permission save failed", { code: error.code, message: error.message });
+      return json(req, { error: "PERMISSION_SAVE_FAILED", detail: error.message }, 500);
     }
-    return json(req, { user_id: userId, permissions });
+    return json(req, { user_id: userId, permissions, overrides });
   }
 
   if (body.action === "set_role") {
