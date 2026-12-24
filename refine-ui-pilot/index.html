@@ -6774,6 +6774,8 @@ async function enterApp(user,year){
  document.getElementById('loginScreen').style.display='none';
  document.getElementById('status').textContent='المستخدم '+(currentIsPlatformOwner?'مالك المنصة':(user.email||user.phone||user.id))+' — السنة '+year+(currentAccess?.role==='admin'?' — مدير النظام':'');
  showPage('home');
+ if(currentIsPlatformOwner) ofuqEnsureGuestLinkButton();
+ else document.getElementById('ofuqGuestLinkButton')?.remove();
  window.enterApp=enterApp;
  window.dispatchEvent(new Event('ofuq:app-ready'));
 }
@@ -7256,8 +7258,66 @@ async function initLogin(){
   catch(e){currentIsPlatformOwner=false;currentLicenseStatus=null;console.error('[ERP SESSION RESTORE ERROR] init session access/license load failed; keeping Supabase session active:',e);const loginError=document.getElementById('loginError');if(loginError)loginError.textContent='راجع مسؤول النظام'}
  }
 }
+
+function ofuqEnsureGuestLinkButton(){
+ if(document.getElementById('ofuqGuestLinkButton'))return;
+ const status=document.getElementById('status');if(!status)return;
+ const button=document.createElement('button');
+ button.id='ofuqGuestLinkButton';button.type='button';button.textContent='إنشاء رابط ضيف لمدة 30 ثانية';
+ button.style.cssText='margin:6px 8px;padding:8px 12px;border:1px solid #0b91a5;border-radius:5px;background:#087f8c;color:#fff;font-weight:700;cursor:pointer';
+ button.addEventListener('click',async()=>{
+  button.disabled=true;button.textContent='جارٍ إنشاء الرابط…';
+  try{
+   const {data,error}=await sb.functions.invoke('erp-guest-link',{body:{action:'create'}});
+   if(error||!data?.token)throw new Error('تعذر إنشاء الرابط');
+   const link=location.origin+location.pathname+'?guest='+encodeURIComponent(data.token);
+   try{await navigator.clipboard.writeText(link);alert('تم إنشاء رابط ضيف لمرة واحدة. صلاحيته قبل الاستخدام 10 دقائق، وبعد فتحه يعمل 30 ثانية فقط. تم نسخ الرابط.');}
+   catch(copyError){window.prompt('انسخ رابط الضيف المؤقت:',link);}
+  }catch(e){alert('تعذر إنشاء الرابط. راجع مسؤول النظام.');console.error('[GUEST LINK CREATE]',e);}
+  finally{button.disabled=false;button.textContent='إنشاء رابط ضيف لمدة 30 ثانية';}
+ });
+ status.insertAdjacentElement('afterend',button);
+}
+function ofuqGuestScreen(message){
+ document.body.classList.remove('authenticated');document.body.classList.add('logged-out');
+ const screen=document.getElementById('loginScreen');
+ if(screen){screen.style.display='grid';screen.innerHTML='<main style="width:min(92vw,520px);margin:auto;padding:34px 24px;background:#fff;border:2px solid #1e293b;border-radius:12px;text-align:center;box-shadow:0 12px 35px #0002"><div style="font-size:24px;font-weight:800;color:#1e293b;margin-bottom:18px">مركز أفق — وضع الضيف المؤقت</div><div id="ofuqGuestStatus" role="status" style="font-size:17px;color:#334155;line-height:1.8"></div></main>';}
+ const label=document.getElementById('ofuqGuestStatus');if(label)label.textContent=message;
+}
+function ofuqShowGuestEnded(){
+ ofuqGuestScreen('غادر هذا النظام');
+ const label=document.getElementById('ofuqGuestStatus');if(label){label.style.color='#dc2626';label.style.fontWeight='800';label.style.fontSize='22px';}
+}
+async function ofuqStartGuestLink(){
+ ofuqGuestScreen('جارٍ التحقق من صلاحية الرابط…');
+ const token=new URLSearchParams(location.search).get('guest')||'';
+ try{
+  if(!/^[0-9a-f]{64}$/.test(token))throw new Error('INVALID_LINK');
+  await sb.auth.signOut({scope:'local'}).catch(()=>{});
+  const {data,error}=await sb.functions.invoke('erp-guest-link',{body:{action:'redeem',token}});
+  if(error||!data?.success||!data?.session_expires_at)throw new Error('LINK_INVALID_OR_EXPIRED');
+  history.replaceState(null,'',location.pathname+'?guest-ended=1');
+  const deadline=Date.parse(data.session_expires_at);
+  if(!Number.isFinite(deadline))throw new Error('INVALID_SESSION_EXPIRY');
+  const label=document.getElementById('ofuqGuestStatus');
+  if(label)label.textContent='تم فتح جلسة ضيف مؤقتة. ستنتهي تلقائياً بعد 30 ثانية.';
+  const timer=setInterval(()=>{
+   if(Date.now()>=deadline){
+    clearInterval(timer);ofuqShowGuestEnded();
+   }
+  },200);
+  setTimeout(()=>{clearInterval(timer);ofuqShowGuestEnded();},Math.max(0,deadline-Date.now()));
+ }catch(e){
+  history.replaceState(null,'',location.pathname+'?guest-ended=1');
+  ofuqShowGuestEnded();
+  console.warn('[GUEST LINK REJECTED]',e);
+ }
+}
+
 window.login=login;
-initLogin();
+if(new URLSearchParams(location.search).has('guest')){void ofuqStartGuestLink();}
+else if(new URLSearchParams(location.search).has('guest-ended')){ofuqShowGuestEnded();}
+else{initLogin();}
 
 
 /* Screen 01 — dedicated user groups route. Data changes stay behind the existing admin Edge Function and its RLS-protected tables. */
