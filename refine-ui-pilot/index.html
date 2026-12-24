@@ -6941,10 +6941,11 @@ async function createActivateUsersPage(){
   '<section class="panel"><div class="panel-title">إنشاء حساب مستخدم</div><div class="panel-body">'+
   '<div class="gridform">'+
    '<div class="field"><label for="acuUserNo">رقم المستخدم</label><input id="acuUserNo" readonly placeholder="يُنشأ تلقائياً بعد الحفظ"></div>'+
-   '<div class="field"><label for="acuPassword">كلمة المرور الأولية (12 حرفاً على الأقل)</label><input id="acuPassword" type="password" autocomplete="new-password" minlength="12"></div>'+
+   '<div class="field"><label for="acuPassword">كلمة المرور الأولية (12 حرفاً على الأقل)</label><input id="acuPassword" type="password" autocomplete="new-password" minlength="12" required></div>'+
+   '<div class="field"><label for="acuPasswordConfirm">تأكيد كلمة المرور</label><input id="acuPasswordConfirm" type="password" autocomplete="new-password" minlength="12" required></div>'+
    '<div class="field"><label for="acuBranch">الفرع</label><select id="acuBranch">'+branchOptions+'</select></div>'+
   '</div>'+
-  '<p><button type="button" class="primary" onclick="createActivationUser()">إنشاء الحساب</button> <button type="button" onclick="createActivateUsersPage()">تحديث البيانات</button></p>'+
+  '<p><button id="acuCreateButton" type="button" class="primary" onclick="createActivationUser()">إنشاء الحساب</button> <button type="button" onclick="createActivateUsersPage()">تحديث البيانات</button></p>'+
   '<div class="notice">يُنشأ الحساب برقم دخول تلقائي. تُدار صلاحيات الشاشات والعمليات لاحقاً من شاشة IASADM005، ولا تُمنح من هذه الشاشة.</div>'+
   '</div></section>'+
   '<section class="panel"><div class="panel-title">حسابات المستخدمين وحالة التفعيل</div><div class="panel-body">'+
@@ -6965,21 +6966,30 @@ function filterActivationUsers(query){
  document.querySelectorAll('#view .acu-user-row').forEach(row=>{row.hidden=!!q&&!String(row.dataset.search||'').toLowerCase().includes(q)});
 }
 async function createActivationUser(){
- const password=val('acuPassword'),branch_id=val('acuBranch')||null;
+ const password=val('acuPassword'),confirmation=val('acuPasswordConfirm'),branch_id=val('acuBranch')||null;
  if(password.length<12){alert('كلمة المرور يجب ألا تقل عن 12 حرفاً.');return}
- const {data,error}=await sb.functions.invoke('erp-admin-users',{body:{
-  action:'create_user',password,permissions:{dashboard:true},branch_id,
-  workspace_id:currentIsPlatformOwner?currentAdminWorkspaceId:undefined
- }});
- let message=data?.error||'';
- if(error?.context&&typeof error.context.json==='function'){try{const payload=await error.context.json();message=payload?.error||payload?.message||message}catch{}}
- if(error||message){alert('تعذر إنشاء الحساب: '+(message||error?.message||''));return}
- const numberField=document.getElementById('acuUserNo');
- if(numberField)numberField.value=String(data?.user_no||'');
- const passwordField=document.getElementById('acuPassword');if(passwordField)passwordField.value='';
- await createActivateUsersPage();
- const refreshed=document.getElementById('acuUserNo');if(refreshed)refreshed.value=String(data?.user_no||'');
- alert('تم إنشاء الحساب بنجاح. رقم المستخدم: '+data.user_no+' — أرسله لصاحبه مع كلمة المرور الأولية بطريقة آمنة.');
+ if(password!==confirmation){alert('كلمتا المرور غير متطابقتين.');document.getElementById('acuPasswordConfirm')?.focus();return}
+ const button=document.getElementById('acuCreateButton');
+ if(button?.disabled)return;
+ if(button){button.disabled=true;button.textContent='جارٍ إنشاء الحساب…'}
+ try{
+  const {data,error}=await sb.functions.invoke('erp-admin-users',{body:{
+   action:'create_user',password,permissions:{dashboard:true},branch_id,
+   workspace_id:currentIsPlatformOwner?currentAdminWorkspaceId:undefined
+  }});
+  let message=data?.error||'';
+  if(error?.context&&typeof error.context.json==='function'){try{const payload=await error.context.json();message=payload?.error||payload?.message||message}catch{}}
+  if(error||message){alert('تعذر إنشاء الحساب: '+(message||error?.message||'تعذر الاتصال بالخدمة'));return}
+  if(!data?.user_no){alert('لم تُرجع الخدمة رقم المستخدم؛ حدّث القائمة وتحقق من الحساب قبل إعادة المحاولة.');await createActivateUsersPage();return}
+  await createActivateUsersPage();
+  const refreshed=document.getElementById('acuUserNo');if(refreshed)refreshed.value=String(data.user_no);
+  alert('تم إنشاء الحساب بنجاح. رقم المستخدم: '+data.user_no+' — أرسل الرقم لصاحبه، وبلّغه كلمة المرور الأولية عبر قناة آمنة.');
+ }catch(err){
+  alert('تعذر إكمال إنشاء الحساب: '+(err?.message||'خطأ غير متوقع'));
+ }finally{
+  const currentButton=document.getElementById('acuCreateButton');
+  if(currentButton){currentButton.disabled=false;currentButton.textContent='إنشاء الحساب'}
+ }
 }
 async function toggleActivationUser(userId,isActive){
  const action=isActive?'تفعيل':'إيقاف';
