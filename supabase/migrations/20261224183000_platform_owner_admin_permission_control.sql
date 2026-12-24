@@ -286,3 +286,70 @@ begin
      lower('IASGLT005.'||p_action),lower('cash_payment_voucher_'||p_action)));
 end
 $function$;
+
+-- Admin-only configuration tables remain available only to unrestricted admins.
+-- Restricted admins cannot bypass their grants through direct Data API access.
+drop policy if exists erp_branches_admin_all on public.erp_branches;
+create policy erp_branches_admin_all on public.erp_branches
+for all to authenticated
+using (exists (
+  select 1 from public.erp_user_access a
+  where a.user_id=(select auth.uid()) and a.workspace_id=erp_branches.workspace_id
+    and a.role='admin' and a.is_active is distinct from false
+    and a.permissions_enforced is not true
+))
+with check (exists (
+  select 1 from public.erp_user_access a
+  where a.user_id=(select auth.uid()) and a.workspace_id=erp_branches.workspace_id
+    and a.role='admin' and a.is_active is distinct from false
+    and a.permissions_enforced is not true
+));
+
+drop policy if exists erp_companies_admin_all on public.erp_companies;
+create policy erp_companies_admin_all on public.erp_companies
+for all to authenticated
+using (exists (
+  select 1 from public.erp_user_access a
+  where a.user_id=(select auth.uid()) and a.workspace_id=erp_companies.workspace_id
+    and a.role='admin' and a.is_active is distinct from false
+    and a.permissions_enforced is not true
+))
+with check (exists (
+  select 1 from public.erp_user_access a
+  where a.user_id=(select auth.uid()) and a.workspace_id=erp_companies.workspace_id
+    and a.role='admin' and a.is_active is distinct from false
+    and a.permissions_enforced is not true
+));
+
+drop policy if exists erp_group_screen_permissions_admin_all on public.erp_group_screen_permissions;
+create policy erp_group_screen_permissions_admin_all on public.erp_group_screen_permissions
+for all to authenticated
+using (private.erp_is_admin())
+with check (private.erp_is_admin());
+
+drop policy if exists erp_user_account_scope_admin_all on public.erp_user_account_scope;
+create policy erp_user_account_scope_admin_all on public.erp_user_account_scope
+for all to authenticated
+using (private.erp_is_admin())
+with check (private.erp_is_admin());
+
+drop policy if exists erp_user_operation_permissions_admin_all on public.erp_user_operation_permissions;
+create policy erp_user_operation_permissions_admin_all on public.erp_user_operation_permissions
+for all to authenticated
+using (private.erp_is_admin())
+with check (private.erp_is_admin());
+
+drop policy if exists erp_user_party_scope_admin_all on public.erp_user_party_scope;
+create policy erp_user_party_scope_admin_all on public.erp_user_party_scope
+for all to authenticated
+using (private.erp_is_admin())
+with check (private.erp_is_admin());
+
+drop policy if exists erp_user_sessions_select_scoped on public.erp_user_sessions;
+create policy erp_user_sessions_select_scoped on public.erp_user_sessions
+for select to authenticated
+using (
+  user_id=(select auth.uid())
+  or private.erp_is_platform_owner()
+  or private.erp_is_admin()
+);
