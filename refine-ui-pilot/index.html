@@ -7015,6 +7015,7 @@ async function saveManagedPermissions(){
  const host=document.getElementById('permissionsEditor'),userId=host.dataset.userId;
  if(!userId)return;
  const permissions={dashboard:true};host.querySelectorAll('.editperm:checked').forEach(x=>{permissions[x.value]=true});
+ ERP_MAIN_MENU_PERMISSIONS.forEach(([key])=>{const box=host.querySelector('.editperm[value="'+key+'"]');if(box)permissions[key]=box.checked;});
  const overrides={};host.querySelectorAll('.denyperm:checked').forEach(x=>overrides[x.value]=false);
  const {data,error}=await sb.functions.invoke('erp-admin-users',{body:{action:'save_all_permissions',user_id:userId,permissions,overrides,workspace_id:currentIsPlatformOwner?currentAdminWorkspaceId:undefined}});
  if(error||data?.error){alert('تعذر حفظ الصلاحيات: '+(data?.error||error?.message||''));return}
