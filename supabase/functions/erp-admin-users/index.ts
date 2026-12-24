@@ -423,19 +423,33 @@ Deno.serve(async (req: Request) => {
   if (body.action === "set_overrides") {
     const userId = String(body.user_id || "");
     if (!userId || userId === platformOwnerId) return json(req, { error: "OWNER_ACCOUNT_PROTECTED" }, 403);
-    const { data: target } = await admin.from("erp_user_access").select("role").eq("user_id", userId).eq("workspace_id", workspaceId).maybeSingle();
-    if (!target || (target.role === "admin" && !isPlatformOwner)) return json(req, { error: "TARGET_USER_NOT_FOUND_OR_PROTECTED" }, 404);
+    const { data: target, error: targetError } = await admin.from("erp_user_access")
+      .select("role,permissions").eq("user_id", userId).eq("workspace_id", workspaceId).maybeSingle();
+    if (targetError || !target || (target.role === "admin" && !isPlatformOwner))
+      return json(req, { error: "TARGET_USER_NOT_FOUND_OR_PROTECTED" }, 404);
     const source = body.permissions && typeof body.permissions === "object" && !Array.isArray(body.permissions)
       ? body.permissions as Record<string, unknown> : {};
-    const rows = Object.entries(source).filter(([key, value]) => allowedPermissionKeys.has(key) && typeof value === "boolean")
-      .map(([permission_key, is_allowed]) => ({ workspace_id: workspaceId, user_id: userId, permission_key, is_allowed }));
-    const { error: deleteError } = await admin.from("erp_user_permission_overrides").delete().eq("workspace_id", workspaceId).eq("user_id", userId);
-    if (deleteError) return json(req, { error: "USER_OVERRIDE_CLEAR_FAILED" }, 500);
-    if (rows.length) {
-      const { error: insertError } = await admin.from("erp_user_permission_overrides").insert(rows);
-      if (insertError) return json(req, { error: "USER_OVERRIDE_SAVE_FAILED" }, 500);
+    const overrides: Record<string, boolean> = {};
+    for (const [key, value] of Object.entries(source)) {
+      if (!allowedPermissionKeys.has(key) || typeof value !== "boolean")
+        return json(req, { error: "INVALID_OVERRIDE_KEY_OR_VALUE" }, 400);
+      overrides[key] = value;
     }
-    return json(req, { success: true, count: rows.length });
+    const basePermissions = target.permissions && typeof target.permissions === "object" && !Array.isArray(target.permissions)
+      ? target.permissions as Record<string, unknown> : {};
+    const permissions: Record<string, boolean> = {};
+    for (const [key, value] of Object.entries(basePermissions)) {
+      if (allowedPermissionKeys.has(key) && typeof value === "boolean") permissions[key] = value;
+    }
+    const { error } = await admin.rpc("erp_save_user_permissions", {
+      p_workspace_id: workspaceId, p_user_id: userId, p_actor_id: caller.id,
+      p_permissions: permissions, p_overrides: overrides,
+    });
+    if (error) {
+      console.error("erp-admin-users atomic override save failed", { code: error.code, message: error.message });
+      return json(req, { error: "USER_OVERRIDE_SAVE_FAILED", detail: error.message }, 500);
+    }
+    return json(req, { success: true, count: Object.keys(overrides).length });
   }
 
   if (body.action === "set_user_active") {
