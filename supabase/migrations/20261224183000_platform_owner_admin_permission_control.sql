@@ -543,6 +543,7 @@ as $function$
             where a.user_id = (select auth.uid())
               and a.workspace_id = p_workspace_id
               and coalesce((a.permissions->>'stores')::boolean, false)
+              and a.permissions_enforced is not true
               and not (a.permissions ?| array[
                 'stock_issue_view','stock_issue_create','stock_issue_edit',
                 'stock_issue_delete','stock_issue_print','stock_issue_post',
