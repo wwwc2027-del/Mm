@@ -6955,8 +6955,7 @@ async function createActivateUsersPage(){
    const role=u.role==='admin'?'مدير النظام':'مستخدم';
    const active=u.is_active!==false;
    const search=String(u.user_no??'')+' '+role+' '+(branch?.branch_name||'');
-   return '<tr class="acu-user-row" data-search="'+esc(search)+'"><td dir="ltr">'+esc(u.user_no??'—')+'</td><td>'+role+'</td><td>'+esc(branch?.branch_name||'غير محدد')+'</td><td>'+(active?'<span style="color:#176b38;font-weight:700">نشط</span>':'<span style="color:#a12626;font-weight:700">موقوف</span>')+'</td><td>'+esc(u.created_at?new Date(u.created_at).toLocaleString('ar-YE'):'—')+'</td><td><button type="button" onclick="toggleActivationUser(\''+esc(u.user_id)+'\','+(active?'false':'true')+')">'+(active?'إيقاف الحساب':'تفعيل الحساب')+'</button></td></tr>';
-  }).join('')||'<tr><td colspan="6" class="empty">لا توجد حسابات مستخدمين مسجلة.</td></tr>'+
+   return '<tr class="acu-user-row" data-search="'+esc(search)+'"><td dir="ltr">'+esc(u.user_no??'—')+'</td><td>'+role+'</td><td>'+esc(branch?.branch_name||'غير محدد')+'</td><td>'+(active?'<span style="color:#176b38;font-weight:700">نشط</span>':'<span style="color:#a12626;font-weight:700">موقوف</span>')+'</td><td>'+esc(u.created_at?new Date(u.created_at).toLocaleString('ar-YE'):'—')+'</td><td><button type="button" onclick="toggleActivationUser(\\''+esc(u.user_id)+'\\','+(active?'false':'true')+')">'+(active?'إيقاف الحساب':'تفعيل الحساب')+'</button></td></tr>';
   }).join('')||'<tr><td colspan="6" class="empty">لا توجد حسابات مستخدمين مسجلة.</td></tr>')+
   '</tbody></table></div></div></section>';
 }
