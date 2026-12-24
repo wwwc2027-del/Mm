@@ -2011,7 +2011,7 @@ window.addEventListener('unhandledrejection',function(e){window.__ofuqStartupErr
   <button data-page="users">تعريف المستخدمين</button><button data-page="userGroups">[x] مجموعة المستخدمين — شاشة 01</button><button data-page="users">الأدوار الوظيفية</button><button data-page="iasadm005">[x] صلاحيات المستخدمين IASADM005 — شاشة 02</button><button data-page="displayUsers">[x] عرض بيانات المستخدمين — شاشة 03</button><button data-page="settings">إعدادات النظام والشركة</button>
  </details>
  <details><summary>عمليات إدارة النظام</summary>
-  <button data-page="users">إنشاء وتفعيل المستخدمين</button><button data-page="users">إسناد المستخدمين إلى المجموعات</button><button data-page="users">منح وسحب الصلاحيات</button><button data-page="backup">النسخ الاحتياطي والاستعادة</button><button data-page="audit">مراجعة وتدقيق البيانات</button>
+  <button data-page="createActivateUsers">إنشاء وتفعيل المستخدمين</button><button data-page="users">إسناد المستخدمين إلى المجموعات</button><button data-page="users">منح وسحب الصلاحيات</button><button data-page="backup">النسخ الاحتياطي والاستعادة</button><button data-page="audit">مراجعة وتدقيق البيانات</button>
  </details>
  <details><summary>تقارير إدارة النظام</summary>
   <button data-page="audit">سجل تدقيق المستخدمين</button><button data-page="audit">متابعة جلسات المستخدمين</button><button data-page="audit">تقرير تغييرات الصلاحيات</button><button data-page="reports">تقرير نشاط النظام</button>
@@ -2209,7 +2209,7 @@ function hasMainMenuPermission(key){
  return key==="dashboard_view" ? permissions.dashboard===true : !!fallback[key]&&hasPermission(fallback[key]);
 }
 function applyPermissions(){
- document.querySelectorAll("#nav button[data-page]").forEach(b=>{const page=b.dataset.page,k=PAGE_PERMISSION[page];if(page==="users")b.hidden=!canManageUsers();else if(page==="iasadm005")b.hidden=!canManageUsers();else if(page==="displayUsers")b.hidden=!canManageUsers();else if(page==="inventoryIssue")b.hidden=!(inventoryIssueCan("stock_issue_view")||inventoryIssueCan("stock_issue_create"));else if(page==="payments")b.hidden=!(currentIsPlatformOwner||hasFullAdminAccess()||hasModuleAction("cash_payment_voucher","view")||hasModuleAction("iasglt005","view"));else if(page==="home")b.hidden=!hasMainMenuPermission("dashboard_view");else b.hidden=!!k&&!currentIsPlatformOwner&&!hasPermission(k)});
+ document.querySelectorAll("#nav button[data-page]").forEach(b=>{const page=b.dataset.page,k=PAGE_PERMISSION[page];if(page==="users"||page==="createActivateUsers")b.hidden=!canManageUsers();else if(page==="iasadm005")b.hidden=!canManageUsers();else if(page==="displayUsers")b.hidden=!canManageUsers();else if(page==="inventoryIssue")b.hidden=!(inventoryIssueCan("stock_issue_view")||inventoryIssueCan("stock_issue_create"));else if(page==="payments")b.hidden=!(currentIsPlatformOwner||hasFullAdminAccess()||hasModuleAction("cash_payment_voucher","view")||hasModuleAction("iasglt005","view"));else if(page==="home")b.hidden=!hasMainMenuPermission("dashboard_view");else b.hidden=!!k&&!currentIsPlatformOwner&&!hasPermission(k)});
  document.querySelectorAll("#nav details").forEach(d=>{d.hidden=!Array.from(d.querySelectorAll("button[data-page]")).some(b=>!b.hidden)});
  const menuLabels={"تهيئة النظام":"menu_system_setup_view","إدارة النظام":"menu_system_admin_view","الأستاذ العام":"menu_general_ledger_view","نظام إدارة الحسابات":"menu_general_ledger_view","النظام المالي — الأستاذ العام":"menu_general_ledger_view","نظام المخزون":"menu_inventory_view","نظام المخازن":"menu_inventory_view","نظام إدارة المخازن":"menu_inventory_view","نظام الموردين والمشتريات":"menu_suppliers_view","نظام الموردين":"menu_suppliers_view","نظام العملاء والمبيعات":"menu_customers_view","نظام العملاء":"menu_customers_view","نظام الموارد البشرية":"menu_hr_view","الموارد البشرية وشؤون الموظفين":"menu_hr_view","نظام الأصول":"menu_assets_view","الأصول الثابتة":"menu_assets_view","نظام المشاريع والتكاليف":"menu_projects_view","المشاريع والتكاليف":"menu_projects_view","النظام الصناعي":"menu_manufacturing_view","النظام الصناعي والإنتاج":"menu_manufacturing_view","التقارير والمعلومات":"menu_reports_view","التقارير والمعلومات الإدارية":"menu_reports_view","نظام إدارة المعلومات":"menu_reports_view"};
  document.querySelectorAll("#nav details").forEach(d=>{const label=(d.querySelector(":scope > summary")?.textContent||"").trim();let key=menuLabels[label];if(label==="نظام إدارة المشتريات والموردين"&&!hasMainMenuPermission("menu_suppliers_view")&&!hasMainMenuPermission("menu_purchases_view"))d.hidden=true;else if(label==="نظام إدارة المبيعات والعملاء"&&!hasMainMenuPermission("menu_customers_view")&&!hasMainMenuPermission("menu_sales_view"))d.hidden=true;else if(key&&!hasMainMenuPermission(key))d.hidden=true;});
@@ -5607,7 +5607,7 @@ async function iasPaymentMove(direction){
 }
 
 
-function showPage(p){if(window.__iasPaymentModalOpen&&p!=='payments'&&!window.__iasPaymentExplicitExit){console.error('[IASGLT005 BLOCKED NAVIGATION]',{function:'showPage',target:p});return}if(window.__iasReceiptModalOpen&&p!=='receipts'&&!window.__iasReceiptExplicitExit){console.error('[IASGLT004 BLOCKED NAVIGATION]',{function:'showPage',file:'refine-ui-pilot/index.html',reason:'attempted navigation while receipt modal is open',target:p,stack:new Error('IASGLT004 navigation guard').stack});return}if(window.__iasJournalModalOpen&&p!=='journal'&&!window.__iasJournalExplicitExit){console.error('[IASBLT001 BLOCKED NAVIGATION]',{function:'showPage',file:'refine-ui-pilot/index.html',line:3701,reason:'attempted navigation while journal modal is open',target:p,stack:new Error('IASBLT001 navigation guard').stack});return}if(p==='journal'){window.currentPage='journal';document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));journalPage().catch(err=>{const d=iasJournalDiagnostic(err,'showPage(journal):3701');iasJournalOpenError(err?.message||String(err),d);});return}if(p==='payments'&&!currentIsPlatformOwner&&!hasFullAdminAccess()&&!hasModuleAction('cash_payment_voucher','view')&&!hasModuleAction('iasglt005','view') ){alert('لا تملك صلاحية عرض سند الصرف.');return}const required=PAGE_PERMISSION[p];if(required&&(!(currentIsPlatformOwner||hasPermission(required))||(!currentIsPlatformOwner&&['sales','purchases','stores','hr','assets','projects','manufacturing','backup','settings','accounting','reports'].includes(required)&&!hasModuleAction(required,'view')))){alert('ليس لديك صلاحية عرض هذه الوحدة. راجع مدير النظام.');return}if(p==='displayUsers'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));displayUsersPage();window.currentPage=p;return}if(p==='inventoryIssue'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));inventoryIssuePage();return}if(p==='glSetup'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));glSetupPage();window.currentPage=p;return}if(p==='stores'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));document.getElementById('pageTitle').textContent='إدارة المخازن';storesPage();window.currentPage=p;return}if(p==='users'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));document.getElementById('pageTitle').textContent='المستخدمون والصلاحيات';usersPage();window.currentPage=p;return}if(['settings','hr','assets','purchases','sales','projects','manufacturing'].includes(p)){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));operationalModulePage(p);window.currentPage=p;return}document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));const titles={home:'لوحة التحكم الرئيسية',accounts:'الدليل المحاسبي',cheques:'أوراق القبض والدفع والشيكات',banks:'الصناديق والبنوك',opening:'الأرصدة الافتتاحية',journal:'القيود اليومية',receipts:'سندات القبض',payments:'سندات الصرف',ledger:'الأستاذ وكشف الحساب',reports:'التقارير المالية',audit:'مراجعة وتدقيق البيانات',backup:'النسخ الاحتياطي والاستعادة'};document.getElementById('pageTitle').textContent=titles[p];({home:home,accounts:accountsPage,banks:banksPage,opening:openingPage,journal:journalPage,receipts:()=>iasReceiptPage(),payments:()=>iasPaymentPage(),cheques:chequePage,ledger:ledgerPage,reports:reportsPage,audit:auditPage,backup:backupPage}[p]||home)();window.currentPage=p}
+function showPage(p){if(window.__iasPaymentModalOpen&&p!=='payments'&&!window.__iasPaymentExplicitExit){console.error('[IASGLT005 BLOCKED NAVIGATION]',{function:'showPage',target:p});return}if(window.__iasReceiptModalOpen&&p!=='receipts'&&!window.__iasReceiptExplicitExit){console.error('[IASGLT004 BLOCKED NAVIGATION]',{function:'showPage',file:'refine-ui-pilot/index.html',reason:'attempted navigation while receipt modal is open',target:p,stack:new Error('IASGLT004 navigation guard').stack});return}if(window.__iasJournalModalOpen&&p!=='journal'&&!window.__iasJournalExplicitExit){console.error('[IASBLT001 BLOCKED NAVIGATION]',{function:'showPage',file:'refine-ui-pilot/index.html',line:3701,reason:'attempted navigation while journal modal is open',target:p,stack:new Error('IASBLT001 navigation guard').stack});return}if(p==='journal'){window.currentPage='journal';document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));journalPage().catch(err=>{const d=iasJournalDiagnostic(err,'showPage(journal):3701');iasJournalOpenError(err?.message||String(err),d);});return}if(p==='payments'&&!currentIsPlatformOwner&&!hasFullAdminAccess()&&!hasModuleAction('cash_payment_voucher','view')&&!hasModuleAction('iasglt005','view') ){alert('لا تملك صلاحية عرض سند الصرف.');return}const required=PAGE_PERMISSION[p];if(required&&(!(currentIsPlatformOwner||hasPermission(required))||(!currentIsPlatformOwner&&['sales','purchases','stores','hr','assets','projects','manufacturing','backup','settings','accounting','reports'].includes(required)&&!hasModuleAction(required,'view')))){alert('ليس لديك صلاحية عرض هذه الوحدة. راجع مدير النظام.');return}if(p==='createActivateUsers'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));document.getElementById('pageTitle').textContent='إنشاء وتفعيل المستخدمين';createActivateUsersPage();window.currentPage=p;return}if(p==='displayUsers'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));displayUsersPage();window.currentPage=p;return}if(p==='inventoryIssue'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));inventoryIssuePage();return}if(p==='glSetup'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));glSetupPage();window.currentPage=p;return}if(p==='stores'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));document.getElementById('pageTitle').textContent='إدارة المخازن';storesPage();window.currentPage=p;return}if(p==='users'){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));document.getElementById('pageTitle').textContent='المستخدمون والصلاحيات';usersPage();window.currentPage=p;return}if(['settings','hr','assets','purchases','sales','projects','manufacturing'].includes(p)){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));operationalModulePage(p);window.currentPage=p;return}document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));const titles={home:'لوحة التحكم الرئيسية',accounts:'الدليل المحاسبي',cheques:'أوراق القبض والدفع والشيكات',banks:'الصناديق والبنوك',opening:'الأرصدة الافتتاحية',journal:'القيود اليومية',receipts:'سندات القبض',payments:'سندات الصرف',ledger:'الأستاذ وكشف الحساب',reports:'التقارير المالية',audit:'مراجعة وتدقيق البيانات',backup:'النسخ الاحتياطي والاستعادة'};document.getElementById('pageTitle').textContent=titles[p];({home:home,accounts:accountsPage,banks:banksPage,opening:openingPage,journal:journalPage,receipts:()=>iasReceiptPage(),payments:()=>iasPaymentPage(),cheques:chequePage,ledger:ledgerPage,reports:reportsPage,audit:auditPage,backup:backupPage}[p]||home)();window.currentPage=p}
 
 /* Classic Onyx-style menu routing: each menu leaf opens its own focused screen. */
 function classicOperationalListPage(page,key,screenId){
@@ -6910,6 +6910,88 @@ function erpPermissionMatrix(values={},kind='editperm',excludeScreens=[]){
  const visibleScreens=ERP_PERMISSION_SCREENS.filter(([screen])=>!excludeScreens.includes(screen));
  return '<div class="tablewrap"><table><thead><tr><th>الشاشة</th><th>الصلاحيات</th></tr></thead><tbody>'+visibleScreens.map(([screen,label,actions])=>'<tr><td><b>'+esc(label)+'</b></td><td>'+actions.map(action=>{const key=erpPermissionKey(screen,action);return '<label style="display:inline-flex;align-items:center;gap:5px;margin:4px 9px"><input type="checkbox" class="'+kind+'" value="'+key+'" '+(values[key]===true?'checked':'')+'> '+ERP_ACTION_LABELS[action]+'</label>'}).join('')+'</td></tr>').join('')+'</tbody></table></div>';
 }
+/* Dedicated screen: create and activate user accounts only.
+   Permissions, groups, audit and company licensing remain in their own screens. */
+async function createActivateUsersPage(){
+ const host=document.getElementById('view');
+ document.body.classList.add('create-activate-users-route');
+ document.getElementById('pageTitle').textContent='إنشاء وتفعيل المستخدمين';
+ if(!canManageUsers()){
+  host.innerHTML='<div class="notice">هذه الشاشة متاحة لمالك المنصة ومدير النظام غير المقيّد فقط.</div>';
+  return;
+ }
+ host.innerHTML='<div class="notice">جارٍ تحميل حسابات المستخدمين والفروع…</div>';
+ const workspace_id=currentIsPlatformOwner?currentAdminWorkspaceId:undefined;
+ const [usersResult,branchesResult]=await Promise.all([
+  sb.functions.invoke('erp-admin-users',{body:{action:'list_users',workspace_id}}),
+  sb.functions.invoke('erp-admin-users',{body:{action:'list_branches',workspace_id}})
+ ]);
+ if(usersResult.error||usersResult.data?.error){
+  host.innerHTML='<div class="notice">تعذر تحميل المستخدمين: '+esc(usersResult.data?.error||usersResult.error?.message||'')+'</div>';
+  return;
+ }
+ if(branchesResult.error||branchesResult.data?.error){
+  host.innerHTML='<div class="notice">تعذر تحميل الفروع: '+esc(branchesResult.data?.error||branchesResult.error?.message||'')+'</div>';
+  return;
+ }
+ const users=usersResult.data?.users||[];
+ const branches=(branchesResult.data?.branches||[]).filter(b=>b.is_active);
+ const branchOptions='<option value="">بدون فرع محدد</option>'+branches.map(b=>'<option value="'+esc(b.id)+'">'+esc((b.branch_code?b.branch_code+' — ':'')+(b.branch_name||''))+'</option>').join('');
+ host.innerHTML=
+  '<section class="panel"><div class="panel-title">إنشاء حساب مستخدم</div><div class="panel-body">'+
+  '<div class="gridform">'+
+   '<div class="field"><label for="acuUserNo">رقم المستخدم</label><input id="acuUserNo" readonly placeholder="يُنشأ تلقائياً بعد الحفظ"></div>'+
+   '<div class="field"><label for="acuPassword">كلمة المرور الأولية (12 حرفاً على الأقل)</label><input id="acuPassword" type="password" autocomplete="new-password" minlength="12"></div>'+
+   '<div class="field"><label for="acuBranch">الفرع</label><select id="acuBranch">'+branchOptions+'</select></div>'+
+  '</div>'+
+  '<p><button type="button" class="primary" onclick="createActivationUser()">إنشاء الحساب</button> <button type="button" onclick="createActivateUsersPage()">تحديث البيانات</button></p>'+
+  '<div class="notice">يُنشأ الحساب برقم دخول تلقائي. تُدار صلاحيات الشاشات والعمليات لاحقاً من شاشة IASADM005، ولا تُمنح من هذه الشاشة.</div>'+
+  '</div></section>'+
+  '<section class="panel"><div class="panel-title">حسابات المستخدمين وحالة التفعيل</div><div class="panel-body">'+
+  '<div class="field"><label for="acuSearch">بحث برقم المستخدم أو نوع الحساب أو الفرع</label><input id="acuSearch" type="search" placeholder="اكتب رقم المستخدم أو الفرع…" oninput="filterActivationUsers(this.value)"></div>'+
+  '<div class="tablewrap"><table><thead><tr><th>رقم المستخدم</th><th>نوع الحساب</th><th>الفرع</th><th>الحالة</th><th>تاريخ الإنشاء</th><th>الإجراء</th></tr></thead><tbody id="acuRows">'+
+  (users.map(u=>{
+   const branch=branches.find(b=>b.id===u.branch_id);
+   const role=u.role==='admin'?'مدير النظام':'مستخدم';
+   const active=u.is_active!==false;
+   const search=String(u.user_no??'')+' '+role+' '+(branch?.branch_name||'');
+   return '<tr class="acu-user-row" data-search="'+esc(search)+'"><td dir="ltr">'+esc(u.user_no??'—')+'</td><td>'+role+'</td><td>'+esc(branch?.branch_name||'غير محدد')+'</td><td>'+(active?'<span style="color:#176b38;font-weight:700">نشط</span>':'<span style="color:#a12626;font-weight:700">موقوف</span>')+'</td><td>'+esc(u.created_at?new Date(u.created_at).toLocaleString('ar-YE'):'—')+'</td><td><button type="button" class="acu-toggle" data-user-id="'+esc(u.user_id)+'" data-next-active="'+(active?'false':'true')+'">'+(active?'إيقاف الحساب':'تفعيل الحساب')+'</button></td></tr>';
+  }).join('')||'<tr><td colspan="6" class="empty">لا توجد حسابات مستخدمين مسجلة.</td></tr>')+
+  '</tbody></table></div></div></section>';
+ host.querySelectorAll('.acu-toggle').forEach(button=>button.addEventListener('click',()=>toggleActivationUser(button.dataset.userId,button.dataset.nextActive==='true')));
+}
+function filterActivationUsers(query){
+ const q=String(query||'').trim().toLowerCase();
+ document.querySelectorAll('#view .acu-user-row').forEach(row=>{row.hidden=!!q&&!String(row.dataset.search||'').toLowerCase().includes(q)});
+}
+async function createActivationUser(){
+ const password=val('acuPassword'),branch_id=val('acuBranch')||null;
+ if(password.length<12){alert('كلمة المرور يجب ألا تقل عن 12 حرفاً.');return}
+ const {data,error}=await sb.functions.invoke('erp-admin-users',{body:{
+  action:'create_user',password,permissions:{dashboard:true},branch_id,
+  workspace_id:currentIsPlatformOwner?currentAdminWorkspaceId:undefined
+ }});
+ let message=data?.error||'';
+ if(error?.context&&typeof error.context.json==='function'){try{const payload=await error.context.json();message=payload?.error||payload?.message||message}catch{}}
+ if(error||message){alert('تعذر إنشاء الحساب: '+(message||error?.message||''));return}
+ const numberField=document.getElementById('acuUserNo');
+ if(numberField)numberField.value=String(data?.user_no||'');
+ const passwordField=document.getElementById('acuPassword');if(passwordField)passwordField.value='';
+ await createActivateUsersPage();
+ const refreshed=document.getElementById('acuUserNo');if(refreshed)refreshed.value=String(data?.user_no||'');
+ alert('تم إنشاء الحساب بنجاح. رقم المستخدم: '+data.user_no+' — أرسله لصاحبه مع كلمة المرور الأولية بطريقة آمنة.');
+}
+async function toggleActivationUser(userId,isActive){
+ const action=isActive?'تفعيل':'إيقاف';
+ if(!confirm('هل تؤكد '+action+' حساب المستخدم؟'))return;
+ const {data,error}=await sb.functions.invoke('erp-admin-users',{body:{
+  action:'set_active',user_id:userId,is_active:isActive,
+  workspace_id:currentIsPlatformOwner?currentAdminWorkspaceId:undefined
+ }});
+ if(error||data?.error){alert('تعذر '+action+' الحساب: '+(data?.error||error?.message||''));return}
+ await createActivateUsersPage();
+}
+
 function usersPage(){
  return (async()=>{
  if(!canManageUsers()){document.getElementById('view').innerHTML='<div class="notice">هذه الصفحة للمدير غير المقيّد أو مالك المنصة فقط.</div>';return}
