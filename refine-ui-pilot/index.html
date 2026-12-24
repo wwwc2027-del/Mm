@@ -5692,6 +5692,9 @@ function classicUnavailableScreen(title,screenId,reason){
  operationalModuleClassicDecorate(title,screenId,'stores');window.currentPage='stores';
 }
 function classicMenuDispatch(button){
+ if(!button)return;
+ // The help-menu home item is a direct dashboard action, not a module placeholder.
+ if(button.dataset.page==='home')return showPage('home');
  // Route every receipt voucher menu entry directly to its dedicated modal, regardless of its parent module or label suffix.
  const receiptMenuLabel=(button?.textContent||'').replace(/\\s+/g,' ').trim();
  if(button?.dataset?.page==='receipts'||/سند(?:ات)?\\s+قبض/.test(receiptMenuLabel))return iasReceiptPage();
