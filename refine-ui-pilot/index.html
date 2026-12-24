@@ -5713,6 +5713,17 @@ function classicMenuDispatch(button){
  if(setup)return setupMasterPage(setup);
  if(list)return showSetupList(list);
  const map={
+  'النسخ الاحتياطي والاستعادة':()=>showPage('backup'),
+  'مراجعة وتدقيق البيانات':()=>showPage('audit'),
+  'سجل تدقيق المستخدمين':()=>showPage('audit'),
+  'تقارير التدقيق':()=>showPage('audit'),
+  'معلومات الإصدار وسجل النظام':()=>showPage('audit'),
+  'الأرصدة الافتتاحية':()=>showPage('opening'),
+  'الصناديق والبنوك والتحويلات':()=>showPage('banks'),
+  'أوراق القبض والدفع والشيكات':()=>showPage('cheques'),
+  'كشف الحساب والأستاذ العام':()=>showPage('ledger'),
+  'ميزان المراجعة':()=>showPage('reports'),
+  'تعليمات استخدام النظام':()=>showShortcutHelp(),
   'القيود اليومية':()=>showPage('journal'),
   'قيود اليومية (IASBLT001)':()=>showPage('journal'),
   'الدليل المحاسبي وشجرة الحسابات':()=>showPage('accounts'),
