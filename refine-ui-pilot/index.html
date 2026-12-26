@@ -2195,12 +2195,18 @@ const MODULES=[["dashboard","لوحة التحكم"],["accounting","النظام
 function isAdmin(){return currentAccess?.role==="admin"}
 function canManageUsers(){return currentIsPlatformOwner===true||hasFullAdminAccess()}
 function hasFullAdminAccess(){return isAdmin()&&currentAccess?.permissions_enforced!==true}
-function hasPermission(key){const permissions=currentAccess?.permissions||{};return currentIsPlatformOwner===true||hasFullAdminAccess()||permissions[key]===true||permissions[key+"_view"]===true}
+function permissionValue(key){
+ const permissions=currentAccess?.permissions||{};
+ if(Object.prototype.hasOwnProperty.call(permissions,key))return permissions[key]===true;
+ const normalized=String(key).toLowerCase();
+ const matched=Object.keys(permissions).find(k=>k.toLowerCase()===normalized);
+ return matched===undefined?undefined:permissions[matched]===true;
+}
+function hasPermission(key){return currentIsPlatformOwner===true||hasFullAdminAccess()||permissionValue(key)===true||permissionValue(key+"_view")===true}
 function hasModuleAction(page,action){
  if(currentIsPlatformOwner===true||hasFullAdminAccess())return true;
- const permissions=currentAccess?.permissions||{};
- const granular=['view','create','edit','delete','print','post','unpost','export'].some(a=>Object.prototype.hasOwnProperty.call(permissions,page+'_'+a));
- return granular?permissions[page+'_'+action]===true:permissions[page]===true;
+ const exact=permissionValue(page+'_'+action);
+ return exact===undefined?permissionValue(page)===true:exact===true;
 }
 function hasMainMenuPermission(key){
  if(hasFullAdminAccess()||currentIsPlatformOwner)return true;
@@ -6212,7 +6218,7 @@ const screen=openVoucherModal({title:'قيود اليومية (IASBLT001)',modul
 }
 function iasJournalCalculator(){const raw=prompt('أدخل عملية حسابية:');if(raw===null)return;if(!/^[0-9+*/().% -]+$/.test(raw))return alert('صيغة غير صالحة.');try{const result=Function('"use strict";return ('+raw+')')();alert('الناتج: '+result)}catch(_){alert('تعذر حساب العملية.')}}
 function iasJournalHelp(){alert('جديد: مسودة جديدة. تعديل: للمسودة الحالية. حفظ: بعد توازن المدين والدائن. ترحيل: اعتماد القيد. إلغاء ترحيل: إنشاء قيد عكسي بسبب موثق.')}
-function iasJournalCan(action){return currentIsPlatformOwner===true||hasFullAdminAccess()||hasModuleAction('gl_operations',action)||hasModuleAction('journal',action)||hasModuleAction('accounting',action)||hasModuleAction('iasblt001',action)}
+function iasJournalCan(action){return chartCan('view')&&(currentIsPlatformOwner===true||hasFullAdminAccess()||hasModuleAction('gl_operations',action)||hasModuleAction('journal',action)||hasModuleAction('accounting',action)||hasModuleAction('iasblt001',action))}
 function iasJournalSyncActions(){
  const st=window.__iasJournalState;if(!st)return;
  const e=st.current,mode=st.editorMode||'view',draft=!e||e.status==='draft',has=e&&!!e.id,posted=e?.status==='posted';
@@ -8235,7 +8241,8 @@ body.iasadm005-route #view .iasadm005-context button:hover{background:#e5f0f8}
  }
  function render(){
   const host=root();
-  const tabNames=[['all','القائمة الرئيسية'],['setup','تهيئة النظام'],['admin','إدارة النظام'],['gl','الأستاذ العام'],['inventory','نظام المخزون'],['suppliers','نظام الموردون'],['customers','نظام العملاء']];
+  const screenCount=new Set(permissionCatalog.map(x=>x.screen_key)).size;
+  const tabNames=[['all','جميع الشاشات والقوائم ('+screenCount+')'],['menu','القوائم الرئيسية'],['setup','تهيئة النظام'],['admin','إدارة النظام'],['gl','الأستاذ العام'],['inventory','نظام المخزون'],['suppliers','نظام الموردون'],['customers','نظام العملاء']];
   const selected=users.find(u=>u.user_id===selectedUserId)||{};
   const displayName=selected.display_name||selected.full_name||selected.user_name||selected.email||'—';
   host.innerHTML=head()+'<div class="iasadm005-runtime"><span>الفرع: '+safe(selected.branch_name||selected.branch_id||'—')+'</span><span>السنة: '+safe(window.currentFiscalYear||'—')+'</span><span>التاريخ: '+safe(new Date().toLocaleDateString('en-GB'))+'</span><span>المستخدم الحالي: '+safe(ofuqCurrentUserNumber())+'</span></div>'+
@@ -8244,7 +8251,7 @@ body.iasadm005-route #view .iasadm005-context button:hover{background:#e5f0f8}
    field('المهنة',selected.job_title||selected.position||'—')+field('تاريخ البداية',selected.start_date||selected.created_at?.slice(0,10)||'—')+field('تاريخ الانتهاء',selected.end_date||'—')+
    '<label class="iasadm005-field iasadm005-employee">موظف<input type="checkbox" '+(selected.is_active===false?'':'checked')+' disabled></label></div><div class="iasadm005-ops"><button type="button" disabled title="إدارة المستخدمين تتم من شاشة المستخدمين المخصصة">إضافة</button><button type="button" disabled title="إدارة المستخدمين تتم من شاشة المستخدمين المخصصة">تعديل</button><button type="button" disabled title="بيانات المستخدم للعرض فقط في شاشة الصلاحيات">حفظ</button><button type="button" disabled title="حذف المستخدم غير متاح من شاشة الصلاحيات">حذف</button><button type="button" id="iasadm005Print">طباعة</button><button type="button" id="iasadm005Undo">تراجع</button></div></div></section>'+
    '<section class="iasadm005-panel"><div class="iasadm005-title">شريط الأقسام — الأبواب الرئيسية</div><div class="iasadm005-tabs" id="iasadm005Tabs">'+tabNames.map(([k,n])=>'<button type="button" data-tab="'+k+'" class="'+(k==='all'?'active':'')+'">'+n+'</button>').join('')+'</div></section>'+
-   '<section class="iasadm005-panel"><div class="iasadm005-title">صلاحيات الشاشات والعمليات الممنوحة</div><div id="iasadm005MatrixHost"></div><div class="iasadm005-foot"><div><button type="button" class="primary" id="iasadm005Save" '+(!selectedUserId?'disabled':'')+'>حفظ الصلاحيات</button> <button type="button" id="iasadm005Cancel">إلغاء / تراجع</button></div><small>سجل Audit Log محمي من التعديل والحذف.</small></div></section><div class="iasadm005-status">تم التحقق من قاعدة بيانات Supabase | سجل الرقابة مفعّل</div>';
+   '<section class="iasadm005-panel"><div class="iasadm005-title">صلاحيات الشاشات والعمليات — '+new Set(permissionCatalog.map(x=>x.screen_key)).size+' شاشة / '+permissionCatalog.length+' صلاحية فعلية</div><div id="iasadm005MatrixHost"></div><div class="iasadm005-foot"><div><button type="button" class="primary" id="iasadm005Save" '+(!selectedUserId||!currentIsPlatformOwner?'disabled':'')+'>حفظ الصلاحيات</button> <button type="button" id="iasadm005Cancel">إلغاء / تراجع</button></div><small>سجل Audit Log محمي من التعديل والحذف.</small></div></section><div class="iasadm005-status">مصدر الكتالوج: Supabase — '+new Set(permissionCatalog.map(x=>x.screen_key)).size+' مجموعة شاشة و'+permissionCatalog.length+' مفتاح صلاحية نشط.</div>';
   document.getElementById('iasadm005Back')?.addEventListener('click',back);
   document.getElementById('iasadm005UserSelect')?.addEventListener('change',e=>{if(e.target.value)selectUser(e.target.value);else{selectedUserId=null;render()}});
   document.getElementById('iasadm005Tabs')?.addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;document.querySelectorAll('#iasadm005Tabs button').forEach(x=>x.classList.toggle('active',x===b));renderMatrix(b.dataset.tab)});
@@ -8255,28 +8262,30 @@ body.iasadm005-route #view .iasadm005-context button:hover{background:#e5f0f8}
   renderMatrix('all');
  }
  function field(label,value){return '<label class="iasadm005-field">'+label+'<input readonly value="'+safe(value)+'"></label>'}
+ function permissionCategory(screenKey){
+  const key=String(screenKey||'').toLowerCase();
+  if(key.startsWith('menu_'))return 'menu';
+  if(/^(users|user_groups|display_users|branches|audit|backup|account_permissions|customer_account_permissions|supplier_account_permissions|operations_permissions|screen_permission_reports|password_change|period_suspension|period_closing|year_closing|closing_reversal)$/.test(key))return 'admin';
+  if(['accounts','accounting','journal','multi_currency','cost_centers','budgets','opening_balances','cash_payment_voucher','cash_supply_order','receipt_voucher','debit_notes','credit_notes','due_checks','bank_reconciliation','reports'].includes(key)||key.startsWith('iasglt')||key.startsWith('iasblt')||key.startsWith('gl_'))return 'gl';
+  if(key==='stores'||key.startsWith('stock_issue')||key.startsWith('inventory_')||key==='item_barcode_print')return 'inventory';
+  if(key==='suppliers'||key==='purchases'||key.startsWith('supplier_'))return 'suppliers';
+  if(key==='customers'||key==='sales'||key.startsWith('customer_'))return 'customers';
+  return 'setup';
+ }
  function renderMatrix(tab){
   const host=document.getElementById('iasadm005MatrixHost');if(!host)return;
   const selected=users.find(u=>u.user_id===selectedUserId);
   if(!selected){host.innerHTML='<div class="iasadm005-body notice">اختر مستخدماً لعرض صلاحياته الفعلية.</div>';return}
-  if(tab==='all'){
-   host.innerHTML='<div class="iasadm005-matrix-wrap"><table class="iasadm005-matrix"><thead><tr><th>الباب الرئيسي</th><th>صلاحية العرض</th></tr></thead><tbody>'+ERP_MAIN_MENU_PERMISSIONS.map(([key,label])=>'<tr data-menu-key="'+safe(key)+'"><td><b>'+safe(label)+'</b></td><td><label><input type="checkbox" class="iasadm005-menu-detail" value="'+safe(key)+'" '+(permissionValues[key]===true?'checked':'')+'> عرض</label></td></tr>').join('')+'</tbody></table></div><div class="iasadm005-foot" style="justify-content:flex-start"><button type="button" id="iasadm005MenuAllowAll">منح عرض جميع الأبواب</button><button type="button" id="iasadm005MenuDenyAll">إلغاء عرض جميع الأبواب</button></div>';
-   host.querySelectorAll('.iasadm005-menu-detail').forEach(x=>x.addEventListener('change',()=>{permissionValues[x.value]=x.checked}));
-   document.getElementById('iasadm005MenuAllowAll')?.addEventListener('click',()=>{host.querySelectorAll('.iasadm005-menu-detail').forEach(x=>{x.checked=true;permissionValues[x.value]=true})});
-   document.getElementById('iasadm005MenuDenyAll')?.addEventListener('click',()=>{host.querySelectorAll('.iasadm005-menu-detail').forEach(x=>{x.checked=false;permissionValues[x.value]=false})});
-   host.oncontextmenu=null;
-   return;
-  }
   const actions=['create','delete','edit','view','print','post','unpost','export'];
-  const actionLabels=['إضافة','حذف','تعديل','View','طباعة','ترحيل','إلغاء ترحيل','تصدير'];
-  const tabScreens={setup:['settings'],admin:['users','branches','user_groups','audit','backup','account_permissions','customer_account_permissions','supplier_account_permissions','operations_permissions','screen_permission_reports','password_change','period_suspension','period_closing','year_closing','closing_reversal'],gl:['accounting','accounts','journal','gl_inputs','gl_operations','gl_reports','multi_currency','cost_centers','budgets','opening_balances','cash_payment_voucher','IASGLT005','cash_supply_order','receipt_voucher','debit_notes','credit_notes','due_checks','bank_reconciliation'],inventory:['stores','stock_issue','inventory_issue','inventory_groups','inventory_report_designer','item_barcode_print'],suppliers:['suppliers','purchases','supplier_opening_balances'],customers:['customers','sales','customer_account_permissions']};const allowed=new Set(tabScreens[tab]||[]);const rows=permissionCatalog.filter(x=>allowed.has(x.screen_key));
+  const actionLabels=['إضافة','حذف','تعديل','عرض','طباعة','ترحيل','إلغاء الترحيل','تصدير'];
+  const rows=permissionCatalog.filter(x=>tab==='all'||permissionCategory(x.screen_key)===tab);
   const groups=new Map();rows.forEach(r=>{if(!groups.has(r.screen_key))groups.set(r.screen_key,{name:r.screen_name,rows:[]});groups.get(r.screen_key).rows.push(r)});
-  host.innerHTML='<div class="iasadm005-matrix-wrap"><table class="iasadm005-matrix"><thead><tr><th>النموذج الرئيسي — الشاشة</th>'+actionLabels.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+Array.from(groups.entries()).map(([screen,g])=>'<tr data-screen="'+safe(screen)+'"><td><label><input type="checkbox" class="iasadm005-screen-toggle" data-screen="'+safe(screen)+'" '+(g.rows.some(r=>permissionValues[r.permission_key]===true)?'checked':'')+'> '+safe(g.name)+'</label></td>'+actions.map(a=>{const r=g.rows.find(x=>x.action_key===a);return '<td>'+(r?'<input type="checkbox" class="iasadm005-detail" data-screen="'+safe(screen)+'" data-action="'+a+'" value="'+safe(r.permission_key)+'" '+(permissionValues[r.permission_key]?'checked':'')+'>':'—')+'</td>'}).join('')+'</tr>').join('')+'</tbody></table></div>';
+  host.innerHTML='<div class="iasadm005-matrix-wrap"><table class="iasadm005-matrix"><thead><tr><th>النموذج الرئيسي — الشاشة / القائمة</th>'+actionLabels.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+Array.from(groups.entries()).map(([screen,g])=>'<tr data-screen="'+safe(screen)+'"><td><label><input type="checkbox" class="iasadm005-screen-toggle" data-screen="'+safe(screen)+'" '+(g.rows.some(r=>permissionValues[r.permission_key]===true)?'checked':'')+'> '+safe(g.name)+' <small class="muted">('+g.rows.length+' مفاتيح)</small></label></td>'+actions.map(a=>{const r=g.rows.find(x=>x.action_key===a);return '<td>'+(r?'<input type="checkbox" class="iasadm005-detail" data-screen="'+safe(screen)+'" data-action="'+a+'" value="'+safe(r.permission_key)+'" '+(permissionValues[r.permission_key]?'checked':'')+'>':'—')+'</td>'}).join('')+'</tr>').join('')+'</tbody></table></div><div class="iasadm005-status">المعروض: '+groups.size+' مجموعة من أصل '+new Set(permissionCatalog.map(x=>x.screen_key)).size+'، ومفاتيحها '+rows.length+' من أصل '+permissionCatalog.length+'.</div>';
   host.querySelectorAll('.iasadm005-screen-toggle').forEach(x=>x.addEventListener('change',()=>{host.querySelectorAll('.iasadm005-detail[data-screen="'+CSS.escape(x.dataset.screen)+'"]').forEach(c=>{c.checked=x.checked;permissionValues[c.value]=x.checked})}));
   host.querySelectorAll('.iasadm005-detail').forEach(x=>x.addEventListener('change',()=>{permissionValues[x.value]=x.checked;const row=host.querySelector('.iasadm005-screen-toggle[data-screen="'+CSS.escape(x.dataset.screen)+'"]');if(row)row.checked=Array.from(host.querySelectorAll('.iasadm005-detail[data-screen="'+CSS.escape(x.dataset.screen)+'"]')).some(c=>c.checked)}));
   host.oncontextmenu=e=>{const cell=e.target.closest('td,th');if(!cell)return;e.preventDefault();showQuickMenu(e.clientX,e.clientY,cell)};
  }
- let permissionValues={};
+ let permissionValues={},permissionBaseValues={};
  function showQuickMenu(x,y,cell){
   document.querySelector('.iasadm005-context')?.remove();
   const menu=document.createElement('div');menu.className='iasadm005-context';menu.style.left=Math.min(x,innerWidth-180)+'px';menu.style.top=Math.min(y,innerHeight-220)+'px';
@@ -8291,40 +8300,83 @@ body.iasadm005-route #view .iasadm005-context button:hover{background:#e5f0f8}
   const host=document.getElementById('iasadm005MatrixHost');if(host)host.innerHTML='<div class="iasadm005-body notice">جارٍ قراءة الصلاحيات من Supabase…</div>';
   try{
    const ws=workspace();if(!ws)throw new Error('لم يتم تحديد المؤسسة الحالية.');
-   const [targetResult,screenResult]=await Promise.all([
+   const [targetResult,screenResult,overrideResult]=await Promise.all([
     sb.from('erp_user_access').select('*').eq('workspace_id',ws).eq('user_id',id).maybeSingle(),
-    sb.from('erp_user_screen_permissions').select('permission_key,is_allowed').eq('workspace_id',ws).eq('user_id',id)
+    sb.from('erp_user_screen_permissions').select('permission_key,is_allowed').eq('workspace_id',ws).eq('user_id',id),
+    sb.from('erp_user_permission_overrides').select('permission_key,is_allowed').eq('workspace_id',ws).eq('user_id',id)
    ]);
    if(request!==selectionVersion)return;
    if(targetResult.error)throw new Error('تعذر قراءة بيانات المستخدم وفق RLS: '+targetResult.error.message);
-   if(screenResult.error)throw new Error('تعذر قراءة الصلاحيات وفق RLS: '+screenResult.error.message);
+   if(screenResult.error)throw new Error('تعذر قراءة الصلاحيات الفردية وفق RLS: '+screenResult.error.message);
+   if(overrideResult.error)throw new Error('تعذر قراءة الاستثناءات الفردية وفق RLS: '+overrideResult.error.message);
    const data=targetResult.data;if(!data||data.user_id!==id||!['user','admin'].includes(data.role))throw new Error('المستخدم المحدد غير موجود أو غير متاح وفق RLS.');
    permissionData=data;
-   const stored=Object.fromEntries((screenResult.data||[]).map(x=>[x.permission_key,x.is_allowed===true]));
    const legacy=data.permissions&&typeof data.permissions==='object'&&!Array.isArray(data.permissions)?data.permissions:{};
-   permissionValues=Object.fromEntries(permissionCatalog.map(r=>[r.permission_key,Object.prototype.hasOwnProperty.call(stored,r.permission_key)?stored[r.permission_key]:(legacy[r.permission_key]===true||(r.action_key==='view'&&legacy[r.screen_key]===true))]));
+   const lookup=(source,key)=>{const found=Object.keys(source||{}).find(k=>k.toLowerCase()===String(key).toLowerCase());return found===undefined?undefined:source[found]};
+   const groupValues={};
+   if(data.group_id){
+    const [groupList,groupScreenResult]=await Promise.all([
+     invoke({action:'list_groups'}),
+     sb.from('erp_group_screen_permissions').select('permission_key,is_allowed').eq('workspace_id',ws).eq('group_id',data.group_id)
+    ]);
+    if(groupList.error||groupList.data?.error)throw new Error('تعذر تحميل صلاحيات مجموعة المستخدم: '+(groupList.data?.detail||groupList.data?.error||groupList.error?.message||'خطأ غير معروف'));
+    if(groupScreenResult.error)throw new Error('تعذر قراءة صلاحيات المجموعة المعيارية وفق RLS: '+groupScreenResult.error.message);
+    const group=(groupList.data?.groups||[]).find(g=>g.id===data.group_id&&g.is_active!==false);
+    for(const row of group?.permissions||[])groupValues[String(row.permission_key).toLowerCase()]=row.is_allowed===true;
+    for(const row of groupScreenResult.data||[])groupValues[String(row.permission_key).toLowerCase()]=row.is_allowed===true;
+   }
+   const baseValues={...groupValues};
+   for(const row of permissionCatalog){
+    const direct=lookup(legacy,row.permission_key);
+    const moduleView=row.action_key==='view'?lookup(legacy,row.screen_key):undefined;
+    if(typeof direct==='boolean')baseValues[row.permission_key.toLowerCase()]=direct;
+    else if(typeof moduleView==='boolean')baseValues[row.permission_key.toLowerCase()]=moduleView;
+   }
+   const effectiveValues={...baseValues};
+   for(const row of screenResult.data||[])effectiveValues[String(row.permission_key).toLowerCase()]=row.is_allowed===true;
+   for(const row of overrideResult.data||[])effectiveValues[String(row.permission_key).toLowerCase()]=row.is_allowed===true;
+   permissionBaseValues=Object.fromEntries(permissionCatalog.map(row=>[row.permission_key,baseValues[row.permission_key.toLowerCase()]===true]));
+   permissionValues=Object.fromEntries(permissionCatalog.map(row=>[row.permission_key,effectiveValues[row.permission_key.toLowerCase()]===true]));
    render();
-   const canEdit=data.role!=='admin'||currentIsPlatformOwner===true;
+   const canEdit=currentIsPlatformOwner===true;
    const b=document.getElementById('iasadm005Save');if(b)b.disabled=!canEdit;
-   if(!canEdit){const note=document.createElement('div');note.className='iasadm005-status';note.textContent='هذا حساب مدير؛ القراءة مسموحة والتعديل محصور بمالك المنصة.';host?.appendChild(note)}
+   if(!canEdit){const note=document.createElement('div');note.className='iasadm005-status';note.textContent='يمكن للمدير مراجعة الصلاحيات؛ اعتماد التعديلات محصور بمالك المنصة وفق تحقق الخادم الحالي.';host?.appendChild(note)}
   }catch(error){if(request!==selectionVersion)return;console.error('IASADM005 permission read failed',error);const h=document.getElementById('iasadm005MatrixHost');if(h)h.innerHTML='<div class="iasadm005-body notice">تعذر قراءة صلاحيات المستخدم: '+safe(error?.message||String(error))+'</div>'}
  }
  async function save(){
   const id=selectedUserId;if(!id||!permissionData)return;
-  if(!isAuthorized())return alert('غير مخوّل لحفظ الصلاحيات.');
-  if(permissionData.role==='admin'&&!currentIsPlatformOwner)return alert('لا يمكن تعديل حساب مدير إلا بواسطة مالك المنصة.');
-  const permissions={dashboard:true};Object.entries(permissionValues).forEach(([k,v])=>{if(v)permissions[k]=true});
+  if(!isAuthorized()||!currentIsPlatformOwner)return alert('اعتماد تغييرات الصلاحيات محصور بمالك المنصة وفق تحقق الخادم الحالي.');
+  const permissions={dashboard:true};
+  const legacy=permissionData.permissions&&typeof permissionData.permissions==='object'&&!Array.isArray(permissionData.permissions)?permissionData.permissions:{};
+  const lookup=(source,key)=>{const found=Object.keys(source||{}).find(k=>k.toLowerCase()===String(key).toLowerCase());return found===undefined?undefined:source[found]};
+  for(const row of permissionCatalog){
+   const direct=lookup(legacy,row.permission_key);
+   const moduleView=row.action_key==='view'?lookup(legacy,row.screen_key):undefined;
+   if(typeof direct==='boolean')permissions[row.permission_key]=direct;
+   else if(typeof moduleView==='boolean')permissions[row.permission_key]=moduleView;
+  }
+  if(typeof legacy.stock_issue_manage_accounts==='boolean')permissions.stock_issue_manage_accounts=legacy.stock_issue_manage_accounts;
+  const overrides={};
+  for(const row of permissionCatalog){
+   const desired=permissionValues[row.permission_key]===true;
+   const inherited=permissionBaseValues[row.permission_key]===true;
+   if(desired!==inherited)overrides[row.permission_key]=desired;
+  }
   const button=document.getElementById('iasadm005Save');if(button){button.disabled=true;button.textContent='جارٍ الحفظ…'}
   try{
-   const {data,error}=await invoke({action:'save_all_permissions',user_id:id,permissions,overrides:{}});
+   const {data,error}=await invoke({action:'save_all_permissions',user_id:id,permissions,overrides});
    if(error||data?.error)throw new Error(data?.detail||data?.error||error?.message||'تعذر حفظ الصلاحيات');
    const ws=workspace();const verify=await sb.from('erp_user_screen_permissions').select('permission_key,is_allowed').eq('workspace_id',ws).eq('user_id',id);
    if(verify.error)throw new Error('تعذرت إعادة القراءة وفق RLS: '+verify.error.message);
-   const actual=Object.fromEntries((verify.data||[]).map(x=>[x.permission_key,x.is_allowed===true]));
+   const actual={...permissionBaseValues};
+   for(const row of verify.data||[]){
+    const catalogRow=permissionCatalog.find(x=>x.permission_key.toLowerCase()===row.permission_key.toLowerCase());
+    if(catalogRow)actual[catalogRow.permission_key]=row.is_allowed===true;
+   }
    for(const [key,value] of Object.entries(permissionValues))if((actual[key]===true)!==value)throw new Error('فشل التحقق بعد الحفظ عند الصلاحية: '+key);
-   alert('تم حفظ الصلاحيات والتحقق من قراءتها مجدداً من Supabase.');await selectUser(id);
+   alert('تم حفظ الصلاحيات الفردية ومقارنتها بصلاحيات المجموعة، ثم إعادة قراءتها من Supabase.');await selectUser(id);
   }catch(error){console.error('IASADM005 save failed',error);alert('لم يتم اعتماد الحفظ: '+(error?.message||String(error)))}
-  finally{const b=document.getElementById('iasadm005Save');if(b){b.disabled=false;b.textContent='حفظ الصلاحيات'}}
+  finally{const b=document.getElementById('iasadm005Save');if(b){b.disabled=!currentIsPlatformOwner;b.textContent='حفظ الصلاحيات'}}
  }
  window.iasadm005Back=back;
  window.iasadm005Open=()=>{document.body.classList.add('iasadm005-route');if(location.hash!==route)location.hash=route;return open()};
