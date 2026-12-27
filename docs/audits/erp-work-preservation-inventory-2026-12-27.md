@@ -268,3 +268,10 @@ Snapshot date: 2026-12-27 (UTC). Inventory recorded on isolated work branch. No 
 - The repository's 39 SQL files do not map one-to-one to the 107 applied versions. The archive now preserves the exact live history so a later reconciliation can restore missing source files without guessing.
 - PR #73 was rechecked against current production. The old chart-account/branch exposure claims now return zero rows under a simulated user-1 authenticated role. However, both live voucher permission helpers still allow a NULL assigned branch to match any requested branch; user 1's payment-view helper call returned true. A narrow fix is documented on the integration branch; no production change was made.
 - A Supabase disposable development branch was not created because its quoted compute cost is USD $0.01344/hour and requires explicit user approval.
+
+## Render and Cloudflare deployment state recheck
+
+- Render `ofuq-erp` service is configured on branch `refine-ui-pilot`, rootDir `refine-ui-pilot/`, auto-deploy enabled, but is currently suspended by billing. Latest live deploy remains commit `82b5bdbd83081c2bdacb292560aca49c3edcd753`; current branch HEAD is two commits ahead. No resume or deploy was triggered.
+- Production owner numeric login v5 allows Render and `ofuq-erp.pages.dev`, while production visitor-link v1 and user-launch-link v2 currently allow only the Render origin in CORS. This is a Cloudflare Pages readiness item; no Edge Function was changed or redeployed.
+- The isolated integration branch is `integration/ofuq-erp-reconcile-2026-12-27` (9 commits ahead of `refine-ui-pilot`, 0 behind). Its diff from the base contains only one reconciliation document and four recovery snapshots (three Edge Function source snapshots plus the 107-migration JSON archive); no application code is changed.
+- The audit branch remains documentation-only: 12 commits ahead of `refine-ui-pilot`, 0 behind, with two audit documents and no application code changes.
