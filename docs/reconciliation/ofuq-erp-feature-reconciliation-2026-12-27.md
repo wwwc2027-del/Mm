@@ -78,3 +78,38 @@ Before changing IASINVT003:
 - No SQL migration has been applied.
 - No production data, login, owner credentials, Render, or Cloudflare settings have been changed.
 - No build or browser test has been run by this reconciliation branch.
+
+## Live Supabase snapshot — read-only, 2026-12-27
+
+- Project `yxmgswnywqimaekfsbhe` is `ACTIVE_HEALTHY` on PostgreSQL 17.12. No database write, migration, Edge Function deployment, or Auth setting change was made.
+- Production migration ledger reports 107 applied migrations. The current Git tree contains 39 migration SQL files total (15 under root `supabase/migrations/`, 24 under `refine-ui-pilot/supabase/migrations/`). The source file set does not match the deployed ledger one-to-one by filename/version. This is a migration-history reconciliation blocker: do not run `db push`, `migration repair`, or apply any migration until every deployed version is mapped to its exact SQL source or explicitly marked unrecoverable/renamed.
+- The repository tree has a nested `refine-ui-pilot/supabase/config.toml`, but no root-level `supabase/config.toml` was found in the inspected tree. The two migration directories must not be combined or run from an assumed working directory.
+- Nine Edge Functions are active in production. Exact source matches were confirmed for `erp-admin-users` v54, `erp-effective-permissions` v7, `erp-visitor-link` v1, `erp-user-launch-link` v2, `erp-license-status` v1, and `erp-owner-license-admin` v1.
+- Production `erp-owner-numeric-login` v5 differs from the repository copy: live code allows both `https://ofuq-erp.onrender.com` and `https://ofuq-erp.pages.dev`, and explicitly rejects an inactive owner access row. The repository copy allows only Render and does not include the same active-state rejection. Keep the live behavior as the preservation baseline; do not redeploy the stale repository copy.
+- Production `erp-ai-assistant` v9 differs from the repository copy: the repository adds a service-role workspace/license-active check, while the live v9 source does not contain that block. Do not assume the repository source is what is serving production. Review the behavioral/security difference before any deployment.
+- Production `erp-send-email` v7 is active but its source file is absent from the current Git tree. Its exact deployed `index.ts` was preserved in `recovery/live-edge-functions/2026-12-27/erp-send-email/index.ts`.
+- Exact deployed snapshots were also preserved separately (not in a deployable Supabase functions path): `recovery/live-edge-functions/2026-12-27/erp-owner-numeric-login/index.ts` and `recovery/live-edge-functions/2026-12-27/erp-ai-assistant/index.ts`. These are recovery references, not deployment instructions. No literal API key or JWT token was found in the three snapshots.
+- Current Security Issues report shows 16 warnings for authenticated execution of SECURITY DEFINER functions and a warning that leaked-password protection is disabled. The 16 RPC warnings are not, by themselves, proof of an exploit: each intended RPC must be checked for explicit identity, workspace, branch, and action authorization. Do not revoke grants indiscriminately; preserve intended user-facing RPCs and separately review their bodies/ACLs.
+- The live public table inventory reports RLS enabled on all returned public tables. The active dataset includes 563 chart-of-accounts rows, 3 receipt headers, 0 payment headers, 0 stock-issue headers, 1 journal header with 2 lines, 1 workspace, and 1 branch. These counts are a snapshot only, not a functional test.
+- Auth leaked-password protection was only observed as disabled; it was not enabled or changed in this audit.
+
+## Production source snapshots and parity
+
+| Function | Live version | verify_jwt | Repository parity |
+|---|---:|---:|---|
+| `erp-admin-users` | 54 | false | Exact match |
+| `erp-effective-permissions` | 7 | true | Exact match |
+| `erp-visitor-link` | 1 | false | Exact match |
+| `erp-user-launch-link` | 2 | false | Exact match |
+| `erp-license-status` | 1 | true | Exact match |
+| `erp-owner-license-admin` | 1 | true | Exact match |
+| `erp-owner-numeric-login` | 5 | false | Different; live snapshot preserved |
+| `erp-ai-assistant` | 9 | true | Different; live snapshot preserved |
+| `erp-send-email` | 7 | true | Missing from repository; live snapshot preserved |
+
+## Newly preserved production artifacts
+
+- `recovery/live-edge-functions/2026-12-27/erp-owner-numeric-login/index.ts` — production v5 snapshot.
+- `recovery/live-edge-functions/2026-12-27/erp-ai-assistant/index.ts` — production v9 snapshot.
+- `recovery/live-edge-functions/2026-12-27/erp-send-email/index.ts` — production v7 snapshot.
+- These files live under `recovery/`, outside `supabase/functions/`, so they are not deployable by normal Supabase CLI discovery.
