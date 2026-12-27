@@ -59,3 +59,10 @@ The follow-up review inspected permission helpers and stock-opening / stock-issu
 - All inspected SECURITY DEFINER routines used an explicit search_path setting; routines using `public, pg_temp` keep pg_temp last. Continue the remaining function-by-function review rather than blanket-changing SECURITY DEFINER or grants.
 
 No production changes were made. This review is observational and does not establish that every edge case has passed runtime tests.
+
+
+## SECURITY DEFINER inventory reconciliation
+
+A complete catalog query on 2026-12-27 found 26 SECURITY DEFINER functions in the public schema (not 16). The earlier figure of 16 refers to the Security Advisor finding set, not the full public-schema catalog; the audit wording should not be interpreted as the total count. Across the full catalog, `anon` has no EXECUTE privilege on any of the 26. Authenticated EXECUTE is present only on intended user-facing RPCs (including stock issue, receipt/payment, manual journal, and inventory setup routines); trigger-only and administrative permission-write functions are not granted to authenticated. All 26 have explicit function-level search_path settings. The remaining review should prioritize each authenticated RPC's workspace derivation, permission key, row locking, and input validation.
+
+One authorization-matrix item is flagged for product-owner review, not immediate code change: `set_stock_balance_opening` and `set_stock_opening_valuation` use `private.can_manage_stock_issues`, whose current logic includes the dedicated `stock_issue_manage_accounts` permission. Confirm whether that permission is intended to authorize opening-balance creation and valuation, or whether separate inventory-opening permissions are required. No change was made because changing this mapping could affect live inventory workflows.
