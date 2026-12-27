@@ -32,6 +32,13 @@ Read-only inspection only. No production SQL changes, migrations, deployments, a
 6. Integrate the RPC calls into the UI only after the server contract and tests are reviewed.
 7. Do not alter login, owner bootstrap, IASINVT003, production migrations, or deployment configuration as part of this workstream without a separate explicit approval.
 
+## Return workflow findings
+
+- Sales and purchase returns are also posted in the browser through `postReturn(kind,id)`, then saved as a multi-module atomic snapshot. The browser checks the source invoice is posted, the return quantity against the remaining source quantity, and (for purchase returns) current stock; it creates the reversal journal and stock movement locally.
+- Sales returns restore stock and reverse revenue/customer balance plus COGS/inventory using the stored return cost. Purchase returns remove stock, reduce supplier balance and inventory, and recalculate the item's weighted-average cost in the browser.
+- The return quantity limit, current stock check, and return journal uniqueness therefore also need server-side locking and validation. A concurrent return or altered client payload must not over-return an invoice or remove unavailable stock.
+- Return settlements are a separate workflow and must be included in the later end-to-end test matrix so refund/collection totals cannot exceed the posted return balance.
+
 ## Outstanding verification
 
 - Complete inspection of all 16 SECURITY DEFINER function bodies and their grants.
