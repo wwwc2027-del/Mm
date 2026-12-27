@@ -252,3 +252,11 @@ Snapshot date: 2026-12-27 (UTC). Inventory recorded on isolated work branch. No 
 - Branch `playwright-setup` contains an IASGLT004 Playwright harness for login and toolbar/layout measurements. It requires dedicated non-owner `ERP_TEST_USER` and `ERP_TEST_PASSWORD` Actions secrets; it does not mutate ERP records. Its branch is separate from `refine-ui-pilot` and should be preserved as test assets.
 - These test branches are not integrated into `refine-ui-pilot` (branch comparisons show unique test/workflow files). The active `refine-ui-pilot` tree itself has no test/spec/playwright-named files. Do not conclude that posting, reversal, accounting, permission, or synchronization workflows have passed end-to-end tests.
 - The IASGLT004 layout test previews button sizing by applying inline browser styles only; it does not commit that sizing change into the ERP source.
+
+## Follow-on isolated reconciliation branch
+
+- Created `integration/ofuq-erp-reconcile-2026-12-27` from `refine-ui-pilot` HEAD `b45c35de2c5742374ab90a932ab07e9e899cb71c`. It is an isolated preparation branch, not merged or deployed.
+- Its initial reconciliation matrix is `docs/reconciliation/ofuq-erp-feature-reconciliation-2026-12-27.md`.
+- Read-only Supabase comparison found 107 applied production migrations versus 39 migration SQL files in the current `refine-ui-pilot` tree. Do not run migration push/repair/apply until the full migration ledger is mapped to exact source SQL.
+- Exact deployed source snapshots for production Edge Functions `erp-owner-numeric-login` v5, `erp-ai-assistant` v9, and `erp-send-email` v7 are preserved under `recovery/live-edge-functions/2026-12-27/` on the integration branch. Each saved snapshot was re-fetched and verified byte-for-byte against the live deployed source. These are recovery-only files, not deployable function paths.
+- Production Edge Function parity was exact for `erp-admin-users` v54, `erp-effective-permissions` v7, `erp-visitor-link` v1, `erp-user-launch-link` v2, `erp-license-status` v1, and `erp-owner-license-admin` v1 at the time of inspection.
