@@ -245,3 +245,10 @@ Snapshot date: 2026-12-27 (UTC). Inventory recorded on isolated work branch. No 
 3. Resolve PR #73's confirmed RLS exposure in an isolated database branch with tests, without applying production migrations yet.
 4. Validate PR #45 only in its dedicated test project and do not transfer its admin UI wholesale.
 5. Review #2/#7/#74 and explicitly reject or supersede #79's 30-second guest behavior according to the latest user requirement.
+
+## Test and validation assets found outside the active branch
+
+- Branch `test/playwright-iasinvt003` contains a mobile Chromium/Pixel 7 smoke suite for the IASINVT003 direct route, login gate, refresh, browser errors, and same-origin 5xx responses. It explicitly does not authenticate or create/edit/post/unpost/delete ERP records, and it is not a physical Android test.
+- Branch `playwright-setup` contains an IASGLT004 Playwright harness for login and toolbar/layout measurements. It requires dedicated non-owner `ERP_TEST_USER` and `ERP_TEST_PASSWORD` Actions secrets; it does not mutate ERP records. Its branch is separate from `refine-ui-pilot` and should be preserved as test assets.
+- These test branches are not integrated into `refine-ui-pilot` (branch comparisons show unique test/workflow files). The active `refine-ui-pilot` tree itself has no test/spec/playwright-named files. Do not conclude that posting, reversal, accounting, permission, or synchronization workflows have passed end-to-end tests.
+- The IASGLT004 layout test previews button sizing by applying inline browser styles only; it does not commit that sizing change into the ERP source.
