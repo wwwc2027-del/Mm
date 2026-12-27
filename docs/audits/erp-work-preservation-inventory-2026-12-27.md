@@ -225,3 +225,23 @@ Snapshot date: 2026-12-27 (UTC). Inventory recorded on isolated work branch. No 
 
 ## Scope note
 - This is a preservation index, not proof that every branch has been code-reviewed or tested. All 92 branch refs and all 86 PR records fit in the GitHub API page fetched for this snapshot.
+
+## Critical reconciliation findings (must not overlook)
+
+- The `main` branch contains 18 commits absent from `refine-ui-pilot`. All 18 are the IASINVT003 Onyx Pro/full-screen/hardening sequence from 2026-12-17/18. The compare diff is concentrated in root `index.html` (+1135/-73 relative to the common ancestor) and `sw.js`, plus the IASINVT003 workflow. These commits include the original separate-screen work, mobile layout corrections, cache invalidation, and final hardening commit `54e7f5d2098272e385e7085eb9213e6bd56b3efc`. Keep this sequence as a protected source of truth for IASINVT003; do not assume the nested pilot copy replaces it.
+- Conversely, `refine-ui-pilot` has 515 commits not in `main`, including the isolated Refine app, owner/licensing/RBAC work, user administration, IASGLT005, visitor/user-launch links, and later permission work. Neither branch is a complete replacement for the other. Reconcile file-by-file and preserve both histories.
+- The active development tree at `refine-ui-pilot` HEAD `b45c35de2c5742374ab90a932ab07e9e899cb71c` contains 134 tracked tree entries, including 39 SQL migration files, 13 Edge Function source files, 7 HTML files, and one IASGLT004 baseline snapshot. No test/spec/playwright-named files were found in that tree scan. This is a source inventory only, not proof of runtime health.
+- PR #45 is an isolated system-administration prototype. Its own description says it used test Supabase project `uvozbdhhxfepehfoybly`, and its bootstrap/CRUD/permission read-back and browser/mobile tests were blocked or unverified. Keep it separate until those gates pass; do not merge it wholesale into production.
+- PR #73 is a security-critical draft: its description records that user 1 could read 563 chart-of-accounts rows and an active branch under current production RLS. The proposed migration is not applied. Validate exact policies and branch model on a disposable Supabase branch before any production migration.
+- PR #74 (user 1004 one-time magic link) is not deployed and has no live login tests; do not enable until owner-only issuance, expiry, second-use rejection, and preservation of password login are tested.
+- PR #79 implements a 30-second guest viewing window. This conflicts with the user's later instruction to cancel the 30-second guest session and retain the 10-second login-input timeout; do not merge or revive it as-is. PR #80/#81 are separate merged one-time 10-second visitor/user-launch flows and should be checked against the latest one-use requirements.
+- PR #7 is an integrations status panel; its own description says build not yet run. PR #2 is display-only classic finance styling for opening balances/payment screens and remains open on `main`; inspect against current IASGLT004/IASGLT005 before reuse.
+- PR #46 is closed without merge metadata, but its branch is an ancestor of the current development branch. Treat its selective integration as already represented in subsequent history, not as a separate unmerged change to cherry-pick.
+
+## Next reconciliation order
+
+1. Preserve the `main` IASINVT003 commits and compare them with the copy/route on `refine-ui-pilot`; resolve this without changing login or posting behavior.
+2. Keep `refine-ui-pilot` owner/RBAC, user admin, IASGLT004/IASGLT005, and link work intact; map every PR merge commit to current files.
+3. Resolve PR #73's confirmed RLS exposure in an isolated database branch with tests, without applying production migrations yet.
+4. Validate PR #45 only in its dedicated test project and do not transfer its admin UI wholesale.
+5. Review #2/#7/#74 and explicitly reject or supersede #79's 30-second guest behavior according to the latest user requirement.
