@@ -1,0 +1,40 @@
+# ERP server posting and security audit checkpoint
+
+Date: 2026-12-27
+Repository: wwwc2027-del/Mm
+Branch: work/erp-server-posting-hardening
+Baseline: b45c35de2c5742374ab90a932ab07e9e899cb71c
+Supabase project: yxmgswnywqimaekfsbhe
+
+## Scope and safety
+
+Read-only inspection only. No production SQL changes, migrations, deployments, authentication changes, or IASINVT003 changes were made during this audit.
+
+## Verified findings
+
+1. The live Supabase project is ACTIVE_HEALTHY (Postgres 17.12).
+2. The database migration history includes the atomic module-save, module concurrency protection, IASINVT003 atomic posting/unposting, receipt/payment workflows, and permission hardening migrations.
+3. The live `save_erp_modules_atomic(uuid,jsonb,jsonb)` function is SECURITY INVOKER. It checks authenticated identity, limits module keys, validates JSON object payloads, and uses expected `updated_at` versions to reject concurrent overwrites. The `erp_module_data` RLS policies separately enforce module view/create/edit/delete/post/unpost permission checks.
+4. Important limitation: atomic persistence of client-supplied module snapshots is not the same as server-side business validation of an invoice posting. The current purchase and sales invoice posting logic in `index.html` calculates journal lines, stock moves, costs, and posted flags in the browser, then calls the atomic module-save routine. A modified client could attempt to submit a fabricated but permission-authorized module payload unless business invariants are enforced separately on the server.
+5. Purchase invoice posting currently validates supplier, posting accounts, positive quantities/costs, detail total vs invoice amount, duplicate journal number, journal balance, and weighted-average cost in browser code. It then appends stock movements and a journal and saves accounting/stores/purchases together.
+6. Sales invoice posting currently validates customer, item quantities/prices, available stock (including aggregated repeated item lines), recomputed invoice total, duplicate journal number, account leaf/nature/currency checks, journal balance, cost of goods sold, and stock movements in browser code. It then saves accounting/stores/sales together.
+7. Supabase Security Advisor reports seven RLS-enabled tables with no policies: `erp_document_sequences`, `erp_platform_control`, `erp_user_groups`, `erp_user_launch_links`, `erp_visitor_links`, `iasglt004_receipt_sequences`, and `iasglt005_payment_sequences`. Read-only privilege inspection showed no direct `anon` or `authenticated` table grants for these tables; most are restricted to service_role/postgres. This is not evidence of public exposure. Keep them closed unless a documented access path requires otherwise.
+8. Security Advisor reports 16 SECURITY DEFINER functions executable by authenticated users. Inspection confirmed `anon` cannot execute the reviewed functions. The authenticated-executable functions are intended RPCs, but must be individually checked for identity, workspace/branch scoping, permission checks, locked search_path, and safe input validation before changing grants or security mode. Do not blanket-revoke or convert them to SECURITY INVOKER.
+9. Performance Advisor also reports RLS initplan, multiple permissive policy, duplicate-index, and unused-index notices. These are follow-up optimization items, not reasons for immediate production changes.
+
+## Next implementation plan (branch only)
+
+1. Map the exact JSON payload structures and the purchase/sales return workflows, including how warehouse identity and inventory quantities are represented.
+2. Design dedicated server-side posting RPCs that derive the workspace from authorized membership, lock the relevant module rows/items, revalidate the source invoice and account mappings, recalculate totals/costs, reject duplicate posting cycles, and update the required module payloads atomically with expected-version checks.
+3. Add idempotency and uniqueness protections for source document + posting cycle; ensure the journal debits equal credits and inventory cannot go negative under concurrent posting.
+4. Keep unposting as a separate permission and implement auditable reversal semantics; never delete posted journals or movements.
+5. Add SQL-level tests for duplicate requests, concurrent posting, insufficient stock, invalid account mapping, cross-workspace access, unbalanced journals, stale versions, and rollback on any failure.
+6. Integrate the RPC calls into the UI only after the server contract and tests are reviewed.
+7. Do not alter login, owner bootstrap, IASINVT003, production migrations, or deployment configuration as part of this workstream without a separate explicit approval.
+
+## Outstanding verification
+
+- Complete inspection of all 16 SECURITY DEFINER function bodies and their grants.
+- Inspect exact sales/purchase return data shapes and current posting/unposting behavior.
+- Confirm the repository branch head and CI status before implementation commits.
+- Build isolated tests without applying migrations to the production project.
