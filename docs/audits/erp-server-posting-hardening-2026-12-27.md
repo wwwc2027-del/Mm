@@ -45,3 +45,17 @@ Read-only inspection only. No production SQL changes, migrations, deployments, a
 - Inspect exact sales/purchase return data shapes and current posting/unposting behavior.
 - Confirm the repository branch head and CI status before implementation commits.
 - Build isolated tests without applying migrations to the production project.
+
+
+## Additional SECURITY DEFINER review (2026-12-27)
+
+The follow-up review inspected permission helpers and stock-opening / stock-issue routines:
+
+- The reviewed public permission-management functions `erp_save_user_permissions` and `erp_save_group_permissions` are not executable by `anon` or `authenticated`; their ACLs show postgres/service_role only. The user-permission function checks that the supplied actor is the configured platform owner, but because the RPC is not exposed to authenticated clients this supplied actor parameter is not directly user-spoofable through the public API. Keep this grant boundary intact.
+- `private.has_stock_issue_permission` derives the actor from `auth.uid()`, checks active workspace membership, supports explicit per-user/group grants, and is executable by authenticated users only within the private schema's intended call path. It uses an empty search_path and schema-qualified object references.
+- `save_stock_issue_order` is executable by authenticated users and checks `auth.uid()`, workspace-scoped create/edit permissions, rejects client-supplied posted=true, and writes the header/items in one transaction. It is separate from the client-side invoice posting path; do not change it in this workstream.
+- `set_stock_balance_opening` and `set_stock_opening_valuation` are authenticated-executable SECURITY DEFINER routines. Both derive the user from `auth.uid()` and check `private.can_manage_stock_issues`; the latter locks the balance row and prevents valuation changes after non-opening movements. The helper `can_manage_stock_issues` allows the explicit `stock_issue_manage_accounts` permission in addition to owner/workspace-owner/unrestricted-admin paths. This permission mapping should be checked against the intended authorization matrix before any change; no grant or function was changed.
+- Trigger functions such as reserved-owner-number enforcement, audit immutability, module-change audit, and stock-issue contiguous numbering are not directly executable by anon/authenticated. They are trigger-only and should not be treated as user-callable RPC endpoints.
+- All inspected SECURITY DEFINER routines used an explicit search_path setting; routines using `public, pg_temp` keep pg_temp last. Continue the remaining function-by-function review rather than blanket-changing SECURITY DEFINER or grants.
+
+No production changes were made. This review is observational and does not establish that every edge case has passed runtime tests.
